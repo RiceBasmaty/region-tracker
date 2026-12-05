@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import versions from './data/data-version.json' with { type: 'json' };
+import pkg from './package.json' with { type: 'json' };
 
 const dataDir = fileURLToPath(new URL('./dist/data', import.meta.url));
 const serveData = () => {
@@ -34,14 +35,16 @@ const preloadMapWorker = () => ({
     handler(html, ctx) {
       const worker = Object.keys(ctx.bundle ?? {}).find((f) => f.includes('maplibre-gl-worker') && f.endsWith('.mjs'));
       if (!worker) return html;
-      return html.replace('</head>', `  <link rel="modulepreload" href="./${worker}" />\n  </head>`);
+      return html.replace('</head>', `  <link rel="modulepreload" href="/${worker}" />\n  </head>`);
     },
   },
 });
 
 export default defineConfig({
   root: 'app',
-  base: './',
+  // Absolute: pages have real addresses (/stats/FR), so assets must not be relative to them.
+  base: '/',
+  define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(pkg.version) },
   plugins: [serveData(), preloadMapWorker()],
   build: {
     outDir: '../dist/app',

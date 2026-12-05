@@ -33,8 +33,7 @@ export function addVisit(records: Visit[], visit: Visit): AddResult {
   const i = records.findIndex((v) => v.cityId === visit.cityId);
   if (i < 0) return { records: [...records, visit], added: true, visit };
   if (isLive(records[i])) return { records, added: false, visit: records[i] };
-  const revived: Visit = { ...visit, addedAt: visit.updatedAt };
-  return { records: replaceAt(records, i, revived), added: true, visit: revived };
+  return { records: replaceAt(records, i, visit), added: true, visit };
 }
 
 /** Remove a city: it stays as a record with `deletedAt`, so sync can pass the removal on. */
@@ -95,16 +94,18 @@ export interface Stats {
 
 /**
  * Progress per country/territory: visited regions / all its regions.
- * countriesMeta = contents of countries.v<VERSION>.json.
+ * countriesMeta = contents of countries.v<VERSION>.json, or null while it hasn't loaded:
+ * then every country counts as a country (UN membership is unknown), never as a territory.
  */
-export function stats(visits: readonly Visit[], countriesMeta: Record<CountryIso, CountryMeta>): Stats {
+export function stats(visits: readonly Visit[], countriesMeta: Record<CountryIso, CountryMeta> | null): Stats {
   const live = visits.filter(isLive);
   const { regions, countries } = deriveVisited(live);
   const perCountry = [...countries.entries()]
     .map(([cc, rids]): CountryProgress => {
-      const total = countriesMeta[cc]?.regions ?? rids.size;
+      const meta = countriesMeta?.[cc];
+      const total = meta?.regions ?? rids.size;
       return {
-        countryIso: cc, name: countriesMeta[cc]?.name ?? cc, isUnMember: countriesMeta[cc]?.un === true,
+        countryIso: cc, name: meta?.name ?? cc, isUnMember: countriesMeta ? meta?.un === true : true,
         visitedRegions: rids.size, totalRegions: total,
         percent: total ? Math.round((rids.size / total) * 1000) / 10 : 0,
       };

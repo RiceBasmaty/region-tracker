@@ -65,6 +65,8 @@ export interface Profile {
   theme: Theme;
   units: Units;
   homeCityId: CityId | null;
+  /** How the home city is shown ("Stockholm, Stockholm County, SE"), so no lookup is needed. */
+  homeCityLabel: string | null;
   updatedAt: Timestamp | null;
 }
 

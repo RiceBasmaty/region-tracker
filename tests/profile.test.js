@@ -6,7 +6,7 @@ import { createMemoryStorage } from '../app/src/data/storage.js';
 
 describe('profile', () => {
   test('defaults: follow the device theme, km, no home city', () => {
-    assert.deepEqual(defaultProfile(), { theme: 'system', units: 'km', homeCityId: null, updatedAt: null });
+    assert.deepEqual(defaultProfile(), { theme: 'system', units: 'km', homeCityId: null, homeCityLabel: null, updatedAt: null });
   });
   test('bad or unknown values fall back to defaults; extra fields are dropped', () => {
     assert.deepEqual(sanitizeProfile({ theme: 'neon', units: 'furlongs', homeCityId: 42, hack: true }), defaultProfile());

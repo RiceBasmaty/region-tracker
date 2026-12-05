@@ -11,7 +11,7 @@ Product brief and rules: [`CLAUDE.md`](CLAUDE.md). The plan for the remaining ph
 - Phase 2 (add a city): done. Search, save cities on the device, city dots, visited regions and countries, fly-to, "Added · Undo".
 - Phase 3 (map-first adding + better regions): done. Cities on the map, tap a city to add it, quick-add and region search in the region card, remove from the card, UK counties, and statistical regions for Slovenia, North Macedonia and Malta, plus Serbian districts.
 - Phase 3.1 (map readability): done. Text hierarchy by size and weight, fewer dots, lakes and major rivers, France's 22 historical regions, and a "Map display" panel (city dots / names).
-- Next: the MVP, in six phases (foundations, flags, statistics, accounts and sync, design, launch). See [`ROADMAP.md`](ROADMAP.md).
+- MVP phase 1 (foundations), in progress: typed shared core, browser storage v2, navigation (Map · Stats · Profile), counter on the map, cities list, Profile (theme, units, home city, export and import, credits). See [`ROADMAP.md`](ROADMAP.md).
 
 ## What Phase 0 produces
 
@@ -80,6 +80,8 @@ Where things are:
 - **Saved cities and profile:** stored in the browser (IndexedDB, schema v2) by `app/src/data/storage.js`, `visits-store.js` and `profile-store.js`. Removed cities stay as records with `deletedAt` set. To start fresh: DevTools → Application → Storage → Clear site data.
 - **Map layers:** `app/src/map/style.js`.
 - **Card text:** `app/src/ui/region-model.js`.
+- **Sections and addresses:** `app/src/router.js` (`/`, `/stats`, `/stats/FR`, `/profile`); the Stats and Profile screens are `app/src/views/*.js`, loaded on first visit.
+- **Export and import:** `shared/transfer.ts` (file formats and checks).
 - **Data location:** `app/src/config.js` (set `VITE_DATA_BASE_URL` for a CDN).
 
 ## Run the data pipeline

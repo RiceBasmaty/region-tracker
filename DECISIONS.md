@@ -10,6 +10,24 @@ Newest first within each phase. Format: decision, reason, alternatives considere
 - **Alternatives:** JSDoc comments checked by `tsc` (no new file type, but clumsier to read); full TypeScript with a compile step (more tooling for no gain here). The app's own files stay JavaScript for now and can move over gradually.
 - **Updates D1:** shared code is no longer plain JavaScript; it still has zero runtime dependencies.
 
+### D56. Navigation: real addresses, the map stays loaded, screens load on first visit
+- **Addresses:** `/` Map, `/stats`, `/stats/FR`, `/profile`, handled by a ~60-line router (`app/src/router.js`, no library). Unknown addresses go to the map. The app is now built with an absolute base path (`/`), so `/stats/FR` still finds its scripts and fonts. Cloudflare Pages serves `index.html` for any address by default.
+- **Layout:** a left rail on screens wider than 640 px, a bottom tab bar on phones. The rail carries the logo; on phones it stays in the top bar.
+- **The map is created once and never rebuilt.** Other screens cover it, and its controls are made inert (unreachable by keyboard and screen readers) while hidden. Going back is instant and keeps the camera where it was.
+- **Stats and Profile load only when first opened** (separate files, about 2 KB and 4 KB compressed), so the map's first frame doesn't get slower.
+- **Saved cities open without the map:** on Stats and Profile straight away, and on the map at the latest after 4 s, even if the map can't load (offline, tiles failing).
+- **Accessibility:** the current section is marked for screen readers (`aria-current`), focus moves to the new screen's heading, and the page title names the screen.
+
+### D57. Stats in MVP phase 1 is the counts and the cities list; the counter opens it
+- **Stats (phase 1):** count tiles (cities, countries of 193, regions, territories) and the full cities list: search, filter by country, sort (recent, first added, name, country), show on map, remove with Undo. `/stats/FR` shows one country's cities and "regions visited of total". Phase 3 adds the world grid, countries table, country pages and share image around it.
+- **Counter on the map:** "12 cities · 3 countries · 8 regions", a link to Stats; hidden while there are no cities and while a region card is open.
+- **Before the region names load**, every country counts as a country, never as a territory, so the numbers are never misleading.
+
+### D58. Export and import: our own JSON and a spreadsheet CSV, checked like untrusted input
+- **Export:** JSON (complete, can be imported back, includes the map-data version and the profile) and CSV for Google Sheets or Excel (readable region and country names). Removed cities are not exported.
+- **Import** accepts either file. Every row is checked (city id format, coordinates in range, codes, name length); bad rows are skipped and counted, never half-imported. Files over 10 MB or 50,000 cities are refused. Cities already saved are skipped, so importing twice changes nothing. A file made with other map data has its regions re-checked against today's index. Import never changes the profile.
+- **Spreadsheet safety:** a CSV cell starting with `=`, `+`, `-` or `@` gets a leading `'`, so a spreadsheet never runs a city name as a formula. The import removes it again.
+
 ### D55. Browser storage v2: removed cities are kept, re-tagging is silent, the profile is stored
 - **Schema v2** (`app/src/data/storage.js`): every visit gains `source` (search, map, import; `unknown` for cities saved before), `updatedAt` and `deletedAt`. The upgrade runs inside the browser's upgrade transaction, so if anything fails the old data stays exactly as it was. It is tested against a real v1 database (fake-indexeddb in Node, and once in Chromium).
 - **Removing a city** keeps its record with `deletedAt` set, so other devices will learn about the removal (D53). Undo clears it and keeps the original `addedAt`. Adding the city again later revives the same record. Removed records are a few hundred bytes each; they'll be cleaned up once sync confirms the server has them (phase 4).

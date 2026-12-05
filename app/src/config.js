@@ -5,7 +5,11 @@ import versions from '../../data/data-version.json' with { type: 'json' };
 export const DATA_VERSION = versions.dataVersion;   // set in data/data-version.json
 export const DATA_BASE_URL = (import.meta.env?.VITE_DATA_BASE_URL ?? '/data').replace(/\/$/, '') + `/v${DATA_VERSION}`;
 // Built by hand: new URL() would percent-encode the {fontstack}/{range} placeholders MapLibre needs.
-export const GLYPHS_URL = `${new URL('.', document.baseURI).href}fonts/{fontstack}/{range}.pbf`;
+// From the app's base path, not the page address: /stats/FR must still find /fonts/.
+export const GLYPHS_URL = `${new URL(import.meta.env?.BASE_URL ?? '/', location.origin).href}fonts/{fontstack}/{range}.pbf`;
+
+/** Shown in Profile → About; set by Vite from package.json at build time. */
+export const APP_VERSION = import.meta.env?.VITE_APP_VERSION ?? 'dev';
 
 export const dataUrl = (file) => `${DATA_BASE_URL}/${file}`;
 

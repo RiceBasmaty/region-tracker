@@ -453,6 +453,63 @@ const GERMANY = [10.4, 51.1];
   await ctx.close();
 }
 
+// ---------- sections: Map · Stats · Profile (D49) ----------
+for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13']]]) {
+  const { ctx, page } = await open(ctxOptions);
+  await check(`${label}: switching sections keeps the map loaded; counter, cities list, back button, deep link`, async () => {
+    await page.goto(url);
+    await ready(page);
+    await page.waitForFunction(() => window.regionTracker.state.store);
+    await page.evaluate(() => window.regionTracker.state.store.add({ cityId: 'gn:2988507', name: 'Paris', lat: 48.85341, lon: 2.3488, countryIso: 'FR', regionId: 'FR-IDF' }, { source: 'search' }));
+    await page.waitForSelector('#counter:not([hidden])');
+    assert.match(await page.textContent('#counter'), /^1 city · 1 country · 1 region$/);
+    const canvas = await page.evaluate(() => window.regionTracker.map.getCanvas());
+    await page.click('.nav__link[data-section="stats"]');
+    await page.waitForSelector('#view-stats .city-row');
+    assert.equal(new URL(page.url()).pathname, '/stats');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'stats-title');
+    assert.match(await page.textContent('#view-stats .city-row'), /Paris.*Île-de-France · France/);
+    await page.screenshot({ path: `${SHOTS}${label}-stats.png` });
+    await page.click('.nav__link[data-section="profile"]');
+    await page.waitForSelector('#view-profile:not([hidden]) .panel');
+    await page.screenshot({ path: `${SHOTS}${label}-profile.png` });
+    await page.goBack();
+    await page.waitForSelector('#view-stats:not([hidden])');
+    await page.click('#view-stats .city-row .button');          // Show on map
+    await page.waitForSelector('#region-card:not([hidden])');
+    assert.equal(new URL(page.url()).pathname, '/');
+    assert.equal(await page.textContent('#region-card .card__title'), 'Île-de-France');
+    assert.equal(await page.evaluate((c) => window.regionTracker.map.getCanvas() === c, canvas), true, 'the map was rebuilt');
+    await page.goto(`${url}stats/fr`);
+    await page.waitForSelector('#view-stats .city-row');
+    assert.equal(await page.textContent('#stats-title'), 'France');
+    assert.deepEqual(page.errors, []);
+  });
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open();
+  await check('export then import into a fresh browser brings every city back', async () => {
+    await page.goto(`${url}profile`);
+    await page.waitForFunction(() => window.regionTracker.state.store);
+    await page.evaluate(async () => {
+      const s = window.regionTracker.state.store;
+      await s.add({ cityId: 'gn:2673730', name: 'Stockholm', lat: 59.32938, lon: 18.06871, countryIso: 'SE', regionId: 'SE-AB' });
+      await s.add({ cityId: 'gn:1850147', name: 'Tokyo', lat: 35.6895, lon: 139.69171, countryIso: 'JP', regionId: 'JP-13' });
+    });
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('text=Export (JSON)')]);
+    const file = await download.path();
+    const fresh = await open();
+    await fresh.page.goto(`${url}profile`);
+    await fresh.page.waitForFunction(() => window.regionTracker.state.store);
+    await fresh.page.setInputFiles('#view-profile input[type=file]', file);
+    await fresh.page.waitForFunction(() => /2 cities added/.test(document.querySelector('.setting__result')?.textContent ?? ''));
+    assert.deepEqual(await fresh.page.evaluate(() => window.regionTracker.state.store.visits.map((v) => v.name).sort()), ['Stockholm', 'Tokyo']);
+    await fresh.ctx.close();
+  });
+  await ctx.close();
+}
+
 // ---------- errors ----------
 {
   const { ctx, page } = await open();

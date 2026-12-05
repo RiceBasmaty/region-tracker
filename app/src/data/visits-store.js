@@ -94,6 +94,35 @@ export function createVisitsStore({ storage, dataVersion, findCity, channel = nu
       return r.restored;
     },
 
+    /**
+     * Add many cities at once (import). Cities already saved are skipped; removed ones come back.
+     * When the file was made with other map data, regions are re-checked against today's index.
+     * @param {(import('../../../shared/types.ts').CityRef & {addedAt?: string|null})[]} cities
+     * @returns {Promise<{added: number, alreadySaved: number}>}
+     */
+    async importMany(cities, { recheck = false } = {}) {
+      let next = records;
+      const added = [];
+      for (const c of cities) {
+        const v = toVisit(c, 'import');
+        const r = addVisit(next, c.addedAt ? { ...v, addedAt: c.addedAt } : v);
+        if (r.added) { next = r.records; added.push(r.visit); }
+      }
+      if (!added.length) return { added: 0, alreadySaved: cities.length };
+      let toSave = added;
+      if (recheck && findCity) {
+        const r = await retagVisits(added, findCity);
+        const byId = new Map(r.visits.map((v) => [v.cityId, v]));
+        next = next.map((v) => byId.get(v.cityId) ?? v);
+        toSave = r.visits;
+      }
+      await storage.putMany(toSave);
+      set(next);
+      emit({ type: 'import', count: added.length });
+      notifyOtherTabs();
+      return { added: added.length, alreadySaved: cities.length - added.length };
+    },
+
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   };
 }

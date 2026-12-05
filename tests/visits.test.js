@@ -82,6 +82,10 @@ describe('visits', () => {
     assert.equal(s.regions, 2);
     assert.deepEqual(s.perCountry.map((c) => [c.countryIso, c.isUnMember]), [['FR', true], ['PR', false]]);
   });
+  test('before names load, countries are not mistaken for territories', () => {
+    const s = stats([paris, stockholm], null);
+    assert.deepEqual([s.countries, s.territories], [2, 0]);
+  });
   test('stats ignore removed cities', () => {
     const meta = { FR: { name: 'France', regions: 13, un: true } };
     assert.equal(stats(remove([paris, lyon], lyon.cityId), meta).cities, 1);
