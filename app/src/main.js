@@ -15,14 +15,16 @@ import { loadRegionPlaces } from './data/region-places.js';
 import { loadMeta } from './data/meta.js';
 import { openStorage } from './data/storage.js';
 import { createVisitsStore } from './data/visits-store.js';
+import { createProfileStore, applyTheme, themeHint } from './data/profile-store.js';
 import { createSearchIndex } from './data/search-index.js';
-import { deriveVisited } from '../../shared/visits.js';
+import { deriveVisited } from '../../shared/visits.ts';
 import { dataUrl, DATA_VERSION } from './config.js';
 
 const $ = (sel) => document.querySelector(sel);
+applyTheme(themeHint()); // before the map reads its colours
 const notices = createNotices($('#notices'));
 const toast = createToast($('#toast'));
-const state = { meta: null, selected: null, store: null, places: new Map() };
+const state = { meta: null, selected: null, store: null, profile: null, places: new Map() };
 
 function fatal(text) {
   $('#map').dataset.state = 'error';
@@ -41,7 +43,7 @@ function start() {
   const closeCard = () => { rm.select(null); state.selected = null; card.hide(); };
   const card = createRegionCard($('#region-card'), {
     onClose: closeCard,
-    onAdd: (p) => addCity({ ...p, countryIso: state.meta?.regions?.[p.regionId]?.cc ?? p.regionId.split('-')[0] }, { fly: false }),
+    onAdd: (p) => addCity({ ...p, countryIso: state.meta?.regions?.[p.regionId]?.cc ?? p.regionId.split('-')[0] }, { fly: false, source: 'map' }),
     onRemove: (c) => removeCity(c.cityId),
   });
   function openCard(id) {
@@ -104,7 +106,7 @@ function start() {
       return { placeLine: country && country !== regionName ? `${regionName} · ${country}` : regionName };
     },
     isVisited: (cityId) => state.store?.has(cityId) ?? false,
-    onAdd: (city) => addCity({ ...city, countryIso: regionOf(city.regionId)?.cc ?? city.regionId.split('-')[0] }, { fly: false }),
+    onAdd: (city) => addCity({ ...city, countryIso: regionOf(city.regionId)?.cc ?? city.regionId.split('-')[0] }, { fly: false, source: 'map' }),
     onRemove: (city) => removeCity(city.cityId),
   });
 
@@ -124,11 +126,11 @@ function start() {
     toast.show(`Removed ${visit.name}`, { label: 'Undo', onClick: () => state.store.restore(visit) });
   }
 
-  async function addCity(s, { fly = true } = {}) {
+  async function addCity(s, { fly = true, source = 'search' } = {}) {
     if (fly) rm.flyTo(s);
     if (!state.store) return;
     try {
-      const { added, visit } = await state.store.add(s);
+      const { added, visit } = await state.store.add(s, { source });
       if (!added) { toast.show(`${s.name} is already on your list`); return; }
       toast.show(`Added ${visit.name}`, {
         label: 'Undo',
@@ -143,7 +145,7 @@ function start() {
   const search = createSearchBox($('#search'), {
     index,
     isVisited: (cityId) => state.store?.has(cityId) ?? false,
-    onPick: addCity,
+    onPick: (s) => addCity(s, { source: 'search' }),
   });
 
   // Opened after the first map frame: saved cities are drawn on top of an already visible map.
@@ -151,6 +153,16 @@ function start() {
     const channel = 'BroadcastChannel' in window ? new BroadcastChannel('region-tracker') : null;
     const store = createVisitsStore({ storage, dataVersion: DATA_VERSION, findCity: index.findCity, channel });
     state.store = store;
+    const profile = createProfileStore({ storage, channel });
+    state.profile = profile;
+    let theme = themeHint();
+    profile.subscribe((p) => {
+      if (p.theme === theme) return;
+      theme = p.theme;
+      applyTheme(theme);
+      rm.setTheme(readMapTokens());
+    });
+    await profile.init().catch((err) => console.warn('[profile] using defaults', err));
     store.subscribe(renderVisits);
     await store.init().catch((err) => console.warn('[store] re-check after data update failed; will retry next visit', err));
     renderVisits();

@@ -1,0 +1,23 @@
+{
+  // Type-checks shared/ (TypeScript) and, gradually, the app (JavaScript with checkJs off).
+  // Nothing is compiled: Node 22 and Vite run the .ts files directly, so only
+  // erasable syntax (types) is allowed.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2022", "DOM"],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": false,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
+    "allowJs": true,
+    "checkJs": false,
+    "skipLibCheck": true,
+    "types": []
+  },
+  "include": ["shared/**/*.ts"]
+}

@@ -1,7 +1,7 @@
 // Prints suggestions for a few queries against the built index: `npm run demo:search -- paris ile`
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createSearch } from '../shared/search.js';
+import { createSearch } from '../shared/search.ts';
 import { SEARCH_DIR } from './helpers.js';
 
 const dir = SEARCH_DIR;

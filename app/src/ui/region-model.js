@@ -1,6 +1,6 @@
 // What the region card says. Pure function (no DOM), unit-tested in tests/region-model.test.js.
-import { deriveVisited } from '../../../shared/visits.js';
-import { normalize } from '../../../shared/normalize.js';
+import { deriveVisited } from '../../../shared/visits.ts';
+import { normalize } from '../../../shared/normalize.ts';
 
 export const QUICK_ADD = 8;
 

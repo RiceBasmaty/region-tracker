@@ -380,7 +380,7 @@ const GERMANY = [10.4, 51.1];
   });
   await check('cities saved under an older data version move to their new region (London: England -> Greater London)', async () => {
     await page.evaluate(() => new Promise((resolve, reject) => {
-      const open = indexedDB.open('region-tracker', 1);
+      const open = indexedDB.open('region-tracker'); // current version: the v1-shaped record below is upgraded on load
       open.onsuccess = () => {
         const tx = open.result.transaction(['visits', 'meta'], 'readwrite');
         tx.objectStore('visits').put({ cityId: 'gn:2643743', name: 'London', lat: 51.50853, lon: -0.12574, countryIso: 'GB', regionId: 'GB-ENG', addedAt: '2026-11-14T10:00:00.000Z' });

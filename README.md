@@ -31,10 +31,12 @@ Running the pipeline creates `dist/data/v<version>/`, where the version is set i
 
 Which countries use a different region level, and how their regions are grouped: `data/region-levels.csv` and `data/groupings/`.
 
-The shared browser/Node code lives in `shared/`:
-- `normalize.js` strips accents and folds case, so `goteborg` = `Göteborg`. It's identical to `pipeline/textnorm.py`, and a test enforces that.
-- `search.js` turns a typed query into ranked suggestions such as `Paris, Île-de-France, FR`.
-- `visits.js` handles the visited-cities list and derives visited regions and countries from it, plus stats.
+The shared browser/Node code lives in `shared/`. It's TypeScript that Node 22 and Vite run directly, with no build step; `npm run typecheck` checks it (D54):
+- `types.ts` defines the shapes every platform agrees on: a saved city (`Visit`), the `Profile`, search suggestions.
+- `normalize.ts` strips accents and folds case, so `goteborg` = `Göteborg`. It's identical to `pipeline/textnorm.py`, and a test enforces that.
+- `search.ts` turns a typed query into ranked suggestions such as `Paris, Île-de-France, FR`.
+- `visits.ts` handles the visited-cities list (removed cities are kept with `deletedAt`, D55) and derives visited regions and countries from it, plus stats.
+- `profile.ts` validates the profile (theme, units, home city).
 
 ## First-time setup on a Mac
 
@@ -75,7 +77,7 @@ In the browser console, `regionTracker.map` and `regionTracker.state` help with 
 Where things are:
 - **Map fonts:** `app/public/fonts/` (Noto Sans Regular, Medium and Bold), rebuilt by `pipeline/tools/build_fonts.py`.
 - **Look and feel:** `app/src/styles/tokens.css`. This includes the map's text sizes (`--map-text-*`) and fonts (`--map-font-*`). Raw colours are in the *palette* section and their uses are in the *roles* section; to restyle, change the palette. The map reads its colours from there too.
-- **Saved cities:** stored in the browser (IndexedDB) by `app/src/data/storage.js` and `visits-store.js`. To start fresh: DevTools → Application → Storage → Clear site data.
+- **Saved cities and profile:** stored in the browser (IndexedDB, schema v2) by `app/src/data/storage.js`, `visits-store.js` and `profile-store.js`. Removed cities stay as records with `deletedAt` set. To start fresh: DevTools → Application → Storage → Clear site data.
 - **Map layers:** `app/src/map/style.js`.
 - **Card text:** `app/src/ui/region-model.js`.
 - **Data location:** `app/src/config.js` (set `VITE_DATA_BASE_URL` for a CDN).
@@ -103,7 +105,8 @@ Run single steps from `pipeline/` with `../.venv/bin/python <step>.py`, in this 
 Tests only:
 
 ```bash
-npm test               # search, normaliser, derived regions, map style, card text, colour contrast (Node)
+npm test               # search, normaliser, derived regions, storage upgrade, profile, map style, card text, colour contrast (Node)
+npm run typecheck      # TypeScript check of shared/
 npm run test:pipeline  # data checks: Paris→FR-IDF etc., coverage, shard sizes, tiles (Python)
 ```
 

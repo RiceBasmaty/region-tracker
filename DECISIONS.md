@@ -2,6 +2,21 @@
 
 Newest first within each phase. Format: decision, reason, alternatives considered.
 
+## MVP phase 1: foundations (started 2026-12-05)
+
+### D54. `shared/` is TypeScript, run directly with no build step
+- **Decision:** `shared/` (types, visits, search, normalize, profile) is written in TypeScript. Only "erasable" syntax is allowed (type annotations, no enums or namespaces), so Node 22 and Vite run the `.ts` files as they are. `npm run typecheck` checks them (`tsc`, strict mode). One file, `shared/types.ts`, defines the shapes every platform uses: `Visit`, `Profile`, `CityRef`, `Suggestion`.
+- **Reason:** the web app, the tests, the database (phase 4) and a later iOS app must agree on one shape of a saved city. Types catch a mismatch before it ships. Skipping a build step keeps the tests and the pipeline's parity check exactly as simple as before.
+- **Alternatives:** JSDoc comments checked by `tsc` (no new file type, but clumsier to read); full TypeScript with a compile step (more tooling for no gain here). The app's own files stay JavaScript for now and can move over gradually.
+- **Updates D1:** shared code is no longer plain JavaScript; it still has zero runtime dependencies.
+
+### D55. Browser storage v2: removed cities are kept, re-tagging is silent, the profile is stored
+- **Schema v2** (`app/src/data/storage.js`): every visit gains `source` (search, map, import; `unknown` for cities saved before), `updatedAt` and `deletedAt`. The upgrade runs inside the browser's upgrade transaction, so if anything fails the old data stays exactly as it was. It is tested against a real v1 database (fake-indexeddb in Node, and once in Chromium).
+- **Removing a city** keeps its record with `deletedAt` set, so other devices will learn about the removal (D53). Undo clears it and keeps the original `addedAt`. Adding the city again later revives the same record. Removed records are a few hundred bytes each; they'll be cleaned up once sync confirms the server has them (phase 4).
+- **Re-tagging** after a map-data update changes the region but not `updatedAt`.
+- **Profile** (`theme`, `units`, `homeCityId`) is stored under `meta.profile` and validated on every read, so a bad value can't break the app. A copy of the theme is kept in the browser's simple storage, so the next visit paints the right theme before the map draws (no light-to-dark flash).
+- **Map view settings stay per device:** map or globe, city dots and names are about the screen in front of you, so they stay in the browser's simple storage and won't sync.
+
 ## MVP plan (2026-12-05)
 
 Dmitry wrote the MVP plan in the shared doc *Regions — MVP North Star* (with a Tasks tab). It replaces the earlier Phase 4–6 plan and the proposal in `docs/plan-navigation-and-statistics.md`, which is removed (it stays in git history). D45–D52 are Dmitry's decisions; D53 is a technical decision taken from the plan review.

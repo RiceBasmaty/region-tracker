@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createVisitsStore } from '../app/src/data/visits-store.js';
 import { createMemoryStorage } from '../app/src/data/storage.js';
-import { retagVisits } from '../shared/visits.js';
+import { retagVisits } from '../shared/visits.ts';
 
 const paris = { cityId: 'gn:2988507', name: 'Paris', lat: 48.85, lon: 2.35, countryIso: 'FR', regionId: 'FR-IDF', label: 'x', population: 1 };
 const lyon = { cityId: 'gn:2996944', name: 'Lyon', lat: 45.75, lon: 4.85, countryIso: 'FR', regionId: 'FR-ARA' };
@@ -15,7 +15,9 @@ describe('visits store', () => {
     const r = await s.add(paris);
     assert.equal(r.added, true);
     const saved = await storage.getAll();
-    assert.deepEqual(Object.keys(saved[0]).sort(), ['addedAt', 'cityId', 'countryIso', 'lat', 'lon', 'name', 'regionId']);
+    assert.deepEqual(Object.keys(saved[0]).sort(),
+      ['addedAt', 'cityId', 'countryIso', 'deletedAt', 'lat', 'lon', 'name', 'regionId', 'source', 'updatedAt']);
+    assert.equal(saved[0].source, 'unknown');
   });
   test('adding an already saved city changes nothing', async () => {
     const storage = createMemoryStorage();
@@ -32,10 +34,14 @@ describe('visits store', () => {
     const s = createVisitsStore({ storage: createMemoryStorage(), dataVersion: 'v1' });
     await s.init();
     await s.add(paris);
+    const added = s.get(paris.cityId);
     const removed = await s.remove(paris.cityId);
     assert.equal(s.visits.length, 0);
+    assert.equal(s.records.length, 1); // kept with deletedAt for sync (D53)
+    assert.ok(removed.deletedAt);
     await s.restore(removed);
-    assert.deepEqual(s.get(paris.cityId), removed);
+    const back = s.get(paris.cityId);
+    assert.deepEqual({ ...back, updatedAt: null }, { ...added, updatedAt: null });
   });
   test('survives a "reload" (new store over the same storage)', async () => {
     const storage = createMemoryStorage();
@@ -55,6 +61,25 @@ describe('visits store', () => {
     await s.add(paris);
     await s.remove(paris.cityId);
     assert.deepEqual(seen, ['add', 'remove']);
+  });
+  test('the source of an add is recorded', async () => {
+    const s = createVisitsStore({ storage: createMemoryStorage(), dataVersion: 'v1' });
+    await s.init();
+    await s.add(paris, { source: 'map' });
+    assert.equal(s.get(paris.cityId).source, 'map');
+  });
+  test('old v1-shaped records are upgraded when loaded', async () => {
+    const s = createVisitsStore({ storage: createMemoryStorage([{ ...lyon, addedAt: 't' }]), dataVersion: 'v1' });
+    await s.init();
+    assert.deepEqual([s.get(lyon.cityId).updatedAt, s.get(lyon.cityId).deletedAt], ['t', null]);
+  });
+  test('re-tagging is not a user change: updatedAt stays (D53)', async () => {
+    const storage = createMemoryStorage([{ ...lyon, regionId: 'FR-OLD', addedAt: 't', updatedAt: 'u', deletedAt: null, source: 'search' }]);
+    await storage.setMeta('dataVersion', 'v1');
+    const s = createVisitsStore({ storage, dataVersion: 'v2', findCity: async () => ({ regionId: 'FR-ARA', countryIso: 'FR' }) });
+    await s.init();
+    assert.equal(s.get(lyon.cityId).regionId, 'FR-ARA');
+    assert.equal(s.get(lyon.cityId).updatedAt, 'u');
   });
   test('new data version re-tags saved cities whose region changed', async () => {
     const storage = createMemoryStorage([{ ...lyon, regionId: 'FR-OLD', addedAt: 't' }]);

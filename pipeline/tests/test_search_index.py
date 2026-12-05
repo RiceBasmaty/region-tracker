@@ -12,7 +12,7 @@ def shard_name(prefix):
 
 
 def resolve(q, split):
-    """Mirror of shardPrefixFor() in shared/search.js."""
+    """Mirror of shardPrefixFor() in shared/search.ts."""
     n = 2
     while len(q) > n and q[:n] in split:
         n += 1
@@ -72,7 +72,7 @@ def test_normalizer_matches_javascript(cities):
         "São Paulo", "Straße", "Đà Nẵng", "Þórshöfn", "‘Ajlūn", "  New   York ", "Zürich"]
     js = subprocess.run(
         ["node", "--input-type=module", "-e",
-         "import {normalize} from './shared/normalize.js';"
+         "import {normalize} from './shared/normalize.ts';"
          "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.stringify(JSON.parse(s).map(normalize))));"],
         input=json.dumps(sample), capture_output=True, text=True, check=True, cwd=C.ROOT).stdout
     diffs = [(s, p, j) for s, p, j in zip(sample, map(normalize, sample), json.loads(js)) if p != j]
