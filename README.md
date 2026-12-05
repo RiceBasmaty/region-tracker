@@ -70,6 +70,7 @@ npm run build        # production build into dist/app/
 npm run preview      # serve the production build at http://localhost:4173
 npm run test:e2e     # real-browser checks of every user flow; screenshots in tests/e2e/screenshots/
 npm run perf         # speed report: first map frame on an emulated mid-range phone (4G, slow 4G)
+npm run upload:data  # upload dist/data to the CDN (see Publishing)
 ```
 
 In the browser console, `regionTracker.map` and `regionTracker.state` help with troubleshooting. Load timing appears as `rt:map-loaded` and `rt:map-ready` in DevTools → Performance.
@@ -83,6 +84,17 @@ Where things are:
 - **Sections and addresses:** `app/src/router.js` (`/`, `/stats`, `/stats/FR`, `/profile`); the Stats and Profile screens are `app/src/views/*.js`, loaded on first visit.
 - **Export and import:** `shared/transfer.ts` (file formats and checks).
 - **Data location:** `app/src/config.js` (set `VITE_DATA_BASE_URL` for a CDN).
+
+## Publishing (DECISIONS D59, D60)
+
+- **The app** deploys itself: every push to GitHub runs the checks and, when they pass, publishes the branch. `main` → https://regions-1fu.pages.dev, other branches → `https://<branch>.regions-1fu.pages.dev` (slashes become dashes). Progress: the repository's **Actions** tab.
+  - One-time set-up: GitHub → repository **Settings → Secrets and variables → Actions → New repository secret**, name `CLOUDFLARE_API_TOKEN`, value: a Cloudflare API token with *Cloudflare Pages: Edit* (and *Workers R2 Storage: Edit* if CI should also upload data).
+- **The map data** is uploaded by hand after the pipeline builds a new version, and *before* pushing the code that uses it:
+  ```bash
+  CLOUDFLARE_API_TOKEN=... npm run upload:data      # or R2_ACCESS_KEY_ID + R2_SECRET_ACCESS_KEY
+  ```
+  It's safe to re-run; only missing files are sent. Files land at `https://data.regions.cc/v<version>/`.
+- The production build reads the data from `VITE_DATA_BASE_URL` (CI sets `https://data.regions.cc`); `npm run dev` keeps using your local `dist/data`.
 
 ## Run the data pipeline
 

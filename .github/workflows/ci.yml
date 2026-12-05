@@ -1,0 +1,98 @@
+# Every push: checks, then real-browser tests, then a Cloudflare Pages deploy (DECISIONS D60).
+#   main            → production  https://regions-1fu.pages.dev (regions.cc later)
+#   any other branch → preview     https://<branch>.regions-1fu.pages.dev
+# A deploy only happens when every check passed.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # The map data the app and the browser tests load (uploaded with `npm run upload:data`).
+  VITE_DATA_BASE_URL: https://data.regions.cc
+
+jobs:
+  check:
+    name: Unit tests, type check, build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  e2e:
+    name: Browser tests
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Fail early if the map data for this version isn't uploaded
+        run: |
+          v=$(node -p "require('./data/data-version.json').dataVersion")
+          curl -sfI "$VITE_DATA_BASE_URL/v$v/manifest.json" > /dev/null \
+            || { echo "::error::Map data v$v is not on $VITE_DATA_BASE_URL. Run: npm run upload:data"; exit 1; }
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Keep screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: tests/e2e/screenshots/
+          retention-days: 14
+
+  deploy:
+    name: Deploy to Cloudflare Pages
+    needs: [check, e2e]
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: ${{ github.ref_name == 'main' && 'production' || 'preview' }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 703c6c1000eda5fbfd879c49c1601dec
+    steps:
+      - name: Skip when the Cloudflare token isn't set up yet
+        id: token
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::Add the CLOUDFLARE_API_TOKEN secret to deploy (see README)."; echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.ok == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.token.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.token.outputs.ok == 'true'
+        run: npm ci && npm run build
+      - name: Deploy
+        if: steps.token.outputs.ok == 'true'
+        run: >
+          npx wrangler pages deploy dist/app
+          --project-name regions
+          --branch "${{ github.ref_name }}"
+          --commit-hash "${{ github.sha }}"
+          --commit-message "$(git log -1 --format=%s | head -c 200)"

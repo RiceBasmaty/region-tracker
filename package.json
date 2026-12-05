@@ -15,7 +15,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test:e2e": "node tests/e2e/map.e2e.js",
-    "perf": "node tests/e2e/perf.js"
+    "perf": "node tests/e2e/perf.js",
+    "upload:data": "node scripts/upload-data.mjs"
   },
   "dependencies": {
     "maplibre-gl": "6.16.0",
@@ -24,8 +25,10 @@
   "devDependencies": {
     "@kartore/glyphore": "0.2.0",
     "fake-indexeddb": "6.2.9",
+    "playwright": "1.63.0",
     "sirv": "3.0.2",
     "typescript": "5.9.3",
-    "vite": "8.3.5"
+    "vite": "8.3.5",
+    "wrangler": "4.171.0"
   }
 }

@@ -118,11 +118,12 @@ const GERMANY = [10.4, 51.1];
     await page.reload();
     await ready(page);
     const seen = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 9; i++) {
       await page.keyboard.press('Tab');
       seen.push(await page.evaluate(() => document.activeElement?.textContent?.trim() || document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName));
     }
-    assert.deepEqual(seen.slice(0, 4), ['Skip to map', 'INPUT', 'Map', 'Globe'], seen.join(' | '));
+    // skip link, then the main menu (logo, Map, Stats, Profile), then the map's own controls
+    assert.deepEqual(seen.slice(0, 8), ['Skip to content', 'Regions, map', 'Map', 'Stats', 'Profile', 'INPUT', 'Map', 'Globe'], seen.join(' | '));
   });
   await ctx.close();
 }
@@ -426,8 +427,10 @@ const GERMANY = [10.4, 51.1];
     await page.waitForSelector('#region-card:not([hidden])');
     await page.waitForFunction(() => document.getAnimations().length === 0);
     const box = await page.$eval('#region-card', (e) => e.getBoundingClientRect().toJSON());
-    const vh = page.viewportSize().height;
-    assert.ok(Math.abs(box.bottom - vh) < 2 && box.left === 0, JSON.stringify(box));
+    // the sheet sits on the bottom of the map area, just above the tab bar
+    const mapBottom = await page.$eval('#map-area', (e) => e.getBoundingClientRect().bottom);
+    const tabs = await page.$eval('.nav', (e) => e.getBoundingClientRect().top);
+    assert.ok(Math.abs(box.bottom - mapBottom) < 2 && Math.abs(box.bottom - tabs) < 2 && box.left === 0, JSON.stringify(box));
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no horizontal scroll');
     await page.screenshot({ path: `${SHOTS}phone-card.png` });
   });
@@ -463,7 +466,7 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     await page.evaluate(() => window.regionTracker.state.store.add({ cityId: 'gn:2988507', name: 'Paris', lat: 48.85341, lon: 2.3488, countryIso: 'FR', regionId: 'FR-IDF' }, { source: 'search' }));
     await page.waitForSelector('#counter:not([hidden])');
     assert.match(await page.textContent('#counter'), /^1 city · 1 country · 1 region$/);
-    const canvas = await page.evaluate(() => window.regionTracker.map.getCanvas());
+    const canvas = await page.evaluateHandle(() => window.regionTracker.map.getCanvas());
     await page.click('.nav__link[data-section="stats"]');
     await page.waitForSelector('#view-stats .city-row');
     assert.equal(new URL(page.url()).pathname, '/stats');

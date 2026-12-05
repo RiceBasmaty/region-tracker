@@ -10,6 +10,22 @@ Newest first within each phase. Format: decision, reason, alternatives considere
 - **Alternatives:** JSDoc comments checked by `tsc` (no new file type, but clumsier to read); full TypeScript with a compile step (more tooling for no gain here). The app's own files stay JavaScript for now and can move over gradually.
 - **Updates D1:** shared code is no longer plain JavaScript; it still has zero runtime dependencies.
 
+### D59. Map data on R2 at data.regions.cc, uploaded by one re-runnable command (2026-12-05)
+- **Where:** an R2 bucket `regions-data` in Western Europe, served at `https://data.regions.cc/v<version>/…` through Cloudflare's CDN. Every file is cached for a year as "immutable": the version is in the folder name, so a file at an address never changes (rule 5). A new data version is a new folder; old versions stay until no app version points at them.
+- **Upload:** `npm run upload:data` (`scripts/upload-data.mjs`). It checks every file against the pipeline's manifest first, skips files already in the bucket with the same checksum, uploads 24 at a time with retries, and writes `manifest.json` last, only after a listing confirms everything else is there. Re-running after a failure sends only what's missing.
+- **Why R2's S3 interface and not the Cloudflare API:** the API allows about 4 requests a second, which is 2 hours for 28,000 files; the S3 interface did it in minutes. The script signs requests itself (60 lines, tested against AWS's official test vector) instead of adding the 3 MB AWS SDK.
+- **Credentials:** an R2 key pair, or a Cloudflare API token that the script exchanges for keys that last 2 hours and can only write this version's folder.
+- **Cross-origin access:** read-only (GET, HEAD) from any site. The data is public and holds no user information; this lets previews and local development use it.
+- **Alternatives:** serving data from Pages (limit of 20,000 files, and 25 MB per file; the region tiles are 44 MB); a Worker in front of R2 (more code, not needed until we need per-request logic such as rate limits).
+
+### D60. GitHub Actions checks every push, then deploys it to Cloudflare Pages (2026-12-05)
+- **Pipeline:** unit tests, type check and build → the browser tests (38 checks in real Chromium, against the uploaded map data) → deploy. A deploy happens only when everything passed.
+- **Addresses:** `main` is production (`regions-1fu.pages.dev`; `regions.cc` points there at launch). Every other branch gets its own preview address, `<branch>.regions-1fu.pages.dev`; Cloudflare marks previews "noindex" so search engines skip them.
+- **Why Actions and not Cloudflare's own Git builds:** the tests decide whether something ships, and test screenshots are kept for two weeks for troubleshooting. Deploying straight from this coding environment isn't possible: its security proxy replaces the one-time upload pass Pages uses.
+- **Response headers** (`app/public/_headers`): no framing, no MIME sniffing, HTTPS only, camera/microphone/location off, a year's cache for content-hashed files. The full Content-Security-Policy comes with sign-in (MVP 4).
+- **Pinned tools:** Playwright and Wrangler are exact versions in `package.json`, so CI and local runs behave the same.
+- **Not yet:** pipeline tests in CI (they need the small test dataset, still to do); previews are public but unlisted (Cloudflare Access could make them private if needed).
+
 ### D56. Navigation: real addresses, the map stays loaded, screens load on first visit
 - **Addresses:** `/` Map, `/stats`, `/stats/FR`, `/profile`, handled by a ~60-line router (`app/src/router.js`, no library). Unknown addresses go to the map. The app is now built with an absolute base path (`/`), so `/stats/FR` still finds its scripts and fonts. Cloudflare Pages serves `index.html` for any address by default.
 - **Layout:** a left rail on screens wider than 640 px, a bottom tab bar on phones. The rail carries the logo; on phones it stays in the top bar.
