@@ -1,6 +1,10 @@
 # Roadmap
 
-The plan approved by Dmitry on 2026-11-14. The details of each finished phase live in `DECISIONS.md`.
+The MVP plan, decided by Dmitry on 2026-12-05 (DECISIONS D45–D53). The full plan and the task list per phase live in the shared doc **Regions — MVP North Star** ([link](https://claude.ai/artifact/DuvR4DPaQXwkCXiUu9XmD9), Tasks tab). This file is the short version kept with the code.
+
+**North star:** Regions turns every city you've visited into a filled-in region on a world map, and shows what that adds up to. The MVP is the smallest version people would keep using and show their friends: a finished map, flags, a statistics page worth sharing, and data that is safe, synced and never lost.
+
+## Built so far
 
 | Phase | Status |
 |---|---|
@@ -9,9 +13,26 @@ The plan approved by Dmitry on 2026-11-14. The details of each finished phase li
 | 2. Add a city (search) | ✅ done |
 | 3. Map-first adding + better regions | ✅ done |
 | 3.1 Map readability (text hierarchy, lakes, France) | ✅ done |
-| 4. Navigation (Map · Statistics · Settings) + statistics page | proposed: [plan](docs/plan-navigation-and-statistics.md), waiting for Dmitry's answers |
-| 5. Deploy and harden | planned |
-| 6. Accounts and sync | later |
+
+## MVP phases (2026-12-05)
+
+Each phase ends at a gate. The data model comes first because everything builds on it; the app is deployed to a private preview from the first phase so every step is tested on real phones.
+
+| MVP phase | Scope | Gate | Status |
+|---|---|---|---|
+| Set-up | Align the repo with the plan, record decisions, rename to Regions, accounts and domain | Repo and services ready | in progress |
+| 1. Foundations | Sync-ready data model, typed shared core, navigation (Map · Stats · Profile), Profile, cities list, export/import, tokens and shared components, CI, preview deploys | Works on a real phone from the preview link | next |
+| 2. Flags | Country flags (MIT set), region flags from Wikimedia with a licence per file, country flag as fallback | Every region card shows a flag | planned |
+| 3. Statistics v1 | Headline, world grid, countries, country pages, cities list, share image; pipeline adds continents, land areas, country shapes | Stats match the map; opens in < 300 ms | planned |
+| 4. Accounts, sync and PWA | Supabase sign-in (Google, email link), sync, account deletion, row-level security; installable and offline; security headers, rate limits, error logging, analytics | The same cities on a phone and a laptop | planned |
+| 5. Design glow-up | Dmitry's design system applied to every screen and state, both themes | Every screen matches the design system | planned |
+| 6. Launch | Domain, privacy policy, credits, accessibility and speed audits, closed beta of 10–20 friends | Public launch | planned |
+
+**Not in the MVP** (designed for in the data model, not built): iOS app, Sign in with Apple, trips, visit dates, routes, photos, friends, the scroll-driven stats story.
+
+**After the MVP, in order of value:** trips (a 4th tab; dates come from trips), routes on the map, the iOS app, sharing with friends, the stats story.
+
+## Finished phases
 
 ## Phase 2: Add a city (search) ✅
 Search bar, saving on the device, dots, visited regions and countries, fly-to, "Added · Undo". See DECISIONS D31–D34.
@@ -48,25 +69,3 @@ Feedback: the map, not the search bar, should be the main way to add cities, and
 
 ## Phase 3.1: Map readability ✅ (2026-11-15; D41–D44)
 Text hierarchy by size and weight; fewer dots (big cities and your visited cities when zoomed out, villages only at the closest zoom); lakes and major rivers; France's 22 historical regions; "Map display" panel with City dots and Names switches.
-
-## Phase 4: Progress and polish
-> **Proposed replacement (2026-12-05):** [`docs/plan-navigation-and-statistics.md`](docs/plan-navigation-and-statistics.md) splits Phase 4 into 4.1–4.4 (menu, Settings, Statistics, country pages and timeline). Every item below is kept there. Once approved, this section will be rewritten.
-
-- **"My cities" panel:** search, sort, and delete with undo. It's mainly for reviewing now that adding happens on the map.
-- **A very small counter** on the map, e.g. "42 cities · 12 countries · 57 regions" (approved). A dedicated stats page comes after launch: timeline, single-country view, trips. Per-country counters come with accounts.
-- **Export and import** of your list as a file. Imported cities are added to the list, and duplicates are skipped.
-- **Flags in the region card:**
-  - country flags from an MIT-licensed SVG set;
-  - region flags from Wikidata/Wikimedia Commons where the licence allows, with the region's country flag as fallback;
-  - the pipeline records each flag's licence and cleans the files.
-- **Accessibility pass** (keyboard, screen readers) and an "About & credits" panel.
-
-## Phase 5: Deploy and harden (free tier, no domain yet)
-- **Hosting on free Cloudflare plans:** Pages for the app, R2 for the data, and a Worker serving tiles as plain cached URLs. The site uses Cloudflare's free `*.pages.dev` address until a domain is bought.
-- **Error logging** with our own tiny endpoint on that Worker (decided in D29: free, private, no third party).
-- **Security:** security headers (CSP), rate limits, and DDoS protection from the CDN.
-- **Upkeep:** automated tests on every change (GitHub Actions), a one-command data upload, and a final performance check.
-- **Costs:** anything that would cost money gets asked about first.
-
-## Phase 6: Accounts and sync (later)
-- Supabase sign-in and sync, per-country counters, "download my data" and "delete my account". Details to be discussed.

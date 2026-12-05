@@ -2,6 +2,56 @@
 
 Newest first within each phase. Format: decision, reason, alternatives considered.
 
+## MVP plan (2026-12-05)
+
+Dmitry wrote the MVP plan in the shared doc *Regions — MVP North Star* (with a Tasks tab). It replaces the earlier Phase 4–6 plan and the proposal in `docs/plan-navigation-and-statistics.md`, which is removed (it stays in git history). D45–D52 are Dmitry's decisions; D53 is a technical decision taken from the plan review.
+
+### D45. The product is called Regions
+- **Decision (Dmitry):** the name users see is **Regions**. The repository is `region-tracker` (renamed from the misspelt `regoin-tracker`).
+- **Kept on purpose:** internal names stay `region-tracker`: the browser storage name, the tab-sync channel, the `regionTracker` console helper, and the name inside the map-tile files.
+- **Reason:** renaming the browser storage would make every saved city disappear. Users never see the other names, and changing the tile name would change the map data for no gain.
+
+### D46. The MVP is an installable web app (PWA); no iOS app yet
+- **Decision (Dmitry):** the MVP ships as a web app that can be added to the home screen and works offline. How to build iOS (a native shell around the web app, or native Swift) is decided after the MVP.
+- **Reason:** one product to finish and test first. Installed web apps are also exempt from Safari's 7-day storage limit.
+- **Cost:** none now. The shared core and the platform-neutral data (PMTiles, JSON, the database API) keep the iOS option open.
+
+### D47. Accounts and sync are in the MVP, optional for the user
+- **Decision (Dmitry):** sign-in is optional. Signed out, everything works on the device as today. Signed in, cities sync between devices.
+- **Reason:** Safari deletes a site's stored data after 7 days of use without a visit, unless the site was added to the home screen. Without an account, a user could lose their whole map.
+- **How:** Supabase (Postgres + Auth) in the EU; Free plan while building, Pro (from $25 a month, spend cap on) at launch, because Free pauses inactive projects.
+- **Alternative:** Cloudflare D1 (cheaper, but sign-in, row-level security and sync would all be hand-built).
+
+### D48. Sign-in with Google and an email link; Apple later
+- **Decision (Dmitry, 2026-12-05):** the MVP offers Google and an email link. Sign in with Apple comes with the iOS app.
+- **Reason:** Apple sign-in needs the paid Apple Developer Program ($99 a year), which only pays off once there is an iOS app. Apple's App Store rules require it there anyway when an app offers other third-party sign-ins.
+- **Needed:** an email sender on our own domain for the sign-in links. Supabase's built-in sender is rate-limited and meant for testing. The provider is chosen once the domain exists.
+
+### D49. Navigation: Map · Stats · Profile
+- **Decision (Dmitry):** three sections. A bottom tab bar on phones and a left rail on desktop, with real addresses (`/`, `/stats`, `/stats/FR`, `/profile`). There's room for a 4th tab (Trips) after the MVP.
+- **Profile** holds what the earlier proposal called Settings: theme, units (km by default), home city (optional), export and import, sign-in, delete account, about and credits.
+
+### D50. Statistics v1 is built only from saved cities; no visit dates
+- **Decision (Dmitry):** Stats v1 has the headline numbers, a world grid (193 squares by continent), a countries table, country pages, the cities list and a share image. Nothing extra is asked when a city is added.
+- **Visit dates are never typed on a city.** They will come from trips (after the MVP), and a city's dates are derived from the trips it belongs to.
+- **Supersedes D28** (stats page after launch) and the visit-date idea in the removed proposal.
+
+### D51. Flags: launch with clearly licensed flags
+- **Decision (Dmitry):** country flags from an MIT-licensed SVG set; region flags from Wikimedia Commons only where the licence allows reuse, with source and licence recorded per file. A region without a usable flag shows its country's flag. Updates D30.
+
+### D52. The design system is applied after the technical work, before launch
+- **Decision (Dmitry):** when MVP phases 1–4 work, his full design system is applied across the app (MVP phase 5).
+- **Prepared from MVP phase 1:** every visual value is a token, screens are built from shared components, and the map, charts and share image read the same tokens. The glow-up is then a restyle, not a rebuild.
+
+### D53. A saved city is identified by user + city, and sync never creates duplicates
+- **Decision:** a visit's identity is the pair (user, `cityId`), enforced by the database as the primary key. There is no separate random id per visit.
+- **Reason:** with a random id made on each device, adding Paris on two offline devices would create two rows for one city, breaking "never two live rows for the same city". With (user, city) as the key, a duplicate cannot exist, and merging devices is a simple upsert. Trips will reference a visit by the same pair.
+- **Also decided:**
+  - a removal sets `deletedAt` (other devices learn about it); adding the city again clears it;
+  - "latest change wins" uses the server's clock, not the phone's, because phone clocks drift;
+  - re-tagging a city after a map-data update is not a user change: it doesn't touch `updatedAt`, so a data update never re-syncs every user's whole list.
+- **Alternative:** a device-made UUID plus a unique index on live (user, city) rows. That also prevents duplicates, but sync then has to merge two ids for one city.
+
 ## Phase 0: data pipeline (2026-11-14)
 
 ### D1. Python for the pipeline, plain JavaScript for shared app logic

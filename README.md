@@ -1,4 +1,6 @@
-# Region Tracker
+# Regions
+
+Repository: `region-tracker`.
 
 Log the cities you've visited; each one fills in its region and country on a world map (flat or globe).
 Product brief and rules: [`CLAUDE.md`](CLAUDE.md). The plan for the remaining phases: [`ROADMAP.md`](ROADMAP.md). Why things are built the way they are: [`DECISIONS.md`](DECISIONS.md).
@@ -9,7 +11,7 @@ Product brief and rules: [`CLAUDE.md`](CLAUDE.md). The plan for the remaining ph
 - Phase 2 (add a city): done. Search, save cities on the device, city dots, visited regions and countries, fly-to, "Added · Undo".
 - Phase 3 (map-first adding + better regions): done. Cities on the map, tap a city to add it, quick-add and region search in the region card, remove from the card, UK counties, and statistical regions for Slovenia, North Macedonia and Malta, plus Serbian districts.
 - Phase 3.1 (map readability): done. Text hierarchy by size and weight, fewer dots, lakes and major rivers, France's 22 historical regions, and a "Map display" panel (city dots / names).
-- Next: navigation menu (Map · Statistics · Settings) and the statistics page. Proposed plan: [`docs/plan-navigation-and-statistics.md`](docs/plan-navigation-and-statistics.md).
+- Next: the MVP, in six phases (foundations, flags, statistics, accounts and sync, design, launch). See [`ROADMAP.md`](ROADMAP.md).
 
 ## What Phase 0 produces
 
