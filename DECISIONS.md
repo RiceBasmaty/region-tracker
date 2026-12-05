@@ -76,7 +76,7 @@ Newest first within each phase. Format: decision, reason, alternatives considere
 - Everything is pinned in `pipeline/config.py` and `pipeline/requirements.txt`, and every output sits under `dist/data/v2026-10/` with the version in the file names. GeoNames has no releases, so `manifest.json` records each input file's SHA-256 and the download date.
 
 ### D15. Cloud build environment
-- I created a personal cloud environment (`regoin-tracker`) that also allows `download.geonames.org`, because the default one blocked it. No secrets are involved.
+- I created a personal cloud environment (`regoin-tracker`, named after the repository's original spelling; the repository is now `region-tracker`) that also allows `download.geonames.org`, because the default one blocked it. No secrets are involved.
 
 ### D16. Countries are UN member states; everything else is a territory ✅ *Dmitry, 2026-11-14*
 - **Decision:** "Countries visited" counts only the 193 UN member states (`data/un-member-states.txt`, flagged `un: true` in `countries.v2026-10.json`). Dependencies (Puerto Rico, Réunion, Greenland…), the observer state Vatican City and disputed territories (Kosovo, Gaza Strip…) keep their own regions and appear in the progress list, but count as territories, not countries. They are not merged into France, the USA or Denmark.

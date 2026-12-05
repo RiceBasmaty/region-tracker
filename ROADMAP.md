@@ -9,7 +9,7 @@ The plan approved by Dmitry on 2026-11-14. The details of each finished phase li
 | 2. Add a city (search) | ✅ done |
 | 3. Map-first adding + better regions | ✅ done |
 | 3.1 Map readability (text hierarchy, lakes, France) | ✅ done |
-| 4. Progress and polish | next (Dmitry has feedback first, 2026-11-16) |
+| 4. Navigation (Map · Statistics · Settings) + statistics page | proposed: [plan](docs/plan-navigation-and-statistics.md), waiting for Dmitry's answers |
 | 5. Deploy and harden | planned |
 | 6. Accounts and sync | later |
 
@@ -50,6 +50,8 @@ Feedback: the map, not the search bar, should be the main way to add cities, and
 Text hierarchy by size and weight; fewer dots (big cities and your visited cities when zoomed out, villages only at the closest zoom); lakes and major rivers; France's 22 historical regions; "Map display" panel with City dots and Names switches.
 
 ## Phase 4: Progress and polish
+> **Proposed replacement (2026-12-05):** [`docs/plan-navigation-and-statistics.md`](docs/plan-navigation-and-statistics.md) splits Phase 4 into 4.1–4.4 (menu, Settings, Statistics, country pages and timeline). Every item below is kept there. Once approved, this section will be rewritten.
+
 - **"My cities" panel:** search, sort, and delete with undo. It's mainly for reviewing now that adding happens on the map.
 - **A very small counter** on the map, e.g. "42 cities · 12 countries · 57 regions" (approved). A dedicated stats page comes after launch: timeline, single-country view, trips. Per-country counters come with accounts.
 - **Export and import** of your list as a file. Imported cities are added to the list, and duplicates are skipped.

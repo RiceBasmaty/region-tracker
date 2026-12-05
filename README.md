@@ -7,8 +7,9 @@ Product brief and rules: [`CLAUDE.md`](CLAUDE.md). The plan for the remaining ph
 - Phase 0 (data pipeline): done.
 - Phase 1 (map shell): done. Flat map and globe, hover, a region card when you click, dark mode, phone layout, error messages.
 - Phase 2 (add a city): done. Search, save cities on the device, city dots, visited regions and countries, fly-to, "Added · Undo".
-- Phase 3.1 (map readability): done. Text hierarchy by size and weight, fewer dots, lakes and major rivers, France's 22 historical regions, and a "Map display" panel (city dots / names).
 - Phase 3 (map-first adding + better regions): done. Cities on the map, tap a city to add it, quick-add and region search in the region card, remove from the card, UK counties, and statistical regions for Slovenia, North Macedonia and Malta, plus Serbian districts.
+- Phase 3.1 (map readability): done. Text hierarchy by size and weight, fewer dots, lakes and major rivers, France's 22 historical regions, and a "Map display" panel (city dots / names).
+- Next: navigation menu (Map · Statistics · Settings) and the statistics page. Proposed plan: [`docs/plan-navigation-and-statistics.md`](docs/plan-navigation-and-statistics.md).
 
 ## What Phase 0 produces
 
@@ -39,9 +40,9 @@ The shared browser/Node code lives in `shared/`:
    ```bash
    brew install python@3.13 node@22
    ```
-2. Get the code, and switch to the working branch:
+2. Get the code:
    ```bash
-   git clone https://github.com/RiceBasmaty/regoin-tracker.git && cd regoin-tracker && git checkout claude/epic-galileo-d6ziok
+   git clone https://github.com/RiceBasmaty/region-tracker.git && cd region-tracker
    ```
 3. Build the map data once. This takes about 20 minutes and downloads ~5 GB:
    ```bash
