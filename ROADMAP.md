@@ -20,9 +20,9 @@ Each phase ends at a gate. The data model comes first because everything builds 
 
 | MVP phase | Scope | Gate | Status |
 |---|---|---|---|
-| Set-up | Align the repo with the plan, record decisions, rename to Regions, accounts and domain | Repo and services ready | in progress |
-| 1. Foundations | Sync-ready data model, typed shared core, navigation (Map · Stats · Profile), Profile, cities list, export/import, tokens and shared components, CI, preview deploys | Works on a real phone from the preview link | in progress (data model, shared core, navigation, Profile, cities list, export/import done) |
-| 2. Flags | Country flags (MIT set), region flags from Wikimedia with a licence per file, country flag as fallback | Every region card shows a flag | planned |
+| Set-up | Align the repo with the plan, record decisions, rename to Regions, accounts and domain | Repo and services ready | ✅ done (regions.cc, Cloudflare, Supabase); final name open |
+| 1. Foundations | Sync-ready data model, typed shared core, navigation (Map · Stats · Profile), Profile, cities list, export/import, tokens and shared components, CI, preview deploys | Works on a real phone from the preview link | ✅ done 2026-12-06 |
+| 2. Flags | Country flags (MIT set), region flags from Wikimedia with a licence per file, country flag as fallback | Every region card shows a flag | ✅ done 2026-12-06 (map data 2026-10.4, D64) |
 | 3. Statistics v1 | Headline, world grid, countries, country pages, cities list, share image; pipeline adds continents, land areas, country shapes | Stats match the map; opens in < 300 ms | planned |
 | 4. Accounts, sync and PWA | Supabase sign-in (Google, email link), sync, account deletion, row-level security; installable and offline; security headers, rate limits, error logging, analytics | The same cities on a phone and a laptop | planned |
 | 5. Design glow-up | Dmitry's design system applied to every screen and state, both themes | Every screen matches the design system | planned |
