@@ -8,7 +8,7 @@ Newest first within each phase. Format: decision, reason, alternatives considere
 - **Decision (Dmitry):** the product's name is **Utmark** (replaces the working name "Regions", D45).
 - **Rename plan:** done in one step once the domain is chosen. It covers the app's visible name, page titles, the installable-app name and icon text, the About text, README and docs, and the Pages project and custom domain. The map-data host stays a technical address and can move later without users noticing.
 - **Kept on purpose:** the browser storage name `region-tracker` (renaming it would strand saved cities), and region keys and data file names (they describe the data, not the brand).
-- **Before launch (D-trademark advice, 2026-12-05):** clearance by a trademark lawyer and an EUIPO filing in classes 9, 42 and 39.
+- **Before launch (as advised 2026-12-05):** clearance by a trademark lawyer and an EUIPO filing in classes 9, 42 and 39.
 
 ## MVP phase 2: flags (2026-12-06)
 
