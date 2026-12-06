@@ -3,6 +3,7 @@
 //
 //   npm run upload:data              upload what is missing or changed
 //   npm run upload:data -- --dry-run show what would be uploaded
+//   npm run upload:data -- --resend flags/   upload a folder again even if unchanged (e.g. after a header fix)
 //   npm run upload:data -- --fixture dist-sample/fixtures/sample-….tar.gz
 //                                    upload a test or source archive: the sample dataset (pipeline/make_sample.py, D63)
 //                                    or the region flags (fetch_region_flags.py --download, D64). Its name must
@@ -43,11 +44,18 @@ const DRY = process.argv.includes('--dry-run');
 const PARALLEL = 24;
 
 const CACHE_CONTROL = 'public, max-age=31536000, immutable';
+// Every kind of file we publish, with the type browsers need to use it (an SVG sent as anything but
+// image/svg+xml is refused by <img>). An unknown extension stops the upload instead of guessing.
+const CONTENT_TYPES = {
+  '.json': 'application/json; charset=utf-8',
+  '.pmtiles': 'application/vnd.pmtiles',
+  '.svg': 'image/svg+xml',
+  '.tar.gz': 'application/gzip',
+};
 function contentType(path) {
-  if (path.endsWith('.json')) return 'application/json; charset=utf-8';
-  if (path.endsWith('.pmtiles')) return 'application/vnd.pmtiles';
-  if (path.endsWith('.tar.gz')) return 'application/gzip';
-  return 'application/octet-stream';
+  const ext = Object.keys(CONTENT_TYPES).find((e) => path.endsWith(e));
+  if (!ext) fail(`${path}: no content type known for this kind of file. Add it to CONTENT_TYPES in scripts/upload-data.mjs.`);
+  return CONTENT_TYPES[ext];
 }
 
 const log = (...a) => console.log(...a);
@@ -183,9 +191,14 @@ const creds = await credentials();
 const existing = await listExisting(creds);
 log(`Already in the bucket: ${existing.size}`);
 
+// --resend <folder/>: upload a folder again even where the bucket copy matches, e.g. after fixing its headers.
+const resendArg = process.argv.indexOf('--resend');
+const RESEND = resendArg > 0 ? process.argv[resendArg + 1] : null;
+for (const rel of files) contentType(rel);   // fail before sending anything
 const todo = [];
 for (const rel of files) {
   if (rel === 'manifest.json') continue;
+  if (RESEND && rel.startsWith(RESEND)) { todo.push({ rel, size: (await stat(join(SRC, rel))).size }); continue; }
   const buf = await readFile(join(SRC, rel));
   const md5 = createHash('md5').update(buf).digest('hex');
   if (existing.get(PREFIX + rel) !== md5) todo.push({ rel, size: buf.length });
