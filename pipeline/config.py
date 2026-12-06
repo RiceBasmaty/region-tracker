@@ -22,6 +22,17 @@ GEONAMES_FILES = ["cities1000.zip", "alternateNamesV2.zip", "countryInfo.txt"]
 # reused, like GeoNames; the SHA-256 in build/inputs.json identifies the exact files.
 NATURAL_EARTH_BASE = "https://naciscdn.org/naturalearth/10m/physical"
 NATURAL_EARTH_FILES = ["ne_10m_lakes.zip", "ne_10m_rivers_lake_centerlines.zip"]
+
+# Country flags (D64): the flag-icons set, MIT licence, pinned by version and npm integrity hash.
+FLAG_ICONS = {
+    "version": "7.6.0",
+    "url": "https://registry.npmjs.org/flag-icons/-/flag-icons-7.6.0.tgz",
+    "integrity": "sha512-hir/PsXwr0EESyizKrXJzmkzpLIMf+1vlNKLqAfvdh+bsU94a7LYWTiubkHKqptGoCPzOUGcm6c4PfC9/BaGSQ==",
+    "licence": "MIT",
+    "author": "Panayiotis Lipiridis and flag-icons contributors",
+    "home": "https://github.com/lipis/flag-icons",
+}
+FLAG_MAX_BYTES = 250_000         # largest country flag (Serbia, with its coat of arms) is ~180 KB
 # GeoNames has no versioned releases; the download date + SHA-256 of each file
 # is written to build/manifest.json so any build can be traced to its inputs.
 
@@ -51,6 +62,7 @@ CACHE = PIPELINE / f"cache{_SUFFIX}"
 OVERTURE_CACHE = CACHE / "overture" / OVERTURE_RELEASE
 GEONAMES_CACHE = CACHE / "geonames"
 NATURAL_EARTH_CACHE = CACHE / "naturalearth"
+FLAGS_CACHE = PIPELINE / "cache" / "flags"     # shared by full and sample builds (1 MB)
 BUILD = ROOT / f"build{_SUFFIX}"             # intermediate files (not published)
 DIST = ROOT / f"dist{_SUFFIX}" / "data" / f"v{DATA_VERSION}"   # files to upload to R2
 OVERRIDES = ROOT / "data" / "region-overrides.csv"
@@ -58,6 +70,7 @@ CITY_OVERRIDES = ROOT / "data" / "city-overrides.csv"
 UN_MEMBERS = ROOT / "data" / "un-member-states.txt"
 REGION_LEVELS = ROOT / "data" / "region-levels.csv"
 GROUPINGS = ROOT / "data" / "groupings"
+FLAG_OVERRIDES = ROOT / "data" / "flag-overrides.csv"
 TIPPECANOE = ROOT / ".tools" / "env" / "bin" / "tippecanoe"
 
 # ---- Tunables --------------------------------------------------------------

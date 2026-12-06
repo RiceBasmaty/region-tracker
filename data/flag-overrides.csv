@@ -1,0 +1,7 @@
+# Country and territory flags that differ from the default rule (DECISIONS D64).
+# Default: a place shows its own flag from the flag-icons set when the set has one; otherwise a neutral placeholder.
+# flag: a flag-icons file name without ".svg" (e.g. "nl"), or empty for the neutral placeholder. Every row needs a reason.
+country,flag,reason
+XE,nl,"Sint Eustatius: special municipality of the Netherlands; no own flag in the set"
+XS,nl,"Saba: special municipality of the Netherlands; no own flag in the set"
+XJ,no,"Jan Mayen: part of Norway, uses the Norwegian flag"
