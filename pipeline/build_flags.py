@@ -54,12 +54,40 @@ def main():
                 sys.exit(f"flag {name}.svg is {len(svg)} bytes (limit {C.FLAG_MAX_BYTES})")
             (out_dir / f"{cc}.svg").write_bytes(svg)
             meta[cc] = {"set": "flag-icons", "file": f"{name}.svg"}
+    # Region flags: the files chosen in data/region-flags.json (fetch_region_flags.py), cleaned like the rest.
+    regions = json.loads((C.BUILD / "regions.meta.json").read_text("utf-8"))
+    spec_path = C.ROOT / "data" / "region-flags.json"
+    spec = json.loads(spec_path.read_text("utf-8")) if spec_path.exists() else {"flags": {}}
+    files_dir = C.PIPELINE / "cache" / "flags" / "regions" / "files"
+    skipped = {}
+    for key, f in sorted(spec["flags"].items()):
+        if key not in regions:
+            continue   # region gone in this map data (or not in the sample)
+        path = files_dir / f["file"]
+        if not path.exists():
+            skipped[key] = f"{f['title']}: not downloaded"
+            continue
+        try:
+            svg = clean_svg(path.read_bytes())
+        except Exception as e:   # broken or unsafe: the region shows its country's flag, and the report says why
+            skipped[key] = f"{f['title']}: {e}"
+            continue
+        if len(svg) > C.FLAG_MAX_BYTES:
+            skipped[key] = f"{f['title']}: {len(svg)} bytes"
+            continue
+        (out_dir / f"{key}.svg").write_bytes(svg)
+        meta[key] = {"set": "commons", "title": f["title"], "page": f["page"], "author": f["author"][:200],
+                     "licence": f["licence"], "licence_url": f["licence_url"]}
+    region_count = sum(1 for k in meta if "-" in k)
+
     sources = {"flag-icons": {"name": f"flag-icons {fi['version']}", "author": fi["author"], "licence": fi["licence"], "url": fi["home"]}}
     (C.DIST / f"flags.v{C.DATA_VERSION}.json").write_text(
         json.dumps({"sources": sources, "flags": meta}, ensure_ascii=False, separators=(",", ":")), "utf-8")
-    report = {"countries": len(countries), "with_flag": len(meta), "placeholder": missing}
+    report = {"countries": len(countries), "country_flags": len(meta) - region_count, "placeholder": missing,
+              "regions": len(regions), "region_flags": region_count, "region_flags_skipped": skipped}
     (C.BUILD / "flags.report.json").write_text(json.dumps(report, indent=2))
-    print(f"flags: {len(meta)} of {len(countries)} places; placeholder for {len(missing)}: {' '.join(missing)}")
+    print(f"flags: {len(meta) - region_count} of {len(countries)} countries/territories (placeholder: {' '.join(missing) or 'none'}); "
+          f"{region_count} of {len(regions)} regions have their own flag ({len(skipped)} files skipped, see build/flags.report.json)")
 
 
 if __name__ == "__main__":

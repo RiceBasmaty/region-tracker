@@ -15,7 +15,7 @@ Product brief and rules: [`CLAUDE.md`](CLAUDE.md). The plan for the remaining ph
 
 ## What Phase 0 produces
 
-Running the pipeline creates `dist/data/v<version>/`, where the version is set in `data/data-version.json` (now `2026-10.2`). That folder gets uploaded to the CDN as-is:
+Running the pipeline creates `dist/data/v<version>/`, where the version is set in `data/data-version.json` (now `2026-10.4`). That folder gets uploaded to the CDN as-is:
 
 | File | What it is | Size |
 |---|---|---|
@@ -27,6 +27,8 @@ Running the pipeline creates `dist/data/v<version>/`, where the version is set i
 | `countries.v….json` | For every country: name, number of regions, UN member or territory | small |
 | `places/<region>.json` | Every city of one region, largest first (region card: quick-add and search) | ~3,700 files, typically 0.5 KB |
 | `search/*.json` | City search index split into ~24,000 small files by first letters; one search loads one file | ~42 MB total |
+| `flags/<CODE>.svg` | Country flags (`FR`) and region flags (`FR-IDF`), cleaned SVGs, 4:3 (D64) | ~1–5 KB each |
+| `flags.v….json` | Which places have a flag, and the source, author and licence of each (Profile → Credits) | small |
 | `manifest.json` | Sizes, checksums, input files, licences | |
 
 Which countries use a different region level, and how their regions are grouped: `data/region-levels.csv` and `data/groupings/`.
@@ -99,7 +101,7 @@ Where things are:
 ## Run the data pipeline
 
 Requirements: Linux or macOS, Python 3.11+, Node 22+, about 6 GB of free disk, and internet access to
-`overturemaps-us-west-2.s3.amazonaws.com`, `download.geonames.org`, `conda.anaconda.org` and PyPI.
+`overturemaps-us-west-2.s3.amazonaws.com`, `download.geonames.org`, `registry.npmjs.org`, `data.regions.cc`, `conda.anaconda.org` and PyPI.
 
 ```bash
 pipeline/run_all.sh            # everything: tools, download, build, tests
@@ -117,7 +119,7 @@ The sample is cut from a full download with `cd pipeline && ../.venv/bin/python 
 | Tests | ~30 s | ~30 s |
 
 Run single steps from `pipeline/` with `../.venv/bin/python <step>.py`, in this order:
-`download`, `build_regions`, `build_cities`, `build_tiles`, `publish`.
+`download`, `build_regions`, `build_cities`, `build_tiles`, `build_water`, `fetch_region_flags`, `build_flags`, `publish`.
 
 Tests only:
 
@@ -140,6 +142,11 @@ npm run demo:search -- paris goteborg moskva "new y" stockholm
 - **A city is in the wrong region:** if the city's GeoNames point is wrong, add a row to `data/city-overrides.csv`. If the boundary is wrong, add a row to `data/region-overrides.csv`. Every row needs a reason. Then re-run.
 - **Updating to a new Overture release:** change `OVERTURE_RELEASE` and `DATA_VERSION` in `pipeline/config.py`, then run `pipeline/run_all.sh --clean`. Every output file name changes, so old and new data never mix in a cache. The region-count test will flag it if a country's regions changed.
 - **A download fails halfway:** just re-run. Overture files resume; GeoNames files are re-downloaded whole, and every zip is integrity-checked.
+- **Flags:** `build/flags.report.json` lists the places shown with a placeholder and any region flag files that were refused. A territory that should use another country's flag goes in `data/flag-overrides.csv`. To pin or block a region flag, add a row to `data/region-flag-overrides.csv` (`region,file,reason`, where `file` is the Commons file name, empty to block). Region flags are chosen in `data/region-flags.json` (in git) and their files come from one archive on our CDN (D64). To refresh the choice from today's Wikidata:
+  1. Run `cd pipeline && ../.venv/bin/python fetch_region_flags.py --lookup`. It takes about 10 minutes and needs a full build. Add `--cached` to re-check the licences without asking Wikidata again.
+  2. Commit and push. The "Region flags" GitHub workflow downloads the files from Wikimedia and stores a new archive. Its summary shows the archive's name and checksum.
+  3. Put those in the `archive` field of `data/region-flags.json` and commit again.
+  4. Run `pipeline/run_all.sh`. On a machine that can't reach data.regions.cc, first run `npm run upload:data -- --get <archive>`.
 - **Fresh city data:** GeoNames is downloaded once and then reused, so rebuilds give identical results. To get today's GeoNames, run `cd pipeline && ../.venv/bin/python download.py --refresh-geonames`, then `pipeline/run_all.sh`.
 
 ## Layout

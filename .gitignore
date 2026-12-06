@@ -12,4 +12,5 @@ build/
 dist/
 build-sample/
 dist-sample/
+dist-fixtures/
 tests/e2e/screenshots/

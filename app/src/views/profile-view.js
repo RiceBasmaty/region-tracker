@@ -15,8 +15,9 @@ const CREDITS = [
 ];
 
 export function createProfileView(root, ctx) {
-  // ctx: { store, profile, storageKind, index, getMeta, toast, appVersion }
+  // ctx: { store, profile, storageKind, index, getMeta, metaReady, toast, appVersion }
   const title = el('h1', { className: 'view__title', id: 'profile-title', tabindex: '-1', text: 'Profile' });
+  const flagCredits = el('div', {});
 
   // ---------- appearance ----------
   const themeRoot = el('div');
@@ -79,7 +80,37 @@ export function createProfileView(root, ctx) {
         el('dt', { text: what }),
         el('dd', {}, el('a', { href, target: '_blank', rel: 'noopener', text: who }), ` · ${licence}`),
       ])),
+      flagCredits,
       el('p', { className: 'panel__meta', text: `App ${ctx.appVersion} · map data ${DATA_VERSION}` }))));
+
+  // Flag credits (D64), generated from the flag list of the current map data; filled in once it loads.
+  function renderFlagCredits() {
+    const flags = ctx.getMeta()?.flags;
+    if (!flags || flagCredits.dataset.ready) return;
+    flagCredits.dataset.ready = '1';
+    const entries = Object.entries(flags.flags);
+    const regionFlags = entries.filter(([code]) => code.includes('-'));
+    const sets = Object.values(flags.sources ?? {});
+    const list = el('ul', { className: 'credits__list' });
+    const details = el('details', { className: 'credits__more' },
+      el('summary', { text: `All ${formatNumber(regionFlags.length)} region flags: authors and licences` }), list);
+    details.addEventListener('toggle', () => {
+      if (!details.open || list.childElementCount) return;
+      const names = ctx.getMeta()?.regions ?? {};
+      const rows = regionFlags
+        .map(([code, f]) => ({ name: names[code]?.name ?? code, ...f }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      list.append(...rows.map((f) => el('li', {},
+        `${f.name}: `, el('a', { href: f.page, target: '_blank', rel: 'noopener', text: f.author }), ` · ${f.licence}`)));
+    });
+    flagCredits.replaceChildren(
+      el('dl', { className: 'credits' },
+        ...sets.flatMap((src) => [el('dt', { text: 'Country flags' }),
+          el('dd', {}, el('a', { href: src.url, target: '_blank', rel: 'noopener', text: src.name }), ` · ${src.licence}`)]),
+        ...(regionFlags.length ? [el('dt', { text: 'Region flags' }),
+          el('dd', { text: 'Wikimedia Commons contributors · public domain, CC0, CC BY and CC BY-SA' })] : [])),
+      regionFlags.length ? details : '');
+  }
 
   function setting(label, hint, control) {
     return el('div', { className: 'setting' },
@@ -88,6 +119,7 @@ export function createProfileView(root, ctx) {
   }
 
   function render() {
+    renderFlagCredits();
     const p = ctx.profile.profile;
     theme.set(p.theme);
     units.set(p.units);
@@ -143,6 +175,7 @@ export function createProfileView(root, ctx) {
       root.hidden = false;
       document.title = 'Profile · Regions';
       render();
+      ctx.metaReady?.().then(renderFlagCredits, () => {});   // flag credits appear once the map data is in
       if (!unsubs.length) unsubs = [ctx.profile.subscribe(render), ctx.store.subscribe(render)];
     },
     hide() { root.hidden = true; for (const u of unsubs) u(); unsubs = []; },

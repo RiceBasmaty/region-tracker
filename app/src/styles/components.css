@@ -8,6 +8,7 @@
  *   Inputs     .field (text, search, select), .switch, .segmented (tabs / choice of 2–3)
  *   Lists      .list-row (+ __text, __title, __meta, __actions), .empty
  *   Feedback   .notice (--warning, --danger), .toast, .tag, .status-dot
+ *   Media      .flag (--sm, --md; --none for the neutral placeholder)
  */
 
 /* ---------- surfaces ---------- */
@@ -195,6 +196,16 @@
   padding: 0 var(--space-2); border-radius: var(--radius-pill);
   background: var(--color-border); color: var(--color-text); text-transform: none;
 }
+/* Flag: true 4:3 shape, soft corners, a hairline so white flags stay visible (D64, agreed 2026-12-06).
+   No file (disputed areas) or a failed load: a plain neutral shape. */
+.flag {
+  display: inline-block; flex: none; aspect-ratio: 4 / 3; height: auto; object-fit: cover;
+  border-radius: var(--flag-radius); background: var(--color-flag-empty);
+  outline: var(--border-width) solid var(--color-flag-edge); outline-offset: calc(var(--border-width) * -1);
+}
+.flag--sm { width: var(--flag-width-sm); }
+.flag--md { width: var(--flag-width-md); }
+
 .status-dot { width: var(--dot-size); height: var(--dot-size); border-radius: 50%; background: currentColor; opacity: 0.6; }
 
 @media (prefers-reduced-motion: reduce) {

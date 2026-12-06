@@ -15,9 +15,11 @@ async function getJson(url, { retries = 2 } = {}) {
 }
 
 export async function loadMeta() {
-  const [regions, countries] = await Promise.all([
+  const [regions, countries, flags] = await Promise.all([
     getJson(dataUrl(`regions.v${DATA_VERSION}.json`)),
     getJson(dataUrl(`countries.v${DATA_VERSION}.json`)),
+    // Flags are a nice-to-have: if they fail to load, cards simply show none (D64).
+    getJson(dataUrl(`flags.v${DATA_VERSION}.json`)).catch((err) => { console.warn('[flags]', err); return null; }),
   ]);
-  return { regions, countries };
+  return { regions, countries, flags };
 }

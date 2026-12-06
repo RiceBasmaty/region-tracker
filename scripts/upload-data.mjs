@@ -4,7 +4,12 @@
 //   npm run upload:data              upload what is missing or changed
 //   npm run upload:data -- --dry-run show what would be uploaded
 //   npm run upload:data -- --fixture dist-sample/fixtures/sample-….tar.gz
-//                                    upload the small test dataset made by pipeline/make_sample.py (D63)
+//                                    upload a test or source archive: the sample dataset (pipeline/make_sample.py, D63)
+//                                    or the region flags (fetch_region_flags.py --download, D64). Its name must
+//                                    contain the start of its own SHA-256, so an address never changes content.
+//   npm run upload:data -- --get region-flags-….tar.gz
+//                                    download such an archive into dist-fixtures/, for machines that can't reach
+//                                    data.regions.cc directly
 //
 // Credentials, either of:
 //   R2_ACCESS_KEY_ID + R2_SECRET_ACCESS_KEY   an R2 API token's S3 keys (CI, a Mac)
@@ -29,7 +34,9 @@ const ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID ?? '703c6c1000eda5fbfd879c4
 const BUCKET = process.env.R2_BUCKET ?? 'regions-data';
 const fixtureArg = process.argv.indexOf('--fixture');
 const FIXTURE = fixtureArg > 0 ? process.argv[fixtureArg + 1] : null;
-const PREFIX = FIXTURE ? 'fixtures/' : `v${dataVersion}/`;
+const getArg = process.argv.indexOf('--get');
+const GET = getArg > 0 ? process.argv[getArg + 1] : null;
+const PREFIX = FIXTURE || GET ? 'fixtures/' : `v${dataVersion}/`;
 const SRC = join(ROOT, 'dist/data', `v${dataVersion}`);
 const HOST = `${ACCOUNT_ID}.r2.cloudflarestorage.com`;
 const DRY = process.argv.includes('--dry-run');
@@ -122,12 +129,26 @@ async function walk(dir) {
 
 // ---------- main ----------
 const started = Date.now();
+if (GET) {
+  const name = GET.split('/').pop();
+  const creds = await credentials();
+  const res = await withRetry(name, () => s3(creds, { method: 'GET', key: PREFIX + name }));
+  const body = Buffer.from(await res.arrayBuffer());
+  const { mkdir, writeFile } = await import('node:fs/promises');
+  await mkdir(join(ROOT, 'dist-fixtures'), { recursive: true });
+  await writeFile(join(ROOT, 'dist-fixtures', name), body);
+  log(`✔ dist-fixtures/${name} (${(body.length / 1e6).toFixed(1)} MB), sha256 ${sha256Hex(body)}`);
+  process.exit(0);
+}
 if (FIXTURE) {
   // One file, named by its content hash, so it never changes once uploaded.
   const name = FIXTURE.split('/').pop();
-  const spec = JSON.parse(await readFile(join(ROOT, 'data/sample.json'), 'utf8'));
-  const body = await readFile(join(ROOT, FIXTURE)).catch(() => fail(`${FIXTURE} not found. Run pipeline/make_sample.py first.`));
-  if (spec.file !== name || sha256Hex(body) !== spec.sha256) fail(`${name} does not match data/sample.json. Run pipeline/make_sample.py again.`);
+  const body = await readFile(FIXTURE.startsWith('/') ? FIXTURE : join(ROOT, FIXTURE)).catch(() => fail(`${FIXTURE} not found.`));
+  const digest = sha256Hex(body);
+  if (!name.includes(digest.slice(0, 10))) fail(`${name}: its name must contain the start of its SHA-256 (${digest.slice(0, 10)}).`);
+  const sample = JSON.parse(await readFile(join(ROOT, 'data/sample.json'), 'utf8'));
+  if (name.startsWith('sample-') && (sample.file !== name || sample.sha256 !== digest)) fail(`${name} does not match data/sample.json. Run pipeline/make_sample.py again.`);
+  log(`sha256 ${digest}`);
   if (DRY) { log(`Would upload ${name} (${(body.length / 1e6).toFixed(1)} MB) → r2://${BUCKET}/${PREFIX}${name}`); process.exit(0); }
   const creds = await credentials();
   const existing = await listExisting(creds);

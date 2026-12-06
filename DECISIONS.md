@@ -2,6 +2,20 @@
 
 Newest first within each phase. Format: decision, reason, alternatives considered.
 
+## MVP phase 2: flags (2026-12-06)
+
+### D64. Flags: one shape, two sources, every file cleaned and credited (2026-12-06)
+- **Country and territory flags:** the flag-icons set, version 7.6.0 (MIT licence). The pipeline downloads it once and checks its published checksum, so a tampered copy is refused. Every UN member has its flag. `data/flag-overrides.csv` maps the few territories that use another country's flag (e.g. Jan Mayen uses Norway's), each with a reason.
+- **Disputed areas (decided by Dmitry):** areas without an agreed flag in the set show a neutral grey placeholder. Kosovo and Taiwan keep their own flags.
+- **Region flags:** these come from Wikidata's "flag image" (P41), matched by the region's ISO code. Where there's no code (UK counties, France's historical regions), they're matched by exact name within the same country, among administrative areas only. When several places share a name, the flag is used only if they all have the same one, or if exactly one of them is a state or province. Otherwise the region shows its country's flag rather than risk a town's. A region without a usable flag also shows its country's flag.
+- **Licences (decided by Dmitry):** SVG files only, under public domain, CC0, CC BY or CC BY-SA. Author, licence and source page of each file are recorded, and Profile → Credits lists them all. Using CC BY-SA files doesn't change the licence of our app: the flags are shown as separate images, not merged into our own work.
+- **Safety:** an SVG can contain scripts and links. `pipeline/flagsvg.py` keeps only an allowlist of drawing elements and attributes, and refuses any file with scripts, event handlers, external references or embedded images. Files over 250 KB are refused. A refused region flag falls back to the country flag, and the report lists it.
+- **Reviewable and repeatable:** Wikidata changes daily, so the choice is made once and kept. `fetch_region_flags.py --lookup` asks Wikidata and Commons (four bulk queries, about 10 minutes, instead of one per country, which took 90). It checks the licences and writes the result to **`data/region-flags.json`** in git: per region, the file, its author, licence, source page and how it was matched. Any change to a flag shows up in a review.
+- **Files on our own CDN:** Wikimedia blocks bulk downloads from shared cloud addresses, our build container's included. So a GitHub workflow ("Region flags") downloads the chosen files at one a second and packs them into one archive. The archive's name contains its checksum, and it's stored on data.regions.cc next to the test dataset. Builds unpack that archive after checking its checksum, so they never depend on Wikimedia being up, and every rebuild gives the same flags.
+- **Shape (decided by Dmitry):** a 4:3 rectangle with soft corners and a hairline edge, so white flags stay visible on a white card. Sizes and colours are tokens (`--flag-*`).
+- **Delivery:** one SVG per flag at `data.regions.cc/v<version>/flags/<CODE>.svg`, cached for a year like all map data. They load only when a card opens and are typically 1–5 KB each.
+- **Alternatives:** emoji flags (shown as letters on Windows, and there are no region flags); PNG files (blurry when zoomed, larger); linking straight to Wikimedia (slower, and their files can change or disappear under us).
+
 ## MVP phase 1: foundations (started 2026-12-05)
 
 ### D54. `shared/` is TypeScript, run directly with no build step

@@ -260,7 +260,7 @@ function start() {
       },
     })),
     profile: () => import('./views/profile-view.js').then(({ createProfileView }) => createProfileView(viewRoots.profile, {
-      store: state.store, profile: state.profile, index, getMeta: () => state.meta, toast, appVersion: APP_VERSION,
+      store: state.store, profile: state.profile, index, getMeta: () => state.meta, metaReady: ensureMeta, toast, appVersion: APP_VERSION,
     })),
   };
   const mapOnly = [$('#map-area'), $('.topbar')];

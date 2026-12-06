@@ -164,7 +164,8 @@ body[data-route]:not([data-route="map"]) .map-area { visibility: hidden; }
   }
 }
 .card__header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
-.card__titles { min-width: 0; }
+.card__titles { flex: 1; min-width: 0; }
+.card__header > .flag { margin-top: var(--space-1); }
 .card__close { margin: calc(var(--space-1) * -1) calc(var(--space-2) * -1) 0 0; }
 .card__eyebrow {
   display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-1);
@@ -322,6 +323,10 @@ body[data-route]:not([data-route="map"]) .map-area { visibility: hidden; }
 .credits dt { color: var(--color-text-muted); }
 .credits dd { margin: 0; }
 .credits a { color: var(--color-text); }
+.credits__more { margin-top: var(--space-3); font-size: var(--font-size-sm); }
+.credits__more summary { cursor: pointer; color: var(--color-text-muted); }
+.credits__list { margin: var(--space-2) 0 0; padding: 0 0 0 var(--space-4); max-height: 50vh; overflow-y: auto; color: var(--color-text-muted); }
+.credits__list a { color: var(--color-text); }
 @media (max-width: 640px) {
   .credits { grid-template-columns: 1fr; gap: 0; }
   .credits dd { margin-bottom: var(--space-2); }
