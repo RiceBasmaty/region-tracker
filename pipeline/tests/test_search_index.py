@@ -67,7 +67,7 @@ def test_every_city_is_findable_by_its_name(cities, search_dir, manifest):
 
 def test_normalizer_matches_javascript(cities):
     """The index is built with the Python normaliser and queried with the JS one."""
-    sample = cities.name.sample(20_000, random_state=1).tolist() + [
+    sample = cities.name.sample(min(20_000, len(cities)), random_state=1).tolist() + [
         "Île-de-France", "Göteborg", "Łódź", "N'Djamena", "İstanbul", "Москва", "東京", "ゴ", "Ærøskøbing",
         "São Paulo", "Straße", "Đà Nẵng", "Þórshöfn", "‘Ajlūn", "  New   York ", "Zürich"]
     js = subprocess.run(

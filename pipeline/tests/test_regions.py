@@ -3,6 +3,8 @@ import re
 
 import pytest
 
+import config as C
+
 # (GeoNames id, city, expected region key). Ids avoid ambiguity (there are 9 Parises).
 KNOWN = [
     (2988507, "Paris", "FR-IDF"), (2673730, "Stockholm", "SE-AB"), (5128581, "New York City", "US-NY"),
@@ -23,6 +25,11 @@ KNOWN = [
     # countries without regions -> the whole country is one region keyed by its code
     (6691831, "Vatican City", "VA"),
 ]
+
+
+# Sample mode (D63): only the cases whose country is in the small dataset.
+KNOWN = [k for k in KNOWN if C.in_scope(k[2])]
+full_only = pytest.mark.skipif(C.SAMPLE, reason="needs the whole world (sample mode, D63)")
 
 
 @pytest.mark.parametrize("gid,name,expected", KNOWN, ids=[k[1] for k in KNOWN])
@@ -51,6 +58,9 @@ GROUPED = [
     (2995469, "Marseille", "FR-PAC", "Provence-Alpes-Côte d'Azur"), (2983990, "Rennes", "FR-BRE", "Brittany"),
     (3038334, "Ajaccio", "FR-20R", "Corsica"),
 ]
+
+
+GROUPED = [g for g in GROUPED if C.in_scope(g[2])]
 
 
 @pytest.mark.parametrize("gid,name,key,region", GROUPED, ids=[g[1] for g in GROUPED])
@@ -82,6 +92,7 @@ def test_no_duplicate_cities(cities):
     assert cities.geonameid.is_unique
 
 
+@full_only
 def test_city_count_is_plausible(cities):
     assert 150_000 < len(cities) < 200_000
 
@@ -117,10 +128,12 @@ def test_region_counts_for_known_countries(countries_meta):
     expected = {"FR": 13, "SE": 21, "DE": 16, "JP": 47, "IT": 20, "ES": 20,
                 "GB": 112, "SI": 12, "MK": 8, "MT": 6, "RS": 25}
     expected["FR"] = 22   # historical regions (D41)
+    expected = {cc: n for cc, n in expected.items() if C.in_scope(cc)}
     got = {cc: countries_meta[cc]["regions"] for cc in expected}
     assert got == expected
 
 
+@full_only
 def test_un_member_states(countries_meta):
     un = [cc for cc, m in countries_meta.items() if m["un"]]
     assert len(un) == 193

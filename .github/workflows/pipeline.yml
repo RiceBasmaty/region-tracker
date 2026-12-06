@@ -1,0 +1,50 @@
+# Rebuilds the map data from the small test dataset and runs every data check (DECISIONS D63).
+# Runs when the pipeline, its tables or the shared normaliser change; the full world build
+# (pipeline/run_all.sh, ~20 minutes, 5 GB) stays a manual step before `npm run upload:data`.
+name: Map data
+
+on:
+  push:
+    paths:
+      - pipeline/**
+      - data/**
+      - shared/normalize.ts
+      - .github/workflows/pipeline.yml
+  pull_request:
+    paths:
+      - pipeline/**
+      - data/**
+      - shared/normalize.ts
+  workflow_dispatch:
+
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  sample:
+    name: Build and check the sample map data
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: npm ci
+      - name: Reuse installed tools and the downloaded sample
+        uses: actions/cache@v4
+        with:
+          path: |
+            .venv
+            .tools
+            pipeline/cache-sample
+          key: pipeline-${{ runner.os }}-${{ hashFiles('pipeline/requirements.txt', 'pipeline/setup.sh', 'data/sample.json') }}
+      - run: pipeline/run_all.sh --sample

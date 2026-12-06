@@ -104,7 +104,10 @@ Requirements: Linux or macOS, Python 3.11+, Node 22+, about 6 GB of free disk, a
 ```bash
 pipeline/run_all.sh            # everything: tools, download, build, tests
 pipeline/run_all.sh --clean    # same, after deleting previous output
+pipeline/run_all.sh --sample   # small test dataset: 11 countries, ~1 minute (D63); output in dist-sample/
 ```
+
+The sample is cut from a full download with `cd pipeline && ../.venv/bin/python make_sample.py` and published with `npm run upload:data -- --fixture dist-sample/fixtures/<file>`. Re-cut it only when the inputs change (a new Overture release or GeoNames refresh).
 
 | Step | First run | Re-run |
 |---|---|---|

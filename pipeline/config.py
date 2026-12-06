@@ -5,6 +5,7 @@ rebuilds everything from scratch under new, versioned file names, so a CDN
 can never mix old and new data.
 """
 import json
+import os
 from pathlib import Path
 
 _VERSION = json.loads((Path(__file__).resolve().parent.parent / "data" / "data-version.json").read_text("utf-8"))
@@ -30,12 +31,28 @@ DATA_VERSION = _VERSION["dataVersion"]              # set in data/data-version.j
 # ---- Paths -----------------------------------------------------------------
 ROOT = Path(__file__).resolve().parent.parent
 PIPELINE = ROOT / "pipeline"
-CACHE = PIPELINE / "cache"
+
+# ---- Sample mode (PIPELINE_SAMPLE=1, `run_all.sh --sample`) -----------------
+# A few countries instead of the world, so CI can rebuild and test the data in minutes
+# (DECISIONS D63). Inputs are a cut of the real inputs (make_sample.py), downloaded from the CDN;
+# outputs go to build-sample/ and dist-sample/, never mixing with a real build.
+SAMPLE = os.environ.get("PIPELINE_SAMPLE") == "1"
+SAMPLE_SPEC = json.loads((ROOT / "data" / "sample.json").read_text("utf-8"))
+SAMPLE_COUNTRIES = SAMPLE_SPEC["countries"]
+SAMPLE_URL = f"https://data.regions.cc/fixtures/{SAMPLE_SPEC['file']}" if SAMPLE_SPEC.get("file") else None
+_SUFFIX = "-sample" if SAMPLE else ""
+
+
+def in_scope(code):
+    """Is this country (or region key like 'FR-IDF') part of the current build? Always, outside sample mode."""
+    return not SAMPLE or code.split("-")[0] in SAMPLE_COUNTRIES
+
+CACHE = PIPELINE / f"cache{_SUFFIX}"
 OVERTURE_CACHE = CACHE / "overture" / OVERTURE_RELEASE
 GEONAMES_CACHE = CACHE / "geonames"
 NATURAL_EARTH_CACHE = CACHE / "naturalearth"
-BUILD = ROOT / "build"                       # intermediate files (not published)
-DIST = ROOT / "dist" / "data" / f"v{DATA_VERSION}"   # files to upload to R2
+BUILD = ROOT / f"build{_SUFFIX}"             # intermediate files (not published)
+DIST = ROOT / f"dist{_SUFFIX}" / "data" / f"v{DATA_VERSION}"   # files to upload to R2
 OVERRIDES = ROOT / "data" / "region-overrides.csv"
 CITY_OVERRIDES = ROOT / "data" / "city-overrides.csv"
 UN_MEMBERS = ROOT / "data" / "un-member-states.txt"

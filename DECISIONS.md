@@ -10,6 +10,13 @@ Newest first within each phase. Format: decision, reason, alternatives considere
 - **Alternatives:** JSDoc comments checked by `tsc` (no new file type, but clumsier to read); full TypeScript with a compile step (more tooling for no gain here). The app's own files stay JavaScript for now and can move over gradually.
 - **Updates D1:** shared code is no longer plain JavaScript; it still has zero runtime dependencies.
 
+### D63. A small test dataset: 11 countries, rebuilt and checked by CI (2026-12-06)
+- **What:** the pipeline's real inputs cut down to France, the UK, Sweden, Slovenia, North Macedonia, Malta, Serbia, Switzerland, Vatican City, Iceland and Luxembourg (`data/sample.json`). Between them they exercise every rule the data checks test: France's historical regions, UK counties, the statistical regions, Serbian districts, cities next to a border, an island country and a country without regions.
+- **How:** `pipeline/make_sample.py` cuts the sample from a full download into one archive (94 MB) whose name contains its checksum. It's stored on the CDN under `fixtures/`, and the pipeline checks that checksum before using it. `pipeline/run_all.sh --sample` builds from it in about a minute, into `build-sample/` and `dist-sample/`, so it can never mix with a real build.
+- **Tests in sample mode:** city and region checks run for the sample's countries; the two checks that need the whole world (city count, 193 UN members) are skipped. The full build still runs all of them.
+- **CI:** a second workflow ("Map data") runs the sample build and every data check when the pipeline, its tables or the shared name normaliser change. The full world build stays a manual step (20 minutes, 5 GB) before `npm run upload:data`.
+- **Alternatives:** committing the sample to git (94 MB would bloat every clone forever); running the full pipeline in CI (5 GB download and 20 minutes on every change); hand-made fake data (wouldn't catch real-world surprises in Overture's boundaries).
+
 ### D62. Three style layers: tokens, shared components, screens (2026-12-06)
 - **`tokens.css`** holds every value: colours, type, spacing, radii, control sizes, layers, layout widths, motion. **`components.css`** holds the shared parts (button, icon button, chip, field, switch, segmented control/tabs, card and bottom sheet, panel, tile, list row, empty state, notice, toast). **`app.css`** only places things on each screen.
 - **Enforced by a test** (`tests/styles.test.js`): components and screens may not contain a colour, a pixel size, a duration or an easing curve, and every token they use must exist. The only exceptions are breakpoints (CSS can't use variables in `@media`) and the standard 1-pixel "visually hidden" pattern.

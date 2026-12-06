@@ -3,6 +3,8 @@
 //
 //   npm run upload:data              upload what is missing or changed
 //   npm run upload:data -- --dry-run show what would be uploaded
+//   npm run upload:data -- --fixture dist-sample/fixtures/sample-….tar.gz
+//                                    upload the small test dataset made by pipeline/make_sample.py (D63)
 //
 // Credentials, either of:
 //   R2_ACCESS_KEY_ID + R2_SECRET_ACCESS_KEY   an R2 API token's S3 keys (CI, a Mac)
@@ -25,7 +27,9 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const { dataVersion } = JSON.parse(await readFile(join(ROOT, 'data/data-version.json'), 'utf8'));
 const ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID ?? '703c6c1000eda5fbfd879c49c1601dec';
 const BUCKET = process.env.R2_BUCKET ?? 'regions-data';
-const PREFIX = `v${dataVersion}/`;
+const fixtureArg = process.argv.indexOf('--fixture');
+const FIXTURE = fixtureArg > 0 ? process.argv[fixtureArg + 1] : null;
+const PREFIX = FIXTURE ? 'fixtures/' : `v${dataVersion}/`;
 const SRC = join(ROOT, 'dist/data', `v${dataVersion}`);
 const HOST = `${ACCOUNT_ID}.r2.cloudflarestorage.com`;
 const DRY = process.argv.includes('--dry-run');
@@ -35,6 +39,7 @@ const CACHE_CONTROL = 'public, max-age=31536000, immutable';
 function contentType(path) {
   if (path.endsWith('.json')) return 'application/json; charset=utf-8';
   if (path.endsWith('.pmtiles')) return 'application/vnd.pmtiles';
+  if (path.endsWith('.tar.gz')) return 'application/gzip';
   return 'application/octet-stream';
 }
 
@@ -117,6 +122,26 @@ async function walk(dir) {
 
 // ---------- main ----------
 const started = Date.now();
+if (FIXTURE) {
+  // One file, named by its content hash, so it never changes once uploaded.
+  const name = FIXTURE.split('/').pop();
+  const spec = JSON.parse(await readFile(join(ROOT, 'data/sample.json'), 'utf8'));
+  const body = await readFile(join(ROOT, FIXTURE)).catch(() => fail(`${FIXTURE} not found. Run pipeline/make_sample.py first.`));
+  if (spec.file !== name || sha256Hex(body) !== spec.sha256) fail(`${name} does not match data/sample.json. Run pipeline/make_sample.py again.`);
+  if (DRY) { log(`Would upload ${name} (${(body.length / 1e6).toFixed(1)} MB) → r2://${BUCKET}/${PREFIX}${name}`); process.exit(0); }
+  const creds = await credentials();
+  const existing = await listExisting(creds);
+  if (existing.get(PREFIX + name) === createHash('md5').update(body).digest('hex')) {
+    log(`✔ ${name} is already uploaded.`);
+  } else {
+    await withRetry(name, () => s3(creds, {
+      method: 'PUT', key: PREFIX + name, body,
+      headers: { 'content-type': contentType(name), 'cache-control': CACHE_CONTROL, 'content-length': String(body.length) },
+    }));
+    log(`✔ Uploaded in ${Math.round((Date.now() - started) / 1000)} s: https://data.regions.cc/${PREFIX}${name}`);
+  }
+  process.exit(0);
+}
 try { await stat(SRC); } catch { fail(`${relative(ROOT, SRC)} not found. Build the map data first: pipeline/run_all.sh`); }
 const manifest = JSON.parse(await readFile(join(SRC, 'manifest.json'), 'utf8'));
 if (manifest.dataVersion !== dataVersion) fail(`manifest says ${manifest.dataVersion}, data/data-version.json says ${dataVersion}. Re-run the pipeline.`);

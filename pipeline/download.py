@@ -95,7 +95,37 @@ def sha256(path):
     return h.hexdigest()
 
 
+def sample_inputs():
+    """Sample mode (D63): one archive cut from the real inputs, checked against data/sample.json."""
+    spec = C.SAMPLE_SPEC
+    marker = C.CACHE / "sample.sha256"
+    if not (marker.exists() and marker.read_text().strip() == spec["sha256"]):
+        if not C.SAMPLE_URL:
+            sys.exit("data/sample.json has no archive yet. Run make_sample.py (needs the full inputs).")
+        archive = C.ROOT / "dist-sample" / "fixtures" / spec["file"]   # make_sample.py writes it here too
+        if not archive.exists():
+            archive.parent.mkdir(parents=True, exist_ok=True)
+            fetch_whole(C.SAMPLE_URL, archive)
+        if sha256(archive) != spec["sha256"]:
+            archive.unlink()
+            sys.exit(f"{spec['file']}: checksum does not match data/sample.json; deleted, run again to re-download")
+        if C.CACHE.exists():
+            import shutil
+            shutil.rmtree(C.CACHE)
+        import tarfile
+        with tarfile.open(archive) as tar:
+            tar.extractall(C.CACHE, filter="data")
+        marker.write_text(spec["sha256"])
+    C.BUILD.mkdir(parents=True, exist_ok=True)
+    manifest = {"overture_release": C.OVERTURE_RELEASE, "sample": {"countries": C.SAMPLE_COUNTRIES, "file": spec["file"], "sha256": spec["sha256"]},
+                "files": {}}
+    (C.BUILD / "inputs.json").write_text(json.dumps(manifest, indent=2))
+    print(f"sample inputs ready ({', '.join(C.SAMPLE_COUNTRIES)})")
+
+
 def main():
+    if C.SAMPLE:
+        return sample_inputs()
     manifest = {"overture_release": C.OVERTURE_RELEASE, "downloaded_at": datetime.now(timezone.utc).isoformat(), "files": {}}
     for type_ in C.OVERTURE_TYPES:
         for key, size in overture_keys(type_):
