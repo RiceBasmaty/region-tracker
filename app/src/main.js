@@ -1,5 +1,6 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './styles/tokens.css';
+import './styles/components.css';
 import './styles/app.css';
 import { readMapTokens } from './map/tokens.js';
 import { createRegionMap, webglSupported } from './map/region-map.js';

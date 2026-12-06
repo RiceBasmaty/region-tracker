@@ -1,7 +1,7 @@
 // A small set of mutually exclusive buttons ("System | Light | Dark").
 // Same look as the Map | Globe switch; each button says whether it's pressed.
 export function createSegmented(root, { label, options, value, onChange }) {
-  root.classList.add('segmented');
+  root.classList.add('segmented', 'segmented--flat');   // on screens, not floating over the map
   root.setAttribute('role', 'group');
   root.setAttribute('aria-label', label);
   const buttons = options.map(([v, text]) => {

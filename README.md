@@ -77,7 +77,7 @@ In the browser console, `regionTracker.map` and `regionTracker.state` help with 
 
 Where things are:
 - **Map fonts:** `app/public/fonts/` (Noto Sans Regular, Medium and Bold), rebuilt by `pipeline/tools/build_fonts.py`.
-- **Look and feel:** `app/src/styles/tokens.css`. This includes the map's text sizes (`--map-text-*`) and fonts (`--map-font-*`). Raw colours are in the *palette* section and their uses are in the *roles* section; to restyle, change the palette. The map reads its colours from there too.
+- **Look and feel:** `app/src/styles/tokens.css` (all values), `components.css` (buttons, lists, switches…), `app.css` (screen layout); D62. This includes the map's text sizes (`--map-text-*`) and fonts (`--map-font-*`). Raw colours are in the *palette* section and their uses are in the *roles* section; to restyle, change the palette. The map reads its colours from there too.
 - **Saved cities and profile:** stored in the browser (IndexedDB, schema v2) by `app/src/data/storage.js`, `visits-store.js` and `profile-store.js`. Removed cities stay as records with `deletedAt` set. To start fresh: DevTools → Application → Storage → Clear site data.
 - **Map layers:** `app/src/map/style.js`.
 - **Card text:** `app/src/ui/region-model.js`.

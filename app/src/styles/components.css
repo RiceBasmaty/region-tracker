@@ -1,0 +1,203 @@
+/*
+ * SHARED COMPONENTS: the building blocks every screen uses.
+ * Values come only from tokens.css (tests/styles.test.js enforces it), so a new design system
+ * restyles everything by changing tokens, and a component looks the same on every screen.
+ *
+ *   Surfaces   .surface-glass, .card (floating; a bottom sheet on phones), .panel, .tile
+ *   Actions    .button (--primary, --quiet, --small), .icon-button, .chip, .toast__action, .notice__action
+ *   Inputs     .field (text, search, select), .switch, .segmented (tabs / choice of 2–3)
+ *   Lists      .list-row (+ __text, __title, __meta, __actions), .empty
+ *   Feedback   .notice (--warning, --danger), .toast, .tag, .status-dot
+ */
+
+/* ---------- surfaces ---------- */
+/* Floating over the map: slightly see-through with blur, so the map shows through. */
+.surface-glass, .card, .notice, .tooltip, .segmented, .search, .search__results, .brand, .counter {
+  background: var(--color-surface-raised);
+  -webkit-backdrop-filter: blur(var(--backdrop-blur));
+  backdrop-filter: blur(var(--backdrop-blur));
+}
+
+@keyframes slide-in {
+  from { opacity: 0; transform: translateY(var(--motion-distance)); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Floating card (the region card). On phones it becomes a bottom sheet. */
+.card {
+  position: absolute; z-index: var(--z-floating);
+  width: var(--card-width); overflow: auto;
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-card);
+  animation: slide-in var(--duration-normal) var(--easing);
+}
+.card[hidden] { display: none; }
+@media (max-width: 640px) {
+  .card {
+    top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: var(--sheet-max-height);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
+  }
+}
+
+/* Panel: a section on a screen (Profile sections, the cities list). Tile: one number. */
+.panel {
+  margin-top: var(--space-6); padding: var(--space-5);
+  border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-control);
+}
+.panel__title { margin: 0 0 var(--space-3); font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); }
+.panel__text { margin: var(--space-2) 0; color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.panel__meta { margin: var(--space-4) 0 0; color: var(--color-text-muted); font-size: var(--font-size-xs); }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--tile-min-width), 1fr)); gap: var(--space-3); }
+.tile {
+  display: grid; align-content: start; gap: var(--space-1); padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-control);
+}
+.tile__value { font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); line-height: var(--line-height-tight); font-variant-numeric: tabular-nums; }
+.tile__label { color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.tile__hint { color: var(--color-text-muted); font-size: var(--font-size-xs); }
+
+/* ---------- actions ---------- */
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: var(--control-height-md); padding: 0 var(--space-4); border-radius: var(--radius-pill);
+  font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); text-decoration: none; cursor: pointer;
+  transition: background var(--duration-fast) var(--easing), filter var(--duration-fast) var(--easing);
+}
+.button--primary { border: 0; background: var(--color-accent); color: var(--color-accent-text); }
+.button--primary:hover { filter: brightness(1.08); }
+.button--quiet { border: var(--border-width) solid var(--color-border); background: transparent; color: var(--color-text); }
+.button--quiet:hover { background: var(--color-surface-hover); }
+.button--small { min-height: var(--control-height-sm); padding: 0 var(--space-3); font-size: var(--font-size-xs); }
+.button:disabled { opacity: 0.5; cursor: default; }
+.button-row { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0; }
+
+/* Round button with only an icon (close, remove). Always has an aria-label. */
+.icon-button {
+  display: inline-grid; place-items: center; flex: none;
+  width: var(--control-height-sm); height: var(--control-height-sm); padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--color-text-muted); cursor: pointer;
+}
+.icon-button:hover { background: var(--color-border); color: var(--color-text); }
+.icon-button--small { width: var(--control-height-xs); height: var(--control-height-xs); }
+
+/* Chip: a one-tap suggestion ("+ Lyon"). */
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.chip {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  min-height: var(--control-height-sm); padding: 0 var(--space-3) 0 var(--space-2);
+  border: var(--border-width) solid var(--color-border); border-radius: var(--radius-pill);
+  background: var(--color-surface); color: var(--color-text); font-size: var(--font-size-sm); cursor: pointer;
+  transition: background var(--duration-fast) var(--easing), border-color var(--duration-fast) var(--easing);
+}
+.chip:hover { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.chip__plus { color: var(--color-accent); font-weight: var(--font-weight-bold); }
+
+/* ---------- inputs ---------- */
+.field {
+  min-width: 0; height: var(--control-height-md); padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-border); border-radius: var(--radius-pill);
+  background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--font-size-sm);
+}
+.field::placeholder { color: var(--color-text-muted); }
+.field:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: 0; }
+.field--block { width: 100%; }
+
+/* On/off switch: a styled checkbox, so keyboard and screen readers work as usual. */
+.switch {
+  appearance: none; flex: none; position: relative; margin: 0;
+  width: var(--switch-width); height: var(--switch-height);
+  border-radius: var(--radius-pill); background: var(--color-border); cursor: pointer;
+  transition: background var(--duration-fast) var(--easing);
+}
+.switch::after {
+  --knob: calc(var(--switch-height) - var(--switch-gap) * 2);
+  content: ""; position: absolute; top: var(--switch-gap); left: var(--switch-gap);
+  width: var(--knob); height: var(--knob); border-radius: 50%;
+  background: var(--color-surface); box-shadow: var(--shadow-control);
+  transition: transform var(--duration-fast) var(--easing);
+}
+.switch:checked { background: var(--color-accent); }
+.switch:checked::after { transform: translateX(calc(var(--switch-width) - var(--switch-height))); }
+.switch:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-width); }
+
+/* Segmented control: tabs or a choice of 2–3 options (Map | Globe, Light | Dark). */
+.segmented {
+  display: inline-flex; flex: none; padding: var(--segmented-inset); gap: var(--switch-gap);
+  border-radius: var(--radius-pill); box-shadow: var(--shadow-control);
+}
+.segmented__option {
+  min-width: var(--segmented-option-min); height: calc(var(--control-height) - var(--segmented-inset) * 2); padding: 0 var(--space-3);
+  border: 0; border-radius: var(--radius-pill); background: transparent;
+  color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium);
+  cursor: pointer; transition: background var(--duration-fast) var(--easing), color var(--duration-fast) var(--easing);
+}
+.segmented__option:hover { color: var(--color-text); }
+.segmented__option[aria-pressed="true"] { background: var(--color-accent); color: var(--color-accent-text); }
+.segmented--flat { box-shadow: none; border: var(--border-width) solid var(--color-border); background: var(--color-surface); }
+@media (max-width: 640px) {
+  .segmented__option { min-width: 0; padding: 0 var(--space-2); }
+}
+
+/* ---------- lists ---------- */
+/* One row of a list: text on the left, actions on the right, a hairline between rows. */
+.list-row, .city-row, .setting {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-3) 0; border-bottom: var(--border-width) solid var(--color-border);
+}
+.list-row:last-child, .city-row:last-child, .setting:last-child { border-bottom: 0; }
+.list-row__text, .city-row__text, .setting__text { display: grid; min-width: 0; }
+.list-row__title, .city-row__name, .setting__label { font-weight: var(--font-weight-medium); overflow-wrap: anywhere; }
+.list-row__meta, .city-row__place { color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.city-row__date, .setting__hint { color: var(--color-text-muted); font-size: var(--font-size-xs); }
+.list-row__actions, .city-row__actions { display: flex; align-items: center; gap: var(--space-2); flex: none; }
+@media (max-width: 640px) {
+  .list-row, .city-row { align-items: flex-start; }
+}
+
+/* Empty state: title, one line of help, an optional button. */
+.empty { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-6) 0; text-align: center; }
+.empty p { margin: 0; }
+.empty__title { font-weight: var(--font-weight-bold); }
+.empty__text { color: var(--color-text-muted); font-size: var(--font-size-sm); max-width: var(--text-measure); }
+.empty .button { margin-top: var(--space-2); }
+
+/* ---------- feedback ---------- */
+.notice {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); box-shadow: var(--shadow-card);
+  font-size: var(--font-size-sm);
+}
+.notice p { margin: 0; }
+.notice--warning { background: var(--color-warning-bg); color: var(--color-warning-text); }
+.notice--danger { background: var(--color-danger-bg); color: var(--color-danger-text); }
+.notice__action {
+  flex: none; padding: var(--space-1) var(--space-3); border: var(--border-width) solid currentColor; border-radius: var(--radius-pill);
+  background: transparent; font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); cursor: pointer;
+}
+
+.toast {
+  display: flex; align-items: center; gap: var(--space-4);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill); box-shadow: var(--shadow-card);
+  background: var(--color-toast-bg); color: var(--color-toast-text); font-size: var(--font-size-sm);
+  animation: slide-in var(--duration-normal) var(--easing);
+}
+.toast[hidden] { display: none; }
+.toast__action {
+  flex: none; padding: var(--space-1) var(--space-3); border: 0; border-radius: var(--radius-pill);
+  background: transparent; color: var(--color-toast-action); font-weight: var(--font-weight-bold); cursor: pointer;
+}
+.toast__action:hover { text-decoration: underline; }
+
+.tag {
+  padding: 0 var(--space-2); border-radius: var(--radius-pill);
+  background: var(--color-border); color: var(--color-text); text-transform: none;
+}
+.status-dot { width: var(--dot-size); height: var(--dot-size); border-radius: 50%; background: currentColor; opacity: 0.6; }
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .toast { animation: none; }
+  * { transition: none !important; }
+}

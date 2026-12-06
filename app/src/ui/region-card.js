@@ -67,7 +67,7 @@ export function createRegionCard(root, { onClose, onAdd, onRemove }) {
       for (const c of model.cities) {
         const li = el('li', null);
         li.append(el('span', null, c.name));
-        const rm = button('icon-button card__remove', null, `Remove ${c.name}`);
+        const rm = button('icon-button icon-button--small card__remove', null, `Remove ${c.name}`);
         rm.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
         rm.addEventListener('click', () => onRemove(c));
         li.append(rm);
@@ -85,7 +85,7 @@ export function createRegionCard(root, { onClose, onAdd, onRemove }) {
     } else if (!model.places.length) {
       add.append(el('p', 'card__hint', 'There are no cities in our list for this region yet.'));
     } else {
-      const input = el('input', 'card__search');
+      const input = el('input', 'field field--block card__search');
       input.type = 'search';
       input.placeholder = `Search cities in ${model.name}`;
       input.setAttribute('aria-label', `Search cities in ${model.name}`);

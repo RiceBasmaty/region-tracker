@@ -10,6 +10,13 @@ Newest first within each phase. Format: decision, reason, alternatives considere
 - **Alternatives:** JSDoc comments checked by `tsc` (no new file type, but clumsier to read); full TypeScript with a compile step (more tooling for no gain here). The app's own files stay JavaScript for now and can move over gradually.
 - **Updates D1:** shared code is no longer plain JavaScript; it still has zero runtime dependencies.
 
+### D62. Three style layers: tokens, shared components, screens (2026-12-06)
+- **`tokens.css`** holds every value: colours, type, spacing, radii, control sizes, layers, layout widths, motion. **`components.css`** holds the shared parts (button, icon button, chip, field, switch, segmented control/tabs, card and bottom sheet, panel, tile, list row, empty state, notice, toast). **`app.css`** only places things on each screen.
+- **Enforced by a test** (`tests/styles.test.js`): components and screens may not contain a colour, a pixel size, a duration or an easing curve, and every token they use must exist. The only exceptions are breakpoints (CSS can't use variables in `@media`) and the standard 1-pixel "visually hidden" pattern.
+- **Why:** phase 5 applies Dmitry's design system by editing `tokens.css` (and, where a component's shape changes, `components.css`). Nothing on a screen can drift from it.
+- **Small visual changes from the clean-up:** buttons 34 → 36 px, small buttons 30 → 32 px, the rail logo 44 → 40 px. All targets stay well above the 24 px accessibility minimum.
+- **Alternative:** a CSS framework (Tailwind and similar). It adds a build step and puts styling into the HTML; our token files are smaller and easier for a designer to read.
+
 ### D61. Map data is cached at Cloudflare's edge; search speed is budgeted without the network (2026-12-05)
 - **Edge cache:** by default Cloudflare only caches images, scripts and similar files, not `.json` or `.pmtiles`. A cache rule on `data.regions.cc` now caches every data file at the edge, for as long as its own headers say (a year; the files never change, D59). "Tiered cache" is on too: edge servers ask a regional Cloudflare server before going back to the storage bucket. A searched shard or a map tile is then usually served from a city near the user, the bucket sees a small fraction of the traffic, and a traffic spike hits Cloudflare's cache rather than our storage.
 - **Search budget (< 100 ms):** measured from keystroke to suggestions on screen once the small index file for that prefix is loaded. The first keystroke of a new prefix also waits for one file of a few KB from the nearest edge (typically 20–60 ms when cached). Found when the browser tests first ran on GitHub's US machines against the European bucket: 283 ms with nothing cached.
