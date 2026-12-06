@@ -9,11 +9,18 @@ which the app's credits are generated from.
 import csv
 import io
 import json
+import re
 import sys
 import tarfile
 
 import config as C
 from flagsvg import UnsafeSvg, clean_svg
+
+
+def aspect(svg: bytes) -> float:
+    vb = re.search(rb'viewBox="([^"]+)"', svg)
+    nums = [float(v) for v in re.findall(rb"-?[\d.]+(?:e-?\d+)?", vb.group(1))] if vb else []
+    return nums[2] / nums[3] if len(nums) == 4 and nums[3] else 4 / 3
 
 
 def read_overrides():
@@ -78,6 +85,10 @@ def main():
         (out_dir / f"{key}.svg").write_bytes(svg)
         meta[key] = {"set": "commons", "title": f["title"], "page": f["page"], "author": f["author"][:200],
                      "licence": f["licence"], "licence_url": f["licence_url"]}
+        # The app fills a 4:3 box. Wide flags (up to 2:1) lose a little at the edges; square and upright ones
+        # (Swiss, Liechtenstein banners) would lose most of the drawing, so they're shown whole instead.
+        if not 1.2 <= aspect(svg) <= 2.1:
+            meta[key]["fit"] = "contain"
     region_count = sum(1 for k in meta if "-" in k)
 
     sources = {"flag-icons": {"name": f"flag-icons {fi['version']}", "author": fi["author"], "licence": fi["licence"], "url": fi["home"]}}

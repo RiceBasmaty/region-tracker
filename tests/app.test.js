@@ -59,12 +59,13 @@ describe('region card wording', () => {
     assert.equal(describeRegion('FR-IDF', { regions, countries, visits: visits.slice(1, 2) }).status, 'Visited · 1 city');
   });
   test('flag: own region flag, else the country flag, else the neutral placeholder (D64)', () => {
-    const flags = { sources: {}, flags: { 'FR-IDF': {}, FR: {}, SE: {} } };
-    assert.deepEqual(flagFor('FR-IDF', 'FR', flags), { code: 'FR-IDF', kind: 'region' });
-    assert.deepEqual(flagFor('SE-AB', 'SE', flags), { code: 'SE', kind: 'country' });
+    const flags = { sources: {}, flags: { 'FR-IDF': {}, FR: {}, SE: {}, CH: {}, 'CH-BS': { fit: 'contain' } } };
+    assert.deepEqual(flagFor('FR-IDF', 'FR', flags), { code: 'FR-IDF', kind: 'region', fit: 'cover' });
+    assert.deepEqual(flagFor('SE-AB', 'SE', flags), { code: 'SE', kind: 'country', fit: 'cover' });
+    assert.equal(flagFor('CH-BS', 'CH', flags).fit, 'contain');   // square flag: shown whole
     assert.deepEqual(flagFor('XG', 'XG', flags), { code: null, kind: 'none' });
     assert.equal(flagFor('FR-IDF', 'FR', null), null);   // still loading: no placeholder flash
-    assert.deepEqual(describeRegion('SE-AB', { regions, countries, flags }).flag, { code: 'SE', kind: 'country' });
+    assert.deepEqual(describeRegion('SE-AB', { regions, countries, flags }).flag, { code: 'SE', kind: 'country', fit: 'cover' });
   });
   test('local name shown only when it differs', () => {
     assert.equal(describeRegion('SE-AB', { regions, countries }).localName, 'Stockholms län');

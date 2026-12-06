@@ -203,6 +203,23 @@ def licence_info(titles):
     return out
 
 
+def tidy_author(text):
+    """Commons' author field often carries template text around the name. Remove only the generic noise;
+    keep every name and 'vector graphics by …' credit (attribution licences require them)."""
+    t = html.unescape(text or "")
+    m = re.search(r"released into the public domain by its author,\s*([^.]+)\.", t)
+    if m:
+        t = m.group(1)
+    t = re.sub(r"No machine-readable author provided\.\s*(.+?) assumed \(based on copyright claims\)\.?", r"\1", t)
+    t = re.sub(r"This (W3C-\w+ )?vector image was created with [^.]*\.?", "", t)
+    t = re.sub(r"\[\d+\]|</?ref[^>]*>|(?:public domain|false)+(?=\s|$)", "", t, flags=re.I)
+    t = re.sub(r"\s+", " ", t).strip(" .;,")
+    t = re.sub(r"^(.{4,}?)\1", r"\1", t)   # "Unknown authorUnknown author"
+    if len(t) > 160:
+        t = t[:157].rsplit(" ", 1)[0] + "…"
+    return t or "Unknown author"
+
+
 def vet(chosen, how, infos):
     """Keep SVG files under an accepted licence and size; everything else is listed with its reason."""
     flags, rejected = {}, {}
@@ -219,7 +236,7 @@ def vet(chosen, how, infos):
             continue
         flags[key] = {"title": title, "file": file_name(title), "url": info["url"].split("?")[0], "page": info["page"],
                       "how": how[key], "licence": info["licence"], "licence_url": info["licence_url"],
-                      "author": info["author"] or "Unknown author", "attribution": info["attribution"]}
+                      "author": tidy_author(info["author"]), "attribution": info["attribution"]}
     return flags, rejected
 
 
@@ -255,8 +272,11 @@ def lookup():
         CACHE.mkdir(parents=True, exist_ok=True)
         cached.write_text(json.dumps({"chosen": chosen, "how": how, "infos": infos}, ensure_ascii=False), "utf-8")
     flags, rejected = vet(chosen, how, infos)
+    # The archive stays named if it was made for exactly these files; the workflow checks it holds them all.
+    old = json.loads(SPEC.read_text("utf-8")) if SPEC.exists() else {}
+    same_files = {f["file"] for f in old.get("flags", {}).values()} >= {f["file"] for f in flags.values()}
     spec = {"_comment": SPEC_COMMENT, "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "archive": None, "flags": flags, "rejected": rejected,
+            "archive": old.get("archive") if same_files else None, "flags": flags, "rejected": rejected,
             "unmatched": sorted(k for k in regions if "-" in k and k not in chosen and how.get(k) != "blocked"),
             "ambiguous": sorted(k for k, h in how.items() if h == "ambiguous")}
     write_spec(spec)

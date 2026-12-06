@@ -24,7 +24,7 @@ export function flagImage(flag, size = 'md') {
     ph.setAttribute('aria-hidden', 'true');
     return ph;
   }
-  const img = el('img', `flag flag--${size}`);
+  const img = el('img', `flag flag--${size}${flag.fit === 'contain' ? ' flag--contain' : ''}`);
   Object.assign(img, { src: dataUrl(`flags/${flag.code}.svg`), alt: '', decoding: 'async', loading: 'lazy', width: 4, height: 3 });
   img.dataset.flag = flag.code;
   img.addEventListener('error', () => img.replaceWith(flagImage({ code: null }, size)), { once: true });

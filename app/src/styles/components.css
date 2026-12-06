@@ -8,7 +8,7 @@
  *   Inputs     .field (text, search, select), .switch, .segmented (tabs / choice of 2–3)
  *   Lists      .list-row (+ __text, __title, __meta, __actions), .empty
  *   Feedback   .notice (--warning, --danger), .toast, .tag, .status-dot
- *   Media      .flag (--sm, --md; --none for the neutral placeholder)
+ *   Media      .flag (--sm, --md; --contain for square/upright flags; --none for the neutral placeholder)
  */
 
 /* ---------- surfaces ---------- */
@@ -205,6 +205,7 @@
 }
 .flag--sm { width: var(--flag-width-sm); }
 .flag--md { width: var(--flag-width-md); }
+.flag--contain { object-fit: contain; }   /* square and upright flags: whole, on the neutral background */
 
 .status-dot { width: var(--dot-size); height: var(--dot-size); border-radius: 50%; background: currentColor; opacity: 0.6; }
 

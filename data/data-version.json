@@ -1,6 +1,6 @@
 {
   "_comment": "THE single place for the map-data version. The pipeline names every output file with it, the app loads those files, and saved cities are re-checked when it changes (DECISIONS D32, D37). Bump it whenever regions, region keys or the city index change.",
-  "dataVersion": "2026-10.3",
+  "dataVersion": "2026-10.4",
   "overtureRelease": "2026-10-21.0",
   "history": [
     {
@@ -17,6 +17,11 @@
       "version": "2026-10.3",
       "date": "2026-11-15",
       "change": "France's 22 historical regions (D41); lakes and major rivers (D42); city tiers for the text hierarchy (D43)."
+    },
+    {
+      "version": "2026-10.4",
+      "date": "2026-12-06",
+      "change": "Country and region flags with credits (D64). Regions, keys and cities unchanged."
     }
   ]
 }

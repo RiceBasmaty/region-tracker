@@ -1,7 +1,11 @@
 {
  "_comment": "Region flags chosen by pipeline/fetch_region_flags.py --lookup (DECISIONS D64): source page, author and licence of each. The files themselves are in one archive on our CDN (archive), downloaded from Wikimedia Commons by the 'Region flags' workflow.",
- "fetched_at": "2026-12-06T18:42:48+00:00",
- "archive": null,
+ "fetched_at": "2026-12-06T19:26:48+00:00",
+ "archive": {
+  "file": "region-flags-523cc0efcf.tar.gz",
+  "sha256": "523cc0efcfd90204eb37570972ea0a4a9e34d4d55717c659d219539500c5e578",
+  "bytes": 37653493
+ },
  "flags": {
   "AD-05": {
    "title": "Hypothetical flag of Ordino.svg",
@@ -44,7 +48,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "No machine-readable author provided. Madden assumed (based on copyright claims).",
+   "author": "Madden",
    "attribution": ""
   },
   "AE-AZ": {
@@ -77,7 +81,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Flag of Fujairah (1952–1972).svg: Svyatoslav\nderivative work: Mnmazur (talk)",
+   "author": "Flag of Fujairah (1952–1972).svg: Svyatoslav derivative work: Mnmazur (talk)",
    "attribution": ""
   },
   "AE-RK": {
@@ -88,7 +92,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "No machine-readable author provided. Madden assumed (based on copyright claims).",
+   "author": "Madden",
    "attribution": ""
   },
   "AE-SH": {
@@ -99,7 +103,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "No machine-readable author provided. Madden assumed (based on copyright claims).",
+   "author": "Madden",
    "attribution": ""
   },
   "AE-UQ": {
@@ -110,7 +114,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "No machine-readable author provided. Madden assumed (based on copyright claims).",
+   "author": "Madden",
    "attribution": ""
   },
   "AL-01": {
@@ -198,7 +202,7 @@
    "how": "iso",
    "licence": "CC BY 4.0",
    "licence_url": "https://creativecommons.org/licenses/by/4.0",
-   "author": "Students of Nicolás Avellaneda School of Salta  (Vector graphics by Gorivero)  This W3C-unspecified vector image was created with Inkscape .",
+   "author": "Students of Nicolás Avellaneda School of Salta (Vector graphics by Gorivero)",
    "attribution": ""
   },
   "AR-B": {
@@ -209,7 +213,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Matías Hiribarne, Facundo Bailo, Ignacio Rossi, Esteban Carrasco and Fernando Barroso[2]  (Vector graphics image by  Starchild)",
+   "author": "Matías Hiribarne, Facundo Bailo, Ignacio Rossi, Esteban Carrasco and Fernando Barroso (Vector graphics image by Starchild)",
    "attribution": ""
   },
   "AR-C": {
@@ -231,7 +235,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "SVG by Hurfer (talk · contribs)",
+   "author": "SVG by Hurfer (talk · contribs)",
    "attribution": ""
   },
   "AR-E": {
@@ -253,7 +257,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Goverment of La Rioja Province (vector graphics by: Lu1g1-ktupq).",
+   "author": "Goverment of La Rioja Province (vector graphics by: Lu1g1-ktupq)",
    "attribution": ""
   },
   "AR-G": {
@@ -275,7 +279,7 @@
    "how": "iso",
    "licence": "CC BY 4.0",
    "licence_url": "https://creativecommons.org/licenses/by/4.0",
-   "author": "Mario Gadotti, whose work was chosen after a contest organized by the Government of Chaco to adopt an emblem.[1]  (Vector graphics image by Lu1g1-ktupq) This W3C-unspecified vector image was created with Inkscape .",
+   "author": "Mario Gadotti, whose work was chosen after a contest organized by the Government of Chaco to adopt an emblem. (Vector graphics image by Lu1g1-ktupq)",
    "attribution": ""
   },
   "AR-J": {
@@ -297,7 +301,7 @@
    "how": "iso",
    "licence": "CC BY 4.0",
    "licence_url": "https://creativecommons.org/licenses/by/4.0",
-   "author": "Fabián Martinena\n\n[1]  (Vector graphics image by 3188a)",
+   "author": "Fabián Martinena (Vector graphics image by 3188a)",
    "attribution": ""
   },
   "AR-L": {
@@ -319,7 +323,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Bernardo O'Higgins (1778–1842)  (Vector graphics images by B1mbo, Tonyjeff, James2813 and SamsonBVB)",
+   "author": "Bernardo O'Higgins (1778–1842) (Vector graphics images by B1mbo, Tonyjeff, James2813 and SamsonBVB)",
    "attribution": ""
   },
   "AR-N": {
@@ -330,7 +334,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Unknown author Vector:  Mysid",
+   "author": "Original: Unknown author Vector: Mysid",
    "attribution": ""
   },
   "AR-P": {
@@ -341,7 +345,7 @@
    "how": "iso",
    "licence": "CC BY 4.0",
    "licence_url": "https://creativecommons.org/licenses/by/4.0",
-   "author": "Honorable Convención Constituyente de Formosa  (Vector graphics by Guilherme Paula)",
+   "author": "Honorable Convención Constituyente de Formosa (Vector graphics by Guilherme Paula)",
    "attribution": ""
   },
   "AR-Q": {
@@ -352,7 +356,7 @@
    "how": "iso",
    "licence": "CC BY 4.0",
    "licence_url": "https://creativecommons.org/licenses/by/4.0",
-   "author": "Aldo Mástice  (Vector graphics image by Lu1g1-ktupq)  This W3C-unspecified vector image was created with Inkscape .",
+   "author": "Aldo Mástice (Vector graphics image by Lu1g1-ktupq)",
    "attribution": ""
   },
   "AR-R": {
@@ -363,7 +367,7 @@
    "how": "iso",
    "licence": "CC BY 4.0",
    "licence_url": "https://creativecommons.org/licenses/by/4.0",
-   "author": "Original: Daniel Cuomo Vector:  Hellerick",
+   "author": "Original: Daniel Cuomo Vector: Hellerick",
    "attribution": ""
   },
   "AR-S": {
@@ -374,7 +378,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Estanislao López (1786–1838) Vector:  Gorivero",
+   "author": "Original: Estanislao López (1786–1838) Vector: Gorivero",
    "attribution": ""
   },
   "AR-T": {
@@ -396,7 +400,7 @@
    "how": "iso",
    "licence": "CC BY 4.0",
    "licence_url": "https://creativecommons.org/licenses/by/4.0",
-   "author": "Roxana Vanesa Jones Government of Chubut official website</ref>",
+   "author": "Roxana Vanesa Jones Government of Chubut official website",
    "attribution": ""
   },
   "AR-V": {
@@ -407,7 +411,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Teresa Beatriz Martínez [1]\n\n (Vector graphics image by Urmas)",
+   "author": "Teresa Beatriz Martínez (Vector graphics image by Urmas)",
    "attribution": ""
   },
   "AR-W": {
@@ -418,7 +422,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Constituent Congress of Corrientes  (Vector graphics image by Gorivero, Guilherme Paula)",
+   "author": "Constituent Congress of Corrientes (Vector graphics image by Gorivero, Guilherme Paula)",
    "attribution": ""
   },
   "AR-X": {
@@ -451,7 +455,7 @@
    "how": "iso",
    "licence": "CC BY 4.0",
    "licence_url": "https://creativecommons.org/licenses/by/4.0",
-   "author": "Unknown  (Vector graphics image by Gorivero)",
+   "author": "Unknown (Vector graphics image by Gorivero)",
    "attribution": ""
   },
   "AT-1": {
@@ -484,7 +488,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Written by Jon Harald Søby and Gryffindor; colours and ratio adjusted by User:Mevsfotw.",
+   "author": "Written by Jon Harald Søby and Gryffindor; colours and ratio adjusted by User:Mevsfotw",
    "attribution": ""
   },
   "AT-4": {
@@ -517,7 +521,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Made by Jon Harald Søby from File:Steiermark Landesfarben.PNG, colours and ratio adjusted by Mevsfotw.",
+   "author": "Made by Jon Harald Søby from File:Steiermark Landesfarben.PNG, colours and ratio adjusted by Mevsfotw",
    "attribution": ""
   },
   "AT-7": {
@@ -528,7 +532,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author\n\nFlag_of_Tirol.svg: Jon Harald Søby from Image:Flag AT Tyrol civil.png; colours and ratio adjusted by User:Mevsfotw.\nFlag_of_Tirol.svg: Unknown authorUnknown author Flow2 (uploader)\nderivative work: W!B:",
+   "author": "Unknown author Flag_of_Tirol.svg: Jon Harald Søby from Image:Flag AT Tyrol civil.png; colours and ratio adjusted by User:Mevsfotw. Flag_of_Tirol.svg:…",
    "attribution": ""
   },
   "AT-8": {
@@ -638,7 +642,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Frederick Weld Vector:  Denelson83",
+   "author": "Original: Frederick Weld Vector: Denelson83",
    "attribution": ""
   },
   "AZ-NX": {
@@ -660,7 +664,7 @@
    "how": "name",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "BA-BRC": {
@@ -682,7 +686,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "See File history below for details.",
+   "author": "See File history below for details",
    "attribution": ""
   },
   "BE-BRU": {
@@ -770,7 +774,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "No machine-readable author provided. Anakin~commonswiki assumed (based on copyright claims).",
+   "author": "Anakin~commonswiki",
    "attribution": ""
   },
   "BO-H": {
@@ -792,7 +796,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "No machine-readable author provided. Walden69 assumed (based on copyright claims).",
+   "author": "Walden69",
    "attribution": ""
   },
   "BO-N": {
@@ -814,7 +818,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "No machine-readable author provided. Anakin~commonswiki assumed (based on copyright claims).",
+   "author": "Anakin~commonswiki",
    "attribution": ""
   },
   "BO-P": {
@@ -825,7 +829,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "No machine-readable author provided. Anakin~commonswiki assumed (based on copyright claims).",
+   "author": "Anakin~commonswiki",
    "attribution": ""
   },
   "BO-S": {
@@ -847,7 +851,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "No machine-readable author provided. Anakin~commonswiki assumed (based on copyright claims).",
+   "author": "Anakin~commonswiki",
    "attribution": ""
   },
   "BR-AC": {
@@ -858,7 +862,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Public domainPublic domainfalsefalse\n\n\n\n\n\nThis work has been released into the public domain by its author, E2m. This applies worldwide.\nIn some countries this may not be legally possible; if so:\nE2m grants anyone the right to use this work for any purpose, without any conditions, unless such conditions are required by law.",
+   "author": "E2m",
    "attribution": ""
   },
   "BR-AL": {
@@ -880,7 +884,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "This work is in the public domain in Brazil for one of the following reasons:\nIt is a work published or commissioned by a Brazilian government (federal, state, or municipal) prior to 1983. (Law 3071/1916, art. 662; Law 5988/1973, art. 46; Law 9610/1998, art. 115)\nIt is the text of a treaty, convention, law, decree, regulation, judicial decision, or other official enactment. (Law 9610/1998, art. 8)\nIt is a work whose authors' rights belong to the Brazilian government (federal, state, or municipal), for which the economic rights shall be protected for a period of 70 years from the first of January of the year following that of their disclosure or that of the author's demise, whichever is later. ([1])",
+   "author": "This work is in the in Brazil for one of the following reasons: It is a work published or commissioned by a Brazilian government (federal, state, or…",
    "attribution": ""
   },
   "BR-AP": {
@@ -924,7 +928,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Governo do Distrito Federal; [\nDecreto 1090 de 25/08/1969 Sem Revogação Expressa\n\n https://www.sinj.df.gov.br/sinj/Diario/97b57569-dff4-35b9-878b-80769812c242/00fcaf81.pdf]",
+   "author": "Governo do Distrito Federal; [ Decreto 1090 de 25/08/1969 Sem Revogação Expressa…",
    "attribution": ""
   },
   "BR-ES": {
@@ -957,7 +961,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "No machine-readable author provided. E2m assumed (based on copyright claims).",
+   "author": "E2m",
    "attribution": ""
   },
   "BR-MG": {
@@ -1023,7 +1027,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Revolução Pernambucana Vector:  Dev Jadiya, E2m, Pedro Alb Xavier",
+   "author": "Original: Revolução Pernambucana Vector: Dev Jadiya, E2m, Pedro Alb Xavier",
    "attribution": ""
   },
   "BR-PI": {
@@ -1111,7 +1115,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "OAlexander (talk) (colours from  Manual de Identidade Visual do Governo do Estado do Santa Catarina)",
+   "author": "OAlexander (talk) (colours from Manual de Identidade Visual do Governo do Estado do Santa Catarina)",
    "attribution": ""
   },
   "BR-SE": {
@@ -1210,7 +1214,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "BY-MI": {
@@ -1254,7 +1258,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Kooma (original)  Sshu94 (current)",
+   "author": "Kooma (original) Sshu94 (current)",
    "attribution": ""
   },
   "CA-MB": {
@@ -1276,7 +1280,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Dbenbenn (original)  E Pluribus Anthony (current)",
+   "author": "Dbenbenn (original) E Pluribus Anthony (current)",
    "attribution": ""
   },
   "CA-NL": {
@@ -1287,7 +1291,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original 2005 upload was created by Robert Crosbie and uploaded by Kooma.  Entire flag redrawn/recoded from scratch by MapGrid in 2019.  Colors changed by Great Brightstar in 2019.",
+   "author": "Original 2005 upload was created by Robert Crosbie and uploaded by Kooma. Entire flag redrawn/recoded from scratch by MapGrid in 2019. Colors changed by…",
    "attribution": ""
   },
   "CA-NS": {
@@ -1298,7 +1302,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Unknown author Vector:  Kooma, FJDEACKB, Zscout370 and Denelson83",
+   "author": "Original: Unknown author Vector: Kooma, FJDEACKB, Zscout370 and Denelson83",
    "attribution": ""
   },
   "CA-NT": {
@@ -1309,7 +1313,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "The original uploader was Kooma at  Wikimedia Commons.  Updated image created and uploaded by MapGrid",
+   "author": "The original uploader was Kooma at Wikimedia Commons. Updated image created and uploaded by MapGrid",
    "attribution": ""
   },
   "CA-NU": {
@@ -1320,7 +1324,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Andrew Qappik Vector:  Kooma",
+   "author": "Original: Andrew Qappik Vector: Kooma",
    "attribution": ""
   },
   "CA-ON": {
@@ -1353,7 +1357,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: René Chaloult Vector:  Krun",
+   "author": "Original: René Chaloult Vector: Krun",
    "attribution": ""
   },
   "CA-SK": {
@@ -1386,7 +1390,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Moyogo\n\nderivative by Flagvisioner",
+   "author": "Moyogo derivative by Flagvisioner",
    "attribution": ""
   },
   "CH-AG": {
@@ -1408,7 +1412,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Unknown author Vector:  SpinnerLaserzthe2nd",
+   "author": "Original: Unknown author Vector: SpinnerLaserzthe2nd",
    "attribution": ""
   },
   "CH-AR": {
@@ -1419,7 +1423,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "CH-BE": {
@@ -1430,7 +1434,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Hans Jenni Vector:  ARK",
+   "author": "Original: Hans Jenni Vector: ARK",
    "attribution": ""
   },
   "CH-BL": {
@@ -1441,7 +1445,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Otto Plattner Vector:  SpinnerLaserzthe2nd",
+   "author": "Original: Otto Plattner Vector: SpinnerLaserzthe2nd",
    "attribution": ""
   },
   "CH-BS": {
@@ -1463,7 +1467,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "CH-GE": {
@@ -1474,7 +1478,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Werner Luzi for Louis Mühlemann (1977) Vector:  Swiss Army",
+   "author": "Original: Werner Luzi for Louis Mühlemann (1977) Vector: Swiss Army",
    "attribution": ""
   },
   "CH-GL": {
@@ -1485,7 +1489,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Unknown author Vector:  SpinnerLaserzthe2nd",
+   "author": "Original: Unknown author Vector: SpinnerLaserzthe2nd",
    "attribution": ""
   },
   "CH-GR": {
@@ -1507,7 +1511,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Paul Boesch Vector:  SpinnerLaserzthe2nd",
+   "author": "Original: Paul Boesch Vector: SpinnerLaserzthe2nd",
    "attribution": ""
   },
   "CH-LU": {
@@ -1529,7 +1533,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "CH-NW": {
@@ -1540,7 +1544,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "CH-OW": {
@@ -1562,7 +1566,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "CH-SH": {
@@ -1573,7 +1577,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "CH-SO": {
@@ -1584,7 +1588,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Unknown author Vector:  SpinnerLaserzthe2nd",
+   "author": "Original: Unknown author Vector: SpinnerLaserzthe2nd",
    "attribution": ""
   },
   "CH-SZ": {
@@ -1595,7 +1599,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "CH-TG": {
@@ -1606,7 +1610,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Unknown author Vector:  SpinnerLaserzthe2nd",
+   "author": "Original: Unknown author Vector: SpinnerLaserzthe2nd",
    "attribution": ""
   },
   "CH-TI": {
@@ -1628,7 +1632,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "CH-VD": {
@@ -1639,7 +1643,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Unknown author Vector:  SpinnerLaserzthe2nd",
+   "author": "Original: Unknown author Vector: SpinnerLaserzthe2nd",
    "attribution": ""
   },
   "CH-VS": {
@@ -1650,7 +1654,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Unknown author Vector:  SpinnerLaserzthe2nd",
+   "author": "Original: Unknown author Vector: SpinnerLaserzthe2nd",
    "attribution": ""
   },
   "CH-ZG": {
@@ -1661,7 +1665,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "CH-ZH": {
@@ -1672,7 +1676,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Unknown author Vector:  SpinnerLaserzthe2nd",
+   "author": "Original: Unknown author Vector: SpinnerLaserzthe2nd",
    "attribution": ""
   },
   "CL-AI": {
@@ -1738,7 +1742,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "B1mbo.",
+   "author": "B1mbo",
    "attribution": ""
   },
   "CL-LI": {
@@ -1771,7 +1775,7 @@
    "how": "iso",
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "B1mbo.",
+   "author": "B1mbo",
    "attribution": ""
   },
   "CL-MA": {
@@ -2035,7 +2039,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Carlos E. Thompson Vector:  Fibonacci",
+   "author": "Original: Carlos E. Thompson Vector: Fibonacci",
    "attribution": ""
   },
   "CO-LAG": {
@@ -2068,7 +2072,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Gobernación del Meta Vector:  Fibonacci • Metrónomo",
+   "author": "Original: Gobernación del Meta Vector: Fibonacci • Metrónomo",
    "attribution": ""
   },
   "CO-NAR": {
@@ -2145,7 +2149,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Chlewey Vector:  Fibonacci",
+   "author": "Original: Chlewey Vector: Fibonacci",
    "attribution": ""
   },
   "CO-SUC": {
@@ -2178,7 +2182,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Gobernación del Valle del Cauca Vector:  Fibonacci",
+   "author": "Original: Gobernación del Valle del Cauca Vector: Fibonacci",
    "attribution": ""
   },
   "CO-VAU": {
@@ -2200,7 +2204,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Gobernación del Vichada Vector:  Fibonacci",
+   "author": "Original: Gobernación del Vichada Vector: Fibonacci",
    "attribution": ""
   },
   "CR-A": {
@@ -2321,7 +2325,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "adapted colours in File:Flag of Moravia.svg\ncolours according to [1][2]:\nPantone 485 (RGB #d42e12)\nPantone 109 (RGB #f7d417)",
+   "author": "adapted colours in File:Flag of Moravia.svg colours according to : Pantone 485 (RGB #d42e12) Pantone 109 (RGB #f7d417)",
    "attribution": ""
   },
   "CZ-20": {
@@ -2332,7 +2336,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Unknown author Vector:  Poznaniak",
+   "author": "Original: Unknown author Vector: Poznaniak",
    "attribution": ""
   },
   "CZ-31": {
@@ -2343,7 +2347,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Zirland \n\n\niThe source code of this  SVG is valid.\n  This  vector image was created with Inkscape by v .",
+   "author": "Zirland iThe source code of this SVG is valid. This vector image was created with Inkscape by v",
    "attribution": ""
   },
   "CZ-32": {
@@ -2354,7 +2358,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Zirland \n\n\niThe source code of this  SVG is valid.\n  This  vector image was created with Inkscape by v .",
+   "author": "Zirland iThe source code of this SVG is valid. This vector image was created with Inkscape by v",
    "attribution": ""
   },
   "CZ-41": {
@@ -2376,7 +2380,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Zirland \n\n\niThe source code of this  SVG is valid.\n  This  vector image was created with Inkscape by v .",
+   "author": "Zirland iThe source code of this SVG is valid. This vector image was created with Inkscape by v",
    "attribution": ""
   },
   "CZ-51": {
@@ -2387,7 +2391,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Zirland \n\n\niThe source code of this  SVG is valid.\n  This  vector image was created with Inkscape by v .",
+   "author": "Zirland iThe source code of this SVG is valid. This vector image was created with Inkscape by v",
    "attribution": ""
   },
   "CZ-52": {
@@ -2398,7 +2402,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Zirland \n\n\niThe source code of this  SVG is valid.\n  This  vector image was created with Inkscape by v .",
+   "author": "Zirland iThe source code of this SVG is valid. This vector image was created with Inkscape by v",
    "attribution": ""
   },
   "CZ-53": {
@@ -2420,7 +2424,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Zirland \n\n\niThe source code of this  SVG is valid.\n  This  vector image was created with Inkscape by v .",
+   "author": "Zirland iThe source code of this SVG is valid. This vector image was created with Inkscape by v",
    "attribution": ""
   },
   "CZ-64": {
@@ -2431,7 +2435,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Zirland \n\n\niThe source code of this  SVG is valid.\n  This  vector image was created with Inkscape by v .",
+   "author": "Zirland iThe source code of this SVG is valid. This vector image was created with Inkscape by v",
    "attribution": ""
   },
   "CZ-71": {
@@ -2442,7 +2446,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Zirland \n\n\niThe source code of this  SVG is valid.\n  This  vector image was created with Inkscape by v .",
+   "author": "Zirland iThe source code of this SVG is valid. This vector image was created with Inkscape by v",
    "attribution": ""
   },
   "CZ-72": {
@@ -2453,7 +2457,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Zirland \n\n\niThe source code of this  SVG is valid.\n  This  vector image was created with Inkscape by v .",
+   "author": "Zirland iThe source code of this SVG is valid. This vector image was created with Inkscape by v",
    "attribution": ""
   },
   "CZ-80": {
@@ -2486,7 +2490,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Flaggenentwurf: unbekannt\ndiese Datei: Jwnabd",
+   "author": "Flaggenentwurf: unbekannt diese Datei: Jwnabd",
    "attribution": ""
   },
   "DE-BW": {
@@ -2794,7 +2798,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "EC-I": {
@@ -3058,7 +3062,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "No machine-readable author provided. Urmas assumed (based on copyright claims).",
+   "author": "Urmas",
    "attribution": ""
   },
   "EE-71": {
@@ -3168,7 +3172,7 @@
    "how": "iso",
    "licence": "CC BY-SA 3.0",
    "licence_url": "http://creativecommons.org/licenses/by-sa/3.0/",
-   "author": "Original: Jolle Vector:  SiBr4",
+   "author": "Original: Jolle Vector: SiBr4",
    "attribution": "SiBr4"
   },
   "EG-KFS": {
@@ -3201,7 +3205,7 @@
    "how": "iso",
    "licence": "CC BY-SA 3.0",
    "licence_url": "http://creativecommons.org/licenses/by-sa/3.0/",
-   "author": "No machine-readable author provided. Lexicon assumed (based on copyright claims).",
+   "author": "Lexicon",
    "attribution": ""
   },
   "EG-SIN": {
@@ -3234,7 +3238,7 @@
    "how": "iso",
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Miguillen\n \n\n\nThis picture was made for the Taller de Heráldica y vexilología of Spanish Wikipedia.",
+   "author": "Miguillen This picture was made for the Taller de Heráldica y vexilología of Spanish Wikipedia",
    "attribution": "Miguillen"
   },
   "ES-AR": {
@@ -3311,7 +3315,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "No machine-readable author provided. Zirland assumed (based on copyright claims).",
+   "author": "Zirland",
    "attribution": ""
   },
   "ES-CT": {
@@ -3355,7 +3359,7 @@
    "how": "iso",
    "licence": "CC0",
    "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "author": "Own work using: Open Clip Art Library.",
+   "author": "Own work using: Open Clip Art Library",
    "attribution": ""
   },
   "ES-MC": {
@@ -3465,7 +3469,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "made by J. Ollé\nreshaped and resized by MaxxL",
+   "author": "made by J. Ollé reshaped and resized by MaxxL",
    "attribution": ""
   },
   "ET-BE": {
@@ -3509,7 +3513,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "ET-OR": {
@@ -3542,7 +3546,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "http://www.worldstatesmen.org/Ethiopia_Regions.html#Somali and https://www.africanews.com/2018/09/07/ethiopia-s-somali-regional-parliament-restores-flag-amends-name//",
+   "author": "http://www.worldstatesmen.org/Ethiopia_Regions.html#Somali and…",
    "attribution": ""
   },
   "ET-SW": {
@@ -3751,7 +3755,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Nena T. Lomo - modified and converted to svg by Jürgen Krause.",
+   "author": "Nena T. Lomo - modified and converted to svg by Jürgen Krause",
    "attribution": ""
   },
   "FM-PNI": {
@@ -3762,7 +3766,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Rosendo Aex first created in December 1977 with six stars - modified and converted to svg by Jürgen Krause.",
+   "author": "Rosendo Aex first created in December 1977 with six stars - modified and converted to svg by Jürgen Krause",
    "attribution": ""
   },
   "FM-TRK": {
@@ -3938,7 +3942,7 @@
    "how": "name",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Unknown Vector:  Mysid",
+   "author": "Original: Unknown Vector: Mysid",
    "attribution": ""
   },
   "FR-XC74A3F": {
@@ -4092,7 +4096,7 @@
    "how": "name",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Wiltshire_flag.svg: Tango22\nderivative work: NikNaks talk - gallery - wikipedia",
+   "author": "Wiltshire_flag.svg: Tango22 derivative work: NikNaks talk - gallery - wikipedia",
    "attribution": ""
   },
   "GB-X2F226D": {
@@ -4103,7 +4107,7 @@
    "how": "name",
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Vexilo\nHogweard",
+   "author": "Vexilo Hogweard",
    "attribution": ""
   },
   "GB-X30F227": {
@@ -4114,7 +4118,7 @@
    "how": "name",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Wylve and others.",
+   "author": "Wylve and others",
    "attribution": ""
   },
   "GB-X379166": {
@@ -4147,7 +4151,7 @@
    "how": "name",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Flag of Lincolnshire.svg: Denelson83\nderivative work: Hogweard",
+   "author": "Flag of Lincolnshire.svg: Denelson83 derivative work: Hogweard",
    "attribution": ""
   },
   "GB-X383397": {
@@ -4202,7 +4206,7 @@
    "how": "name",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "FlagOfHertfordshire.PNG: The College of Arms\nderivative work: Malyszkz (talk)",
+   "author": "FlagOfHertfordshire.PNG: The College of Arms derivative work: Malyszkz (talk)",
    "attribution": ""
   },
   "GB-X508B0D": {
@@ -4257,7 +4261,7 @@
    "how": "name",
    "licence": "CC BY-SA 3.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Original:  Ipankonin Vector:  Jza84+\nTudor rose.svg: Ipankonin\nFile:Meuble héraldique quintefeuille.svg Odejea\nderivative work Jza84\nFile:Meuble héraldique quintefeuille.svg: Odejea\nFile:Tudor rose.svg: Ipankonin\nderivative work: Jon C",
+   "author": "Original: Ipankonin Vector: Jza84+ Tudor rose.svg: Ipankonin File:Meuble héraldique quintefeuille.svg Odejea derivative work Jza84 File:Meuble héraldique…",
    "attribution": ""
   },
   "GB-X6EF2EB": {
@@ -4367,7 +4371,7 @@
    "how": "name",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "The Flag Institute\nVexilo\nHogweard",
+   "author": "The Flag Institute Vexilo Hogweard",
    "attribution": ""
   },
   "GB-XBB07A0": {
@@ -4455,7 +4459,7 @@
    "how": "name",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "County Flag of Greater London.png: *Arms of the Greater London Council.svg: Greentubing\nderivative work: Jza84 (talk)\nArms of the Greater London Council.svg: Greentubing\nderivative work: Malyszkz (talk)",
+   "author": "County Flag of Greater London.png: *Arms of the Greater London Council.svg: Greentubing derivative work: Jza84 (talk) Arms of the Greater London…",
    "attribution": ""
   },
   "GB-XF9159D": {
@@ -4521,7 +4525,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Tbilisi City Seal.svg: *Tbilisi City Seal.PNG: Tbilisi City Hall\nderivative work: Nesnad\nFlag of Georgian Orthodox Church.svg: Gaeser\nderivative work: George M.",
+   "author": "Tbilisi City Seal.svg: *Tbilisi City Seal.PNG: Tbilisi City Hall derivative work: Nesnad Flag of Georgian Orthodox Church.svg: Gaeser derivative work: George M",
    "attribution": ""
   },
   "GH-AA": {
@@ -4554,7 +4558,7 @@
    "how": "iso",
    "licence": "CC BY 3.0",
    "licence_url": "https://creativecommons.org/licenses/by/3.0",
-   "author": "derivative work: Flagvisioner (talk)\nKujalleq coa.PNG: Domaleixo and Kujalleq-coat-of-arms.svg: Algkalv",
+   "author": "derivative work: Flagvisioner (talk) Kujalleq coa.PNG: Domaleixo and Kujalleq-coat-of-arms.svg: Algkalv",
    "attribution": ""
   },
   "GL-QE": {
@@ -4620,7 +4624,7 @@
    "how": "iso",
    "licence": "CC BY-SA 3.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "K21edgo This W3C-unspecified vector image was created with Adobe Illustrator.",
+   "author": "K21edgo",
    "attribution": ""
   },
   "GT-04": {
@@ -4862,7 +4866,7 @@
    "how": "iso",
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "AlmePond  PNG by SiBr4  PNG coat of arms by Timbouctou",
+   "author": "AlmePond PNG by SiBr4 PNG coat of arms by Timbouctou",
    "attribution": ""
   },
   "HR-06": {
@@ -4873,7 +4877,7 @@
    "how": "iso",
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "SVG:AlmePond PNG flag : SiBr4  PNG coat of arms : Timbouctou",
+   "author": "SVG:AlmePond PNG flag : SiBr4 PNG coat of arms : Timbouctou",
    "attribution": ""
   },
   "HR-07": {
@@ -4895,7 +4899,7 @@
    "how": "iso",
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "AlmePond  PNG flag : SiBr4 PNG Coat of arms by Timbouctou",
+   "author": "AlmePond PNG flag : SiBr4 PNG Coat of arms by Timbouctou",
    "attribution": ""
   },
   "HR-09": {
@@ -4917,7 +4921,7 @@
    "how": "iso",
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "SVG : AlmePond  PNG flag :SiBr4 PNG coat of arms : Timbouctou",
+   "author": "SVG : AlmePond PNG flag :SiBr4 PNG coat of arms : Timbouctou",
    "attribution": ""
   },
   "HR-12": {
@@ -4939,7 +4943,7 @@
    "how": "iso",
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "AlmePond  PNG flag : SiBr4 PNG Coat of arms by Timbouctou",
+   "author": "AlmePond PNG flag : SiBr4 PNG Coat of arms by Timbouctou",
    "attribution": ""
   },
   "HR-14": {
@@ -4972,7 +4976,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Nanin7 This W3C-unspecified vector image was created with Inkscape .",
+   "author": "Nanin7",
    "attribution": ""
   },
   "HR-17": {
@@ -5005,7 +5009,7 @@
    "how": "iso",
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "AlmePond  Coat of arms by SajoR",
+   "author": "AlmePond Coat of arms by SajoR",
    "attribution": ""
   },
   "HR-20": {
@@ -5016,7 +5020,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "HR-21": {
@@ -5027,7 +5031,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Unknown authorUnknown author Vector:  Justass",
+   "author": "Original: Unknown authorUnknown author Vector: Justass",
    "attribution": ""
   },
   "HU-BA": {
@@ -5247,7 +5251,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "AnonyLogGunkartaMuffin Wizard This W3C-unspecified vector image was created with Inkscape .",
+   "author": "AnonyLogGunkartaMuffin Wizard",
    "attribution": ""
   },
   "ID-BB": {
@@ -5324,7 +5328,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Fred the OysterMuffin Wizard This W3C-unspecified vector image was created with Adobe Illustrator. This W3C-unspecified vector image was created with Inkscape .",
+   "author": "Fred the OysterMuffin Wizard",
    "attribution": ""
   },
   "ID-JK": {
@@ -5368,7 +5372,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "MaztaMuffin Wizard This W3C-unspecified vector image was created with Inkscape .",
+   "author": "MaztaMuffin Wizard",
    "attribution": ""
   },
   "ID-KR": {
@@ -5456,7 +5460,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "AlexR.L.Muffin Wizard This W3C-unspecified vector image was created with Inkscape .",
+   "author": "AlexR.L.Muffin Wizard",
    "attribution": ""
   },
   "ID-PA": {
@@ -5566,7 +5570,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "AlexR.L.Muffin Wizard This W3C-unspecified vector image was created with Inkscape .",
+   "author": "AlexR.L.Muffin Wizard",
    "attribution": ""
   },
   "ID-ST": {
@@ -5599,7 +5603,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Fred the OysterMuffin Wizard This W3C-unspecified vector image was created with Adobe Illustrator. This W3C-unspecified vector image was created with Inkscape .",
+   "author": "Fred the OysterMuffin Wizard",
    "attribution": ""
   },
   "IN-DL": {
@@ -5621,7 +5625,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "The original uploader was The cool b at  Wikimedia Commons.",
+   "author": "The original uploader was The cool b at Wikimedia Commons",
    "attribution": ""
   },
   "IT-21": {
@@ -5687,7 +5691,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "IT-42": {
@@ -5753,7 +5757,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Flag_of_Lazio.png: User:Sinigagl\nderivative work: Serenthia",
+   "author": "Flag_of_Lazio.png: User:Sinigagl derivative work: Serenthia",
    "attribution": ""
   },
   "IT-65": {
@@ -5819,7 +5823,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "F l a n k e r /  Coat of Arms taken from Image:Coat of arms of Calabria.svg",
+   "author": "F l a n k e r / Coat of Arms taken from Image:Coat of arms of Calabria.svg",
    "attribution": ""
   },
   "IT-82": {
@@ -5929,7 +5933,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Unknown author Vector:  Monaneko, Zscout370, Mike Rohsopht",
+   "author": "Original: Unknown author Vector: Monaneko, Zscout370, Mike Rohsopht",
    "attribution": ""
   },
   "JP-04": {
@@ -6039,7 +6043,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Unknown Vector:  Zscout370",
+   "author": "Original: Unknown Vector: Zscout370",
    "attribution": ""
   },
   "JP-14": {
@@ -6094,7 +6098,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "This logo image consists only of simple geometric shapes or text. It does not meet the threshold of originality needed for copyright protection, and is therefore in the public domain. Although it is free of copyright restrictions, this image may still be subject to other restrictions. See WP:PD § Fonts and typefaces or Template talk:PD-textlogo for more information.",
+   "author": "This logo image consists only of simple geometric shapes or text. It does not meet the threshold of originality needed for copyright protection, and is…",
    "attribution": ""
   },
   "JP-19": {
@@ -6127,7 +6131,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Fvasconcellos (talk · contribs). PNG version by Kzaral",
+   "author": "Fvasconcellos (talk · contribs). PNG version by Kzaral",
    "attribution": ""
   },
   "JP-22": {
@@ -6138,7 +6142,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Mike Rohsopht\n\n\n\nInsignia\n\nThis image shows a flag, a coat of arms, a seal or some other official insignia. The use of such symbols is restricted in many countries. These restrictions are independent of the copyright status.\n\n\n\nPublic domainPublic domainfalsefalse\n\n\n\n\n\nThis work is ineligible for copyright and therefore in the public domain because it consists entirely of information that is common property and contains no original authorship.",
+   "author": "Mike Rohsopht Insignia This image shows a flag, a coat of arms, a seal or some other official insignia. The use of such symbols is restricted in many…",
    "attribution": ""
   },
   "JP-23": {
@@ -6182,7 +6186,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Emblem of Kyoto Prefecture.svg by Mike Rohsopht\nFlag of Kyoto Prefecture.png by Machina in the Deep-Blue Sea (based on a work by Shane Markle)\nThis derivative work: Pchapman12345\nMinor corrections: Zscout370",
+   "author": "Emblem of Kyoto Prefecture.svg by Mike Rohsopht Flag of Kyoto Prefecture.png by Machina in the Deep-Blue Sea (based on a work by Shane Markle) This…",
    "attribution": ""
   },
   "JP-27": {
@@ -6215,7 +6219,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: PRiMENON Vector:  Wrightbus",
+   "author": "Original: PRiMENON Vector: Wrightbus",
    "attribution": ""
   },
   "JP-30": {
@@ -6237,7 +6241,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Guilherme Paula, Mike Rohsopht\n\n\n\nInsignia\n\nThis image shows a flag, a coat of arms, a seal or some other official insignia. The use of such symbols is restricted in many countries. These restrictions are independent of the copyright status.\n\n\n\nPublic domainPublic domainfalsefalse\n\n\n\n\n\nThis work is ineligible for copyright and therefore in the public domain because it consists entirely of information that is common property and contains no original authorship.",
+   "author": "Guilherme Paula, Mike Rohsopht Insignia This image shows a flag, a coat of arms, a seal or some other official insignia. The use of such symbols is…",
    "attribution": ""
   },
   "JP-32": {
@@ -6248,7 +6252,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Guilherme Paula, Mike Rohsopht\n\n\n\nInsignia\n\nThis image shows a flag, a coat of arms, a seal or some other official insignia. The use of such symbols is restricted in many countries. These restrictions are independent of the copyright status.\n\n\n\nPublic domainPublic domainfalsefalse\n\n\n\n\n\nThis work is ineligible for copyright and therefore in the public domain because it consists entirely of information that is common property and contains no original authorship.",
+   "author": "Guilherme Paula, Mike Rohsopht Insignia This image shows a flag, a coat of arms, a seal or some other official insignia. The use of such symbols is…",
    "attribution": ""
   },
   "JP-33": {
@@ -6281,7 +6285,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Guilherme Paula, Mike Rohsopht\n\n\n\nInsignia\n\nThis image shows a flag, a coat of arms, a seal or some other official insignia. The use of such symbols is restricted in many countries. These restrictions are independent of the copyright status.\n\n\n\nPublic domainPublic domainfalsefalse\n\n\n\n\n\nThis work is ineligible for copyright and therefore in the public domain because it consists entirely of information that is common property and contains no original authorship.",
+   "author": "Guilherme Paula, Mike Rohsopht Insignia This image shows a flag, a coat of arms, a seal or some other official insignia. The use of such symbols is…",
    "attribution": ""
   },
   "JP-37": {
@@ -6314,7 +6318,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Kochi prefecture administration\nVectorized by Mike Rohsopht",
+   "author": "Kochi prefecture administration Vectorized by Mike Rohsopht",
    "attribution": ""
   },
   "JP-40": {
@@ -6347,7 +6351,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Unknown author Vector:  Alex Tora",
+   "author": "Original: Unknown author Vector: Alex Tora",
    "attribution": ""
   },
   "JP-43": {
@@ -6589,7 +6593,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Seoul Metropolitan Government.",
+   "author": "Seoul Metropolitan Government",
    "attribution": ""
   },
   "KR-26": {
@@ -6743,7 +6747,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "The logo is from the Sejong Official Website website.",
+   "author": "The logo is from the Sejong Official Website website",
    "attribution": ""
   },
   "KZ-19": {
@@ -7007,7 +7011,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Presidentially-appointed Grand Bassa County flag committee Vector:  Fry1989",
+   "author": "Original: Presidentially-appointed Grand Bassa County flag committee Vector: Fry1989",
    "attribution": ""
   },
   "LR-GG": {
@@ -7128,7 +7132,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Presidentially-appointed Sinoe County flag committee Vector:  Fry1989",
+   "author": "Original: Presidentially-appointed Sinoe County flag committee Vector: Fry1989",
    "attribution": ""
   },
   "LT-AL": {
@@ -7139,7 +7143,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Arvydas Každailis or Rimvydas Rimkūnas\n\nvector version by Helmy oved",
+   "author": "Arvydas Každailis or Rimvydas Rimkūnas vector version by Helmy oved",
    "attribution": ""
   },
   "LT-KL": {
@@ -7205,7 +7209,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Unknown author Vector:  Jurkij",
+   "author": "Original: Unknown author Vector: Jurkij",
    "attribution": ""
   },
   "LT-TE": {
@@ -7260,7 +7264,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Ivars Dimdiņš, Dārta Zaļkalne[1]",
+   "author": "Ivars Dimdiņš, Dārta Zaļkalne",
    "attribution": ""
   },
   "LV-015": {
@@ -7337,7 +7341,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "AlmePond  coat of arms from Ilze Lībiete, Juris Ivanovs",
+   "author": "AlmePond coat of arms from Ilze Lībiete, Juris Ivanovs",
    "attribution": ""
   },
   "LV-062": {
@@ -7359,7 +7363,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "UnknownUnknown  (vectorized by Quibik)",
+   "author": "Unknown (vectorized by Quibik)",
    "attribution": ""
   },
   "LV-080": {
@@ -7414,7 +7418,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "LV-106": {
@@ -7469,7 +7473,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Daugavpils City Council\n\nFile:Coat of arms of Daugavpils.svg vectorized by McSush\nDerivative work (this file) created by Patrick87",
+   "author": "Daugavpils City Council File:Coat of arms of Daugavpils.svg vectorized by McSush Derivative work (this file) created by Patrick87",
    "attribution": ""
   },
   "LV-JEL": {
@@ -7491,7 +7495,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "UnknownUnknown , SVG by FaustGT",
+   "author": "Unknown , SVG by FaustGT",
    "attribution": ""
   },
   "LV-LPX": {
@@ -7502,7 +7506,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "LV-REZ": {
@@ -7513,7 +7517,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "LV-RIX": {
@@ -7524,7 +7528,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "LV-VEN": {
@@ -7535,7 +7539,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "MA-07": {
@@ -7678,7 +7682,7 @@
    "how": "iso",
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Government of Montenegro\n\nVectorized Coat of Armsby DeVos Max\nVectorized Flag by AT44",
+   "author": "Government of Montenegro Vectorized Coat of Armsby DeVos Max Vectorized Flag by AT44",
    "attribution": ""
   },
   "ME-18": {
@@ -7700,7 +7704,7 @@
    "how": "iso",
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Government of Montenegro\n\nVectorized Flag by AT44",
+   "author": "Government of Montenegro Vectorized Flag by AT44",
    "attribution": ""
   },
   "ME-20": {
@@ -7810,7 +7814,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Unknown Vector:  UnreifeKirsche",
+   "author": "Original: Unknown Vector: UnreifeKirsche",
    "attribution": ""
   },
   "MM-12": {
@@ -7821,7 +7825,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Flag_of_Kayah_State.png: Jolle\nderivative work: - Begoon (Talk)",
+   "author": "Flag_of_Kayah_State.png: Jolle derivative work: - Begoon (Talk)",
    "attribution": ""
   },
   "MM-13": {
@@ -7843,7 +7847,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Flag_of_Chin_State.png: Jolle\nderivative work: - Begoon (Talk)",
+   "author": "Flag_of_Chin_State.png: Jolle derivative work: - Begoon (Talk)",
    "attribution": ""
   },
   "MM-15": {
@@ -8107,7 +8111,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "MN-1": {
@@ -8118,7 +8122,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original work by Honored Artist of Mongolia R.Lkhamsuren, \n\nfaithful reproduction by User:Saruul 04",
+   "author": "Original work by Honored Artist of Mongolia R.Lkhamsuren, faithful reproduction by User:Saruul 04",
    "attribution": ""
   },
   "MT-X6BD47D": {
@@ -8239,7 +8243,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Alexis Rojas, VegaMex\n\nDerivative work : Giggette, VegaMex",
+   "author": "Alexis Rojas, VegaMex Derivative work : Giggette, VegaMex",
    "attribution": "© Giggette / Wikimedia Commons"
   },
   "MX-JAL": {
@@ -8393,7 +8397,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "No machine-readable author provided. Urmas assumed (based on copyright claims).",
+   "author": "Urmas",
    "attribution": ""
   },
   "MY-07": {
@@ -8404,7 +8408,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original designer of the flag is unknown.",
+   "author": "Original designer of the flag is unknown",
    "attribution": ""
   },
   "MY-08": {
@@ -8415,7 +8419,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "No machine-readable author provided. Urmas assumed (based on copyright claims).",
+   "author": "Urmas",
    "attribution": ""
   },
   "MY-09": {
@@ -8426,7 +8430,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "No machine-readable author provided. Urmas assumed (based on copyright claims).",
+   "author": "Urmas",
    "attribution": ""
   },
   "MY-10": {
@@ -8448,7 +8452,7 @@
    "how": "iso",
    "licence": "CC BY-SA 3.0",
    "licence_url": "http://creativecommons.org/licenses/by-sa/3.0/",
-   "author": "Drawn by Mysid.",
+   "author": "Drawn by Mysid",
    "attribution": "Mysid"
   },
   "MY-12": {
@@ -8481,7 +8485,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "No machine-readable author provided. Zscout370 assumed (based on copyright claims).",
+   "author": "Zscout370",
    "attribution": ""
   },
   "MY-15": {
@@ -8800,7 +8804,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Public domainPublic domainfalsefalse\n\n\n\n\n\nThis work has been released into the public domain by its author, GeeKaa. This applies worldwide.\nIn some countries this may not be legally possible; if so:\nGeeKaa grants anyone the right to use this work for any purpose, without any conditions, unless such conditions are required by law.",
+   "author": "GeeKaa",
    "attribution": ""
   },
   "NL-FR": {
@@ -8822,7 +8826,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Public domainPublic domainfalsefalse\n\n\n\n\n\nThis work has been released into the public domain by its author, GeeKaa. This applies worldwide.\nIn some countries this may not be legally possible; if so:\nGeeKaa grants anyone the right to use this work for any purpose, without any conditions, unless such conditions are required by law.",
+   "author": "GeeKaa",
    "attribution": ""
   },
   "NL-GR": {
@@ -8877,7 +8881,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Public domainPublic domainfalsefalse\n\n\n\n\n\nThis work has been released into the public domain by its author, GeeKaa. This applies worldwide.\nIn some countries this may not be legally possible; if so:\nGeeKaa grants anyone the right to use this work for any purpose, without any conditions, unless such conditions are required by law.",
+   "author": "GeeKaa",
    "attribution": ""
   },
   "NL-UT": {
@@ -8910,7 +8914,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Public domainPublic domainfalsefalse\n\n\n\n\n\nThis work has been released into the public domain by its author, GeeKaa. This applies worldwide.\nIn some countries this may not be legally possible; if so:\nGeeKaa grants anyone the right to use this work for any purpose, without any conditions, unless such conditions are required by law.",
+   "author": "GeeKaa",
    "attribution": ""
   },
   "NO-03": {
@@ -8932,7 +8936,7 @@
    "how": "iso",
    "licence": "CC BY-SA 3.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Hallvard Trætteberg, vectorization by VulpesVulpes42\n⸻\n(Authorship information for the oldest file version:)\n\nPNG flag by AlexR.L. (CC-BY-SA 3.0)Coat of arms by SKvalen (PD-Norwegian CoA)SVG flag by SiBr4",
+   "author": "Hallvard Trætteberg, vectorization by VulpesVulpes42 ⸻ (Authorship information for the oldest file version:) PNG flag by AlexR.L. (CC-BY-SA 3.0)Coat of arms…",
    "attribution": ""
   },
   "NO-15": {
@@ -8965,7 +8969,7 @@
    "how": "iso",
    "licence": "CC BY-SA 3.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Hallvard Trætteberg, vectorization by VulpesVulpes42\n⸻\n(Authorship information for the oldest file version:)\n\nPNG flag by AlexR.L. (CC-BY-SA 3.0)Coat of arms by SKvalen (PD-Norwegian CoA)SVG flag by SiBr4",
+   "author": "Hallvard Trætteberg, vectorization by VulpesVulpes42 ⸻ (Authorship information for the oldest file version:) PNG flag by AlexR.L. (CC-BY-SA 3.0)Coat of arms…",
    "attribution": ""
   },
   "NO-32": {
@@ -8987,7 +8991,7 @@
    "how": "iso",
    "licence": "CC BY-SA 3.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Hallvard Trætteberg, vectorization by VulpesVulpes42\n⸻\n(Authorship information for the oldest file version:)\n\nPNG flag by AlexR.L. (CC-BY-SA 3.0)Coat of arms by SKvalen (PD-Norwegian CoA)SVG flag by SiBr4",
+   "author": "Hallvard Trætteberg, vectorization by VulpesVulpes42 ⸻ (Authorship information for the oldest file version:) PNG flag by AlexR.L. (CC-BY-SA 3.0)Coat of arms…",
    "attribution": ""
   },
   "NO-34": {
@@ -8998,7 +9002,7 @@
    "how": "iso",
    "licence": "CC0",
    "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "NO-39": {
@@ -9009,7 +9013,7 @@
    "how": "iso",
    "licence": "CC BY-SA 3.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Hallvard Trætteberg, vectorization by VulpesVulpes42\n\nOldest file version created by Gunnar Offel",
+   "author": "Hallvard Trætteberg, vectorization by VulpesVulpes42 Oldest file version created by Gunnar Offel",
    "attribution": ""
   },
   "NO-40": {
@@ -9031,7 +9035,7 @@
    "how": "iso",
    "licence": "CC0",
    "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "NO-55": {
@@ -9053,7 +9057,7 @@
    "how": "iso",
    "licence": "CC BY-SA 3.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Hallvard Trætteberg, vectorization by VulpesVulpes42\n⸻\n(Authorship information for the oldest file version:)\n\nPNG flag by AlexR.L. (CC-BY-SA 3.0)Coat of arms by Fleinn (PD-Norwegian CoA)SVG flag by SiBr4",
+   "author": "Hallvard Trætteberg, vectorization by VulpesVulpes42 ⸻ (Authorship information for the oldest file version:) PNG flag by AlexR.L. (CC-BY-SA 3.0)Coat of arms…",
    "attribution": ""
   },
   "NZ-CIT": {
@@ -9273,7 +9277,7 @@
    "how": "iso",
    "licence": "CC BY-SA 3.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Escudo_de_Ayacucho.svg: HansenBCN\nderivative work: Huhsunqu (talk)",
+   "author": "Escudo_de_Ayacucho.svg: HansenBCN derivative work: Huhsunqu (talk)",
    "attribution": ""
   },
   "PE-CAJ": {
@@ -9284,7 +9288,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "File:Escudo de Cajamarca.svg: HansenBCN\nderivative work Huhsunqu",
+   "author": "File:Escudo de Cajamarca.svg: HansenBCN derivative work Huhsunqu",
    "attribution": ""
   },
   "PE-CUS": {
@@ -9460,7 +9464,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Escudo_de_San_Pedro_de_Tacna.svg: HansenBCN\nderivative work: Huhsunqu (talk)",
+   "author": "Escudo_de_San_Pedro_de_Tacna.svg: HansenBCN derivative work: Huhsunqu (talk)",
    "attribution": ""
   },
   "PE-TUM": {
@@ -9658,7 +9662,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "PH-14": {
@@ -9702,7 +9706,7 @@
    "how": "iso",
    "licence": "CC BY-SA 3.0",
    "licence_url": "http://creativecommons.org/licenses/by-sa/3.0/",
-   "author": "Original uploader was Pahari Sahib  at en.wikipedia",
+   "author": "Original uploader was Pahari Sahib at en.wikipedia",
    "attribution": "Pahari Sahib"
   },
   "PK-PB": {
@@ -9713,7 +9717,7 @@
    "how": "iso",
    "licence": "CC BY-SA 3.0",
    "licence_url": "http://creativecommons.org/licenses/by-sa/3.0/",
-   "author": "Coat_of_arms_of_Punjab.svg: *Pk)punjab.gif: Original uploader was Jolle at es.wikipedia\nderivative work: MS05L",
+   "author": "Coat_of_arms_of_Punjab.svg: *Pk)punjab.gif: Original uploader was Jolle at es.wikipedia derivative work: MS05L",
    "attribution": ""
   },
   "PK-SD": {
@@ -9845,7 +9849,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "This W3C-unspecified vector image was created with Inkscape .",
+   "author": "Unknown author",
    "attribution": ""
   },
   "PL-24": {
@@ -9933,7 +9937,7 @@
    "how": "iso",
    "licence": "CC BY-SA 1.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/1.0",
-   "author": "Original:  Brian Boru Vector:  Nuno Tavares",
+   "author": "Original: Brian Boru Vector: Nuno Tavares",
    "attribution": ""
   },
   "PW-002": {
@@ -9977,7 +9981,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Flag_of_Ngaraard_State.png: Juergen Krause\nderivative work: Ladislav Faigl (talk)",
+   "author": "Flag_of_Ngaraard_State.png: Juergen Krause derivative work: Ladislav Faigl (talk)",
    "attribution": ""
   },
   "PW-218": {
@@ -10076,7 +10080,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "PY-4": {
@@ -10131,7 +10135,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "PY-9": {
@@ -10164,7 +10168,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "RO-GR": {
@@ -10197,7 +10201,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Maramureș County Council Vector:  燃灯",
+   "author": "Original: Maramureș County Council Vector: 燃灯",
    "attribution": ""
   },
   "RS-00": {
@@ -10208,7 +10212,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "The original uploader was Zscout370 at English Wikipedia.",
+   "author": "The original uploader was Zscout370 at English Wikipedia",
    "attribution": ""
   },
   "RU-AD": {
@@ -10230,7 +10234,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Comment – This license tag is also applicable to official documents, state symbols and signs of the Russian Soviet Federative Socialist Republic and the Union of Soviet Socialist Republics (union level[1]).\nWarning – This license tag is not applicable to drafts of official documents, proposed official symbols and signs, which can be copyrighted.\nWarning – This Russian official document, state symbol or sign (postage stamps, coins and banknotes mainly) may incorporate one or more works that can be copyrightable if separated from this document, symbol or sign. In such a case, this work is not an object of copyright if reused in its entirety but, at the same time, extracting specific portions from this work could constitute copyright infringement. For example, the denomination and country name must be preserved on postage stamps.\n\n\n\n\n↑ Official documents, state symbols and signs of 14 other Soviet Republics are the subject of law of their legal successors. See respective license tags.",
+   "author": "Comment – This license tag is also applicable to official documents, state symbols and signs of the Russian Soviet Federative Socialist Republic and the…",
    "attribution": ""
   },
   "RU-ALT": {
@@ -10428,7 +10432,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Unknown Vector:  Conscious",
+   "author": "Original: Unknown Vector: Conscious",
    "attribution": ""
   },
   "RU-KC": {
@@ -10593,7 +10597,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "No machine-readable author provided. Hellerick assumed (based on copyright claims).",
+   "author": "Hellerick",
    "attribution": ""
   },
   "RU-LEN": {
@@ -10692,7 +10696,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Unknown Vector:  Conscious",
+   "author": "Original: Unknown Vector: Conscious",
    "attribution": ""
   },
   "RU-NGR": {
@@ -10846,7 +10850,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Vitaliy Evgenievich Gomilevsky Vector:  Conscious",
+   "author": "Original: Vitaliy Evgenievich Gomilevsky Vector: Conscious",
    "attribution": ""
   },
   "RU-SAM": {
@@ -10868,7 +10872,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Re-rendered by User:Hellerick; authors unknown.",
+   "author": "Re-rendered by User:Hellerick; authors unknown",
    "attribution": ""
   },
   "RU-SE": {
@@ -11099,7 +11103,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Manually edited by Philippe Verdy (fr:User:Verdy_p on Wikipedia or verdy_p on Commons) and optimized without using any SVG editor. (this image was originally loaded on Commons in FlagofJewish-Russian.svg, on 26 November 2005 at 14:40).",
+   "author": "Manually edited by Philippe Verdy (fr:User:Verdy_p on Wikipedia or verdy_p on Commons) and optimized without using any SVG editor. (this image was…",
    "attribution": ""
   },
   "RU-ZAB": {
@@ -11110,7 +11114,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "SB-CT": {
@@ -11165,7 +11169,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original:  UnknownUnknown \nVectorization:  Carnby",
+   "author": "Original: UnknownUnknown Vectorization: Carnby",
    "attribution": ""
   },
   "SE-AB": {
@@ -11517,7 +11521,7 @@
    "how": "iso",
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Derivative work:  Arrow303",
+   "author": "Derivative work: Arrow303",
    "attribution": ""
   },
   "SM-03": {
@@ -11528,7 +11532,7 @@
    "how": "iso",
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Derivative work:  Arrow303",
+   "author": "Derivative work: Arrow303",
    "attribution": ""
   },
   "SM-04": {
@@ -11539,7 +11543,7 @@
    "how": "iso",
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Derivative work:  Arrow303",
+   "author": "Derivative work: Arrow303",
    "attribution": ""
   },
   "SM-05": {
@@ -11550,7 +11554,7 @@
    "how": "iso",
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Derivative work:  Arrow303",
+   "author": "Derivative work: Arrow303",
    "attribution": ""
   },
   "SM-06": {
@@ -11561,7 +11565,7 @@
    "how": "iso",
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Derivative work:  Arrow303",
+   "author": "Derivative work: Arrow303",
    "attribution": ""
   },
   "SM-07": {
@@ -11572,7 +11576,7 @@
    "how": "iso",
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Derivative work:  Arrow303",
+   "author": "Derivative work: Arrow303",
    "attribution": ""
   },
   "SM-08": {
@@ -11583,7 +11587,7 @@
    "how": "iso",
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Derivative work:  Arrow303",
+   "author": "Derivative work: Arrow303",
    "attribution": ""
   },
   "SM-09": {
@@ -11594,7 +11598,7 @@
    "how": "iso",
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Derivative work:  Arrow303",
+   "author": "Derivative work: Arrow303",
    "attribution": ""
   },
   "SR-NI": {
@@ -11869,7 +11873,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "TH-35": {
@@ -11902,7 +11906,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Unknown Vector:  Designism",
+   "author": "Original: Unknown Vector: Designism",
    "attribution": ""
   },
   "TH-39": {
@@ -11913,7 +11917,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Fine Arts Department Vector:  HaeKN",
+   "author": "Original: Fine Arts Department Vector: HaeKN",
    "attribution": ""
   },
   "TH-41": {
@@ -12375,7 +12379,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: zh:彰化縣政府 Vector:  Akira123",
+   "author": "Original: zh:彰化縣政府 Vector: Akira123",
    "attribution": ""
   },
   "TW-CYI": {
@@ -12430,7 +12434,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: en:Yilan County Government Vector:  Akira123",
+   "author": "Original: en:Yilan County Government Vector: Akira123",
    "attribution": ""
   },
   "TW-KEE": {
@@ -12452,7 +12456,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: en:Kaohsiung City Government&林宏澤 Vector:  小鄧",
+   "author": "Original: en:Kaohsiung City Government&林宏澤 Vector: 小鄧",
    "attribution": ""
   },
   "TW-KIN": {
@@ -12518,7 +12522,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "TW-TNN": {
@@ -12562,7 +12566,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "TW-YUN": {
@@ -12694,7 +12698,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author\n\nheraldics",
+   "author": "Unknown author heraldics",
    "attribution": ""
   },
   "UA-35": {
@@ -12705,7 +12709,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "flag design: В. Є. Кривенко, К. В. Шляховий;\nSVG version: Mysid, Perhelion",
+   "author": "flag design: В. Є. Кривенко, К. В. Шляховий; SVG version: Mysid, Perhelion",
    "attribution": ""
   },
   "UA-40": {
@@ -12727,7 +12731,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "А.Мальгін, В.Трусов (Vectorization:  Madden)",
+   "author": "А.Мальгін, В.Трусов (Vectorization: Madden)",
    "attribution": ""
   },
   "UA-46": {
@@ -12749,7 +12753,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "UA-51": {
@@ -12771,7 +12775,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Y.Shyriai Vector:  Eugeniy, Permjak",
+   "author": "Original: Y.Shyriai Vector: Eugeniy, Permjak",
    "attribution": ""
   },
   "UA-56": {
@@ -12782,7 +12786,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Coat_of_arms_of_Rivne_Oblast.svg: *Rivne_Oblast_coat_of_arms.svg: UP9\nderivative work: NikNaks talk - gallery - wikipedia\nderivative work: NikNaks talk - gallery - wikipedia",
+   "author": "Coat_of_arms_of_Rivne_Oblast.svg: *Rivne_Oblast_coat_of_arms.svg: UP9 derivative work: NikNaks talk - gallery - wikipedia derivative work: NikNaks talk -…",
    "attribution": ""
   },
   "UA-59": {
@@ -12815,7 +12819,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Лобачев Владимир.",
+   "author": "Лобачев Владимир",
    "attribution": ""
   },
   "UA-65": {
@@ -12881,7 +12885,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Uploaded by Dbenbenn; edited by users such as Zscout370, Jacobolus, Indolences, and Technion.",
+   "author": "Uploaded by Dbenbenn; edited by users such as Zscout370, Jacobolus, Indolences, and Technion",
    "attribution": ""
   },
   "UM-79": {
@@ -12936,7 +12940,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Unknown author Vector:  Madden",
+   "author": "Original: Unknown author Vector: Madden",
    "attribution": ""
   },
   "US-CA": {
@@ -12947,7 +12951,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original:  Donald Graeme Kelley\nVectorization:  Devin Cook",
+   "author": "Original: Donald Graeme Kelley Vectorization: Devin Cook",
    "attribution": ""
   },
   "US-CO": {
@@ -12958,7 +12962,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Andrew Carlyle Carson Vector:  Fleminra",
+   "author": "Original: Andrew Carlyle Carson Vector: Fleminra",
    "attribution": ""
   },
   "US-CT": {
@@ -13068,7 +13072,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "The Indiana state flag was designed by Paul Hadley in 1917. This SVG file was made by Zscout370 with some modifications by HoosierMan1816.",
+   "author": "The Indiana state flag was designed by Paul Hadley in 1917. This SVG file was made by Zscout370 with some modifications by HoosierMan1816",
    "attribution": ""
   },
   "US-KS": {
@@ -13101,7 +13105,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Curtis Vann, Jr.",
+   "author": "Curtis Vann, Jr",
    "attribution": ""
   },
   "US-MA": {
@@ -13156,7 +13160,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Minnesota State Emblems Redesign Commission Vector:  Jamie Eilat, Undertiago",
+   "author": "Original: Minnesota State Emblems Redesign Commission Vector: Jamie Eilat, Undertiago",
    "attribution": ""
   },
   "US-MO": {
@@ -13200,7 +13204,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "US-NE": {
@@ -13211,7 +13215,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "US-NH": {
@@ -13310,7 +13314,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Simtropolitan, Jean-Pierre Demailly (old version)\npermission=\n\n\n\nInsignia\n\nThis image shows a flag, a coat of arms, a seal or some other official insignia. The use of such symbols is restricted in many countries. These restrictions are independent of the copyright status.",
+   "author": "Simtropolitan, Jean-Pierre Demailly (old version) permission= Insignia This image shows a flag, a coat of arms, a seal or some other official insignia. The…",
    "attribution": ""
   },
   "US-RI": {
@@ -13475,7 +13479,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Coquimbo58 Vector:  Sarang",
+   "author": "Original: Coquimbo58 Vector: Sarang",
    "attribution": ""
   },
   "UY-CO": {
@@ -13486,7 +13490,7 @@
    "how": "iso",
    "licence": "CC BY-SA 3.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Escudo_del_Departamento_de_Colonia.svg: B1mbo\nderivative work: B1mbo (talk)",
+   "author": "Escudo_del_Departamento_de_Colonia.svg: B1mbo derivative work: B1mbo (talk)",
    "attribution": ""
   },
   "UY-DU": {
@@ -13508,7 +13512,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "No machine-readable author provided. Sergey Rufanov assumed (based on copyright claims).",
+   "author": "Sergey Rufanov",
    "attribution": ""
   },
   "UY-PA": {
@@ -13563,7 +13567,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Original: Jordevi Vector:  SiBr4",
+   "author": "Original: Jordevi Vector: SiBr4",
    "attribution": ""
   },
   "UY-SO": {
@@ -13585,7 +13589,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Bandera_TyTres.jpg: Psiblastaeban\nderivative work: Mircalla22 (talk)",
+   "author": "Bandera_TyTres.jpg: Psiblastaeban derivative work: Mircalla22 (talk)",
    "attribution": ""
   },
   "UZ-QR": {
@@ -13596,7 +13600,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "No machine-readable author provided. Urmas assumed (based on copyright claims).",
+   "author": "Urmas",
    "attribution": ""
   },
   "UZ-TK": {
@@ -13651,7 +13655,7 @@
    "how": "iso",
    "licence": "CC BY-SA 3.0",
    "licence_url": "http://creativecommons.org/licenses/by-sa/3.0/",
-   "author": "Domie (Image:Barinasvlag.png) ; bayo (SVG conversion)",
+   "author": "Domie (Image:Barinasvlag.png) ; bayo (SVG conversion)",
    "attribution": ""
   },
   "VE-F": {
@@ -13695,7 +13699,7 @@
    "how": "iso",
    "licence": "CC BY-SA 3.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "File:Bandera naval de Miranda.jpg: Ninane\nderivative work: Huhsunqu (talk)",
+   "author": "File:Bandera naval de Miranda.jpg: Ninane derivative work: Huhsunqu (talk)",
    "attribution": ""
   },
   "VE-J": {
@@ -13728,7 +13732,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Unknown authorUnknown author",
+   "author": "Unknown author",
    "attribution": ""
   },
   "VE-M": {
@@ -13739,7 +13743,7 @@
    "how": "iso",
    "licence": "CC BY-SA 3.0",
    "licence_url": "http://creativecommons.org/licenses/by-sa/3.0/",
-   "author": "Banderamiranda.jpg: Pp-tony\nFlag_of_Miranda_State.svg: bayo\nderivative work: L'Américain (talk)",
+   "author": "Banderamiranda.jpg: Pp-tony Flag_of_Miranda_State.svg: bayo derivative work: L'Américain (talk)",
    "attribution": ""
   },
   "VE-N": {
@@ -13827,7 +13831,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Afrox (Image:Bandezulia.gif) ; bayo (SVG conversion)",
+   "author": "Afrox (Image:Bandezulia.gif) ; bayo (SVG conversion)",
    "attribution": ""
   },
   "VE-W": {
@@ -13849,7 +13853,7 @@
    "how": "iso",
    "licence": "Public domain",
    "licence_url": "",
-   "author": "Ramjar (Image:VARGAS.JPG) ; bayo (SVG conversion)",
+   "author": "Ramjar (Image:VARGAS.JPG) ; bayo (SVG conversion)",
    "attribution": ""
   },
   "VE-Y": {

@@ -30,8 +30,8 @@ export function filterPlaces(places, query, limit = QUICK_ADD) {
  */
 export function flagFor(rid, cc, flags) {
   if (!flags) return null;
-  if (flags.flags?.[rid]) return { code: rid, kind: 'region' };
-  if (flags.flags?.[cc]) return { code: cc, kind: 'country' };
+  if (flags.flags?.[rid]) return { code: rid, kind: 'region', fit: flags.flags[rid].fit ?? 'cover' };
+  if (flags.flags?.[cc]) return { code: cc, kind: 'country', fit: 'cover' };
   return { code: null, kind: 'none' };
 }
 

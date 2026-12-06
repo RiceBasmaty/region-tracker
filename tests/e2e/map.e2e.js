@@ -86,6 +86,9 @@ const GERMANY = [10.4, 51.1];
     assert.match(card, /France/);
     assert.match(card, /Not visited yet/);
     assert.equal(await page.evaluate(() => window.regionTracker.state.selected), 'FR-IDF');
+    // The region's own flag (D64), loaded from the CDN, never a broken image.
+    await page.waitForFunction(() => { const f = document.querySelector('#region-card .card__header img.flag'); return f && f.complete && f.naturalWidth > 0; });
+    assert.match(await page.getAttribute('#region-card .card__header img.flag', 'src'), /\/flags\/FR-IDF\.svg$/);
     await page.waitForFunction(() => document.getAnimations().length === 0);
     await page.screenshot({ path: `${SHOTS}desktop-card.png` });
   });
@@ -366,13 +369,12 @@ const GERMANY = [10.4, 51.1];
   await check('lakes are drawn and named (Lake Sevan)', async () => {
     await page.evaluate(() => window.regionTracker.map.jumpTo({ center: [45.3, 40.35], zoom: 7.5 }));
     await page.waitForFunction(() => window.regionTracker.map.loaded() && window.regionTracker.map.areTilesLoaded());
-    await page.waitForTimeout(500);
-    const r = await page.evaluate(() => ({
-      lakes: window.regionTracker.map.queryRenderedFeatures({ layers: ['lakes'] }).length,
-      names: window.regionTracker.map.queryRenderedFeatures({ layers: ['water-labels'] }).map((f) => f.properties.name),
-    }));
-    assert.ok(r.lakes > 0);
-    assert.ok(r.names.includes('Lake Sevan'), r.names.join(', '));
+    // Labels are placed a moment after the tiles arrive (slower on CI machines): wait for the label, not a fixed delay.
+    const names = () => window.regionTracker.map.queryRenderedFeatures({ layers: ['water-labels'] }).map((f) => f.properties.name);
+    await page.waitForFunction(() => window.regionTracker.map.queryRenderedFeatures({ layers: ['water-labels'] })
+      .some((f) => f.properties.name === 'Lake Sevan'), null, { timeout: 10000 })
+      .catch(async () => assert.fail(`no "Lake Sevan" label; shown: ${(await page.evaluate(names)).join(', ')}`));
+    assert.ok(await page.evaluate(() => window.regionTracker.map.queryRenderedFeatures({ layers: ['lakes'] }).length) > 0);
   });
   await check('France uses its historical regions: Dijon is in Burgundy', async () => {
     await page.evaluate(() => window.regionTracker.map.jumpTo({ center: [4.6, 47.2], zoom: 7 }));
@@ -479,6 +481,9 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     await page.screenshot({ path: `${SHOTS}${label}-stats.png` });
     await page.click('.nav__link[data-section="profile"]');
     await page.waitForSelector('#view-profile:not([hidden]) .panel');
+    // Every flag shown is credited (D64): the sources, and a list of region flags with author and licence.
+    await page.waitForFunction(() => /Wikimedia Commons/.test(document.querySelector('#view-profile').textContent));
+    assert.match(await page.textContent('#view-profile'), /flag-icons/);
     await page.screenshot({ path: `${SHOTS}${label}-profile.png` });
     await page.goBack();
     await page.waitForSelector('#view-stats:not([hidden])');
