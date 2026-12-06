@@ -5,21 +5,25 @@ async function getJson(url, { retries = 2 } = {}) {
   for (let attempt = 0; ; attempt++) {
     try {
       const res = await fetch(url);
-      if (!res.ok) throw new Error(`${res.status} ${res.statusText} for ${url}`);
+      if (!res.ok) throw Object.assign(new Error(`${res.status} ${res.statusText} for ${url}`), { final: res.status === 404 });
       return await res.json();
     } catch (err) {
-      if (attempt >= retries) throw err;
+      if (err.final || attempt >= retries) throw err;   // a missing file stays missing: don't wait for it
       await new Promise((r) => setTimeout(r, 500 * 2 ** attempt));
     }
   }
 }
 
 export async function loadMeta() {
-  const [regions, countries, flags] = await Promise.all([
+  const [regions, countries] = await Promise.all([
     getJson(dataUrl(`regions.v${DATA_VERSION}.json`)),
     getJson(dataUrl(`countries.v${DATA_VERSION}.json`)),
-    // Flags are a nice-to-have: if they fail to load, cards simply show none (D64).
-    getJson(dataUrl(`flags.v${DATA_VERSION}.json`)).catch((err) => { console.warn('[flags]', err); return null; }),
   ]);
-  return { regions, countries, flags };
+  return { regions, countries };
+}
+
+/** Which places have a flag, and their credits (D64). Separate from loadMeta so a slow or missing
+ *  flag list never holds up region names; if it fails, cards simply show no flag. */
+export function loadFlags() {
+  return getJson(dataUrl(`flags.v${DATA_VERSION}.json`), { retries: 1 });
 }

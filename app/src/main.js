@@ -13,7 +13,7 @@ import { createProjectionToggle, savedProjection } from './ui/projection-toggle.
 import { MapDisplayControl, savedDisplay } from './ui/map-display.js';
 import { createCityPopup } from './ui/city-popup.js';
 import { loadRegionPlaces } from './data/region-places.js';
-import { loadMeta } from './data/meta.js';
+import { loadFlags, loadMeta } from './data/meta.js';
 import { openStorage } from './data/storage.js';
 import { createVisitsStore } from './data/visits-store.js';
 import { createProfileStore, applyTheme, themeHint } from './data/profile-store.js';
@@ -27,7 +27,7 @@ const $ = (sel) => document.querySelector(sel);
 applyTheme(themeHint()); // before the map reads its colours
 const notices = createNotices($('#notices'));
 const toast = createToast($('#toast'));
-const state = { meta: null, selected: null, store: null, profile: null, places: new Map() };
+const state = { meta: null, flags: null, selected: null, store: null, profile: null, places: new Map() };
 
 function fatal(text) {
   $('#map').dataset.state = 'error';
@@ -42,7 +42,7 @@ if (!webglSupported()) {
 
 function start() {
   const visits = () => state.store?.visits ?? [];
-  const cardModel = (id) => describeRegion(id, { ...state.meta, visits: visits(), places: state.places.get(id) ?? null });
+  const cardModel = (id) => describeRegion(id, { ...state.meta, flags: state.flags, visits: visits(), places: state.places.get(id) ?? null });
   const closeCard = () => { rm.select(null); state.selected = null; card.hide(); };
   const card = createRegionCard($('#region-card'), {
     onClose: closeCard,
@@ -212,7 +212,17 @@ function start() {
     }
     throw err;
   });
-  const fetchMeta = () => ensureMeta().catch(() => {});
+  const fetchMeta = () => { ensureFlags(); return ensureMeta().catch(() => {}); };
+  // Flags load beside the names but never hold them up (D64).
+  let flagsReady = null;
+  const ensureFlags = () => flagsReady ??= loadFlags().then((flags) => {
+    state.flags = flags;
+    if (state.selected) card.update(cardModel(state.selected));
+    return flags;
+  }).catch((err) => {
+    console.warn('[flags]', err);   // no flag list: cards show no flag, nothing waits for it
+    return null;
+  });
   rm.map.once('load', () => { if (state.meta) rm.setLabels(state.meta); else fetchMeta(); });
 
   // Local development: if the data was never built, say exactly how to fix it.
@@ -260,7 +270,8 @@ function start() {
       },
     })),
     profile: () => import('./views/profile-view.js').then(({ createProfileView }) => createProfileView(viewRoots.profile, {
-      store: state.store, profile: state.profile, index, getMeta: () => state.meta, metaReady: ensureMeta, toast, appVersion: APP_VERSION,
+      store: state.store, profile: state.profile, index, getMeta: () => state.meta, metaReady: ensureMeta,
+      getFlags: () => state.flags, flagsReady: ensureFlags, toast, appVersion: APP_VERSION,
     })),
   };
   const mapOnly = [$('#map-area'), $('.topbar')];

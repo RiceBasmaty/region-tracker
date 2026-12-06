@@ -15,7 +15,7 @@ const CREDITS = [
 ];
 
 export function createProfileView(root, ctx) {
-  // ctx: { store, profile, storageKind, index, getMeta, metaReady, toast, appVersion }
+  // ctx: { store, profile, storageKind, index, getMeta, metaReady, getFlags, flagsReady, toast, appVersion }
   const title = el('h1', { className: 'view__title', id: 'profile-title', tabindex: '-1', text: 'Profile' });
   const flagCredits = el('div', {});
 
@@ -85,8 +85,8 @@ export function createProfileView(root, ctx) {
 
   // Flag credits (D64), generated from the flag list of the current map data; filled in once it loads.
   function renderFlagCredits() {
-    const flags = ctx.getMeta()?.flags;
-    if (!flags || flagCredits.dataset.ready) return;
+    const flags = ctx.getFlags?.();
+    if (!flags?.sources || flagCredits.dataset.ready) return;
     flagCredits.dataset.ready = '1';
     const entries = Object.entries(flags.flags);
     const regionFlags = entries.filter(([code]) => code.includes('-'));
@@ -175,7 +175,7 @@ export function createProfileView(root, ctx) {
       root.hidden = false;
       document.title = 'Profile · Regions';
       render();
-      ctx.metaReady?.().then(renderFlagCredits, () => {});   // flag credits appear once the map data is in
+      ctx.flagsReady?.().then(renderFlagCredits, () => {});   // flag credits appear once the flag list is in
       if (!unsubs.length) unsubs = [ctx.profile.subscribe(render), ctx.store.subscribe(render)];
     },
     hide() { root.hidden = true; for (const u of unsubs) u(); unsubs = []; },
