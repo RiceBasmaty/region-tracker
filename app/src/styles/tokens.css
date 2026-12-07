@@ -60,6 +60,8 @@
   --palette-sea-700: #3f6a88;      /* water names */
   --palette-sea-900: #1d3445;
   --palette-blue-600: #2563eb;
+  --palette-edge-light: rgba(16, 24, 40, 0.14);   /* hairline around flags on light surfaces */
+  --palette-edge-dark: rgba(255, 255, 255, 0.16);
 
   /* ===== 2. ROLES (light theme) ===== */
   color-scheme: light;
@@ -93,16 +95,56 @@
   --radius-lg: 18px;
   --radius-pill: 999px;
 
+  --font-size-2xs: 0.6875rem; /* 11px: map credits only */
+  --letter-spacing-tight: -0.015em;  /* large titles */
+
+  /* Lines and focus */
+  --border-width: 1px;
+  --focus-width: 2px;
+
+  /* Control sizes (height of buttons, fields, chips; width of round icon buttons) */
+  --control-height-xs: 28px;
+  --control-height-sm: 32px;
+  --control-height-md: 36px;
+  --control-height: 40px;            /* search bar, map/globe toggle */
+  --dot-size: 8px;                   /* status and "visited" dots */
+  --flag-width-sm: 20px;             /* flags in lists; height follows the 4:3 shape (D64) */
+  --flag-width-md: 36px;             /* flag in the region card */
+  --flag-radius: 3px;
+  --switch-width: 36px;
+  --switch-height: 20px;
+  --switch-gap: 2px;                 /* space around the knob */
+
   /* Layout */
   --card-width: 360px;
   --search-width: 440px;
-  --control-height: 40px;
   --gutter: 16px;
+  --rail-width: 76px;                /* desktop navigation; 0 on phones */
+  --tabbar-height: 0px;              /* phone navigation; set below for phones */
+  --tabbar-base-height: 58px;
+  --view-width: 760px;               /* Stats and Profile content */
+  --sheet-max-height: 70%;           /* region card as a bottom sheet on phones */
+  --popover-width: 248px;
+  --tile-min-width: 140px;           /* number tiles wrap below this */
+  --text-measure: 28rem;             /* longest comfortable line of help text */
+  --segmented-inset: 3px;            /* space around the options of a toggle */
+  --segmented-option-min: 64px;
+  --tooltip-width: 280px;
+
+  /* Layers, bottom to top */
+  --z-map-overlay: 1;                /* counter, screens over the map */
+  --z-floating: 2;                   /* region card, tooltip */
+  --z-topbar: 3;
+  --z-notices: 4;
+  --z-nav: 5;
+  --z-toast: 6;
+  --z-skip-link: 10;
 
   /* Motion */
   --duration-fast: 120ms;
   --duration-normal: 220ms;
   --easing: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --motion-distance: 6px;            /* how far cards and toasts slide in */
   --toast-duration: 6s;
 
   /* Interface colours */
@@ -124,6 +166,8 @@
   --color-warning-text: var(--palette-amber-900);
   --color-danger-bg: var(--palette-red-50);
   --color-danger-text: var(--palette-red-900);
+  --color-flag-edge: var(--palette-edge-light);
+  --color-flag-empty: var(--palette-mist-150);
   --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.06), 0 8px 24px rgba(16, 24, 40, 0.10);
   --shadow-control: 0 1px 2px rgba(16, 24, 40, 0.08), 0 2px 8px rgba(16, 24, 40, 0.06);
   --backdrop-blur: 12px;
@@ -194,6 +238,8 @@
   --color-warning-text: var(--palette-amber-200);
   --color-danger-bg: var(--palette-red-800);
   --color-danger-text: var(--palette-red-200);
+  --color-flag-edge: var(--palette-edge-dark);
+  --color-flag-empty: var(--palette-night-800);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.45);
   --shadow-control: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
 
@@ -250,6 +296,8 @@
     --color-warning-text: var(--palette-amber-200);
     --color-danger-bg: var(--palette-red-800);
     --color-danger-text: var(--palette-red-200);
+    --color-flag-edge: var(--palette-edge-dark);
+    --color-flag-empty: var(--palette-night-800);
     --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.45);
     --shadow-control: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
 
@@ -281,5 +329,15 @@
     --map-label-region: var(--palette-night-400);
     --map-river: var(--palette-night-1000);
     --map-water-label: var(--palette-sea-300);
+  }
+}
+
+/* Phone layout: navigation moves from the left rail to a bottom tab bar.
+   640px is the phone breakpoint everywhere (CSS can't read a variable inside @media). */
+@media (max-width: 640px) {
+  :root {
+    --rail-width: 0px;
+    --tabbar-height: calc(var(--tabbar-base-height) + env(safe-area-inset-bottom));
+    --gutter: 12px;
   }
 }

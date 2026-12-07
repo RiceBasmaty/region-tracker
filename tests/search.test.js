@@ -1,8 +1,8 @@
 import { test, describe, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { normalize } from '../shared/normalize.js';
-import { createSearch, rankShard, shardPrefixFor, shardFileName } from '../shared/search.js';
+import { normalize } from '../shared/normalize.ts';
+import { createSearch, rankShard, shardPrefixFor, shardFileName } from '../shared/search.ts';
 import { indexBuilt, readJson, loadShardFromDisk, allShards, SEARCH_DIR } from './helpers.js';
 
 describe('normalize', () => {
@@ -153,7 +153,7 @@ describe('search over the built index', { skip: !indexBuilt && 'index not built 
 
 describe('city lookup by id (for re-tagging)', { skip: !indexBuilt && 'index not built' }, () => {
   test('finds Paris, Gothenburg and Tokyo by id + name', async () => {
-    const { createCityLookup } = await import('../shared/search.js');
+    const { createCityLookup } = await import('../shared/search.ts');
     const manifest = await readJson(join(SEARCH_DIR, 'manifest.json'));
     const find = createCityLookup({ manifest, loadShard: loadShardFromDisk });
     assert.equal((await find('gn:2988507', 'Paris')).regionId, 'FR-IDF');

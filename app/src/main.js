@@ -1,5 +1,6 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './styles/tokens.css';
+import './styles/components.css';
 import './styles/app.css';
 import { readMapTokens } from './map/tokens.js';
 import { createRegionMap, webglSupported } from './map/region-map.js';
@@ -12,17 +13,21 @@ import { createProjectionToggle, savedProjection } from './ui/projection-toggle.
 import { MapDisplayControl, savedDisplay } from './ui/map-display.js';
 import { createCityPopup } from './ui/city-popup.js';
 import { loadRegionPlaces } from './data/region-places.js';
-import { loadMeta } from './data/meta.js';
+import { loadFlags, loadMeta } from './data/meta.js';
 import { openStorage } from './data/storage.js';
 import { createVisitsStore } from './data/visits-store.js';
+import { createProfileStore, applyTheme, themeHint } from './data/profile-store.js';
 import { createSearchIndex } from './data/search-index.js';
-import { deriveVisited } from '../../shared/visits.js';
-import { dataUrl, DATA_VERSION } from './config.js';
+import { deriveVisited, stats } from '../../shared/visits.ts';
+import { countsLine } from './ui/format.js';
+import { createRouter } from './router.js';
+import { dataUrl, DATA_VERSION, APP_VERSION } from './config.js';
 
 const $ = (sel) => document.querySelector(sel);
+applyTheme(themeHint()); // before the map reads its colours
 const notices = createNotices($('#notices'));
 const toast = createToast($('#toast'));
-const state = { meta: null, selected: null, store: null, places: new Map() };
+const state = { meta: null, flags: null, selected: null, store: null, profile: null, places: new Map() };
 
 function fatal(text) {
   $('#map').dataset.state = 'error';
@@ -37,11 +42,11 @@ if (!webglSupported()) {
 
 function start() {
   const visits = () => state.store?.visits ?? [];
-  const cardModel = (id) => describeRegion(id, { ...state.meta, visits: visits(), places: state.places.get(id) ?? null });
+  const cardModel = (id) => describeRegion(id, { ...state.meta, flags: state.flags, visits: visits(), places: state.places.get(id) ?? null });
   const closeCard = () => { rm.select(null); state.selected = null; card.hide(); };
   const card = createRegionCard($('#region-card'), {
     onClose: closeCard,
-    onAdd: (p) => addCity({ ...p, countryIso: state.meta?.regions?.[p.regionId]?.cc ?? p.regionId.split('-')[0] }, { fly: false }),
+    onAdd: (p) => addCity({ ...p, countryIso: state.meta?.regions?.[p.regionId]?.cc ?? p.regionId.split('-')[0] }, { fly: false, source: 'map' }),
     onRemove: (c) => removeCity(c.cityId),
   });
   function openCard(id) {
@@ -104,13 +109,23 @@ function start() {
       return { placeLine: country && country !== regionName ? `${regionName} · ${country}` : regionName };
     },
     isVisited: (cityId) => state.store?.has(cityId) ?? false,
-    onAdd: (city) => addCity({ ...city, countryIso: regionOf(city.regionId)?.cc ?? city.regionId.split('-')[0] }, { fly: false }),
+    onAdd: (city) => addCity({ ...city, countryIso: regionOf(city.regionId)?.cc ?? city.regionId.split('-')[0] }, { fly: false, source: 'map' }),
     onRemove: (city) => removeCity(city.cityId),
   });
 
   // ---------- visited cities: the device store is the source of truth ----------
   const index = createSearchIndex();
+  const counter = $('#counter');
+  function renderCounter() {
+    const n = visits().length;
+    counter.hidden = n === 0;
+    if (!n) return;
+    const line = countsLine(stats(visits(), state.meta?.countries ?? null));
+    counter.textContent = line;
+    counter.setAttribute('aria-label', `${line}. Open your stats`);
+  }
   function renderVisits() {
+    renderCounter();
     const { regions, countries } = deriveVisited(visits());
     rm.setVisited({ regions: [...regions.keys()], countries: [...countries.keys()], cities: visits() });
     if (state.selected) card.update(cardModel(state.selected));
@@ -124,11 +139,11 @@ function start() {
     toast.show(`Removed ${visit.name}`, { label: 'Undo', onClick: () => state.store.restore(visit) });
   }
 
-  async function addCity(s, { fly = true } = {}) {
+  async function addCity(s, { fly = true, source = 'search' } = {}) {
     if (fly) rm.flyTo(s);
     if (!state.store) return;
     try {
-      const { added, visit } = await state.store.add(s);
+      const { added, visit } = await state.store.add(s, { source });
       if (!added) { toast.show(`${s.name} is already on your list`); return; }
       toast.show(`Added ${visit.name}`, {
         label: 'Undo',
@@ -143,38 +158,72 @@ function start() {
   const search = createSearchBox($('#search'), {
     index,
     isVisited: (cityId) => state.store?.has(cityId) ?? false,
-    onPick: addCity,
+    onPick: (s) => addCity(s, { source: 'search' }),
+    hotkey: () => router.current?.name === 'map',
   });
 
-  // Opened after the first map frame: saved cities are drawn on top of an already visible map.
-  const openStore = () => openStorage().then(async (storage) => {
+  // The device store. On the map it opens after the first frame (saved cities are drawn on top
+  // of an already visible map); Stats and Profile open it straight away. Opened once.
+  let storeReady = null;
+  const ensureStore = () => storeReady ??= openStorage().then(async (storage) => {
     const channel = 'BroadcastChannel' in window ? new BroadcastChannel('region-tracker') : null;
     const store = createVisitsStore({ storage, dataVersion: DATA_VERSION, findCity: index.findCity, channel });
-    state.store = store;
+    const profile = createProfileStore({ storage, channel });
+    let theme = themeHint();
+    profile.subscribe((p) => {
+      if (p.theme === theme) return;
+      theme = p.theme;
+      applyTheme(theme);
+      rm.setTheme(readMapTokens());
+    });
+    await profile.init().catch((err) => console.warn('[profile] using defaults', err));
+    state.profile = profile;
     store.subscribe(renderVisits);
     await store.init().catch((err) => console.warn('[store] re-check after data update failed; will retry next visit', err));
+    state.store = store;
     renderVisits();
     if (storage.kind === 'memory') {
       notices.show('storage', { tone: 'warning', text: 'This browser isn’t saving your cities (private browsing?). They’ll be gone when you close the tab.' });
     }
+    return store;
   }).catch((err) => {
     console.warn('[store]', err);
     notices.show('storage', { tone: 'danger', text: 'Your saved cities couldn’t be opened. Try reloading the page.' });
+    throw err;
   });
-  rm.map.once('load', openStore);
+  rm.map.once('load', () => ensureStore().catch(() => {}));
+  // If the map can't load (offline, tiles failing), the saved cities still open.
+  setTimeout(() => ensureStore().catch(() => {}), 4000);
 
   // ---------- names and labels: not needed for the first frame ----------
-  const fetchMeta = () => loadMeta().then((meta) => {
+  let metaReady = null;
+  const ensureMeta = () => metaReady ??= loadMeta().then((meta) => {
     state.meta = meta;
     notices.hide('meta');
-    rm.setLabels(meta);
+    if (rm.map.loaded() || rm.map.isStyleLoaded()) rm.setLabels(meta);
     if (state.selected) card.update(cardModel(state.selected));
+    renderCounter();
+    return meta;
   }).catch((err) => {
+    metaReady = null;   // let "Try again" (or the next screen) retry
     console.warn('[meta]', err);
-    if (notices.has('no-data')) return;
-    notices.show('meta', { tone: 'warning', text: 'Region names couldn’t load.', action: { label: 'Try again', onClick: fetchMeta } });
+    if (!notices.has('no-data')) {
+      notices.show('meta', { tone: 'warning', text: 'Region names couldn’t load.', action: { label: 'Try again', onClick: () => ensureMeta().catch(() => {}) } });
+    }
+    throw err;
   });
-  rm.map.once('load', fetchMeta);
+  const fetchMeta = () => { ensureFlags(); return ensureMeta().catch(() => {}); };
+  // Flags load beside the names but never hold them up (D64).
+  let flagsReady = null;
+  const ensureFlags = () => flagsReady ??= loadFlags().then((flags) => {
+    state.flags = flags;
+    if (state.selected) card.update(cardModel(state.selected));
+    return flags;
+  }).catch((err) => {
+    console.warn('[flags]', err);   // no flag list: cards show no flag, nothing waits for it
+    return null;
+  });
+  rm.map.once('load', () => { if (state.meta) rm.setLabels(state.meta); else fetchMeta(); });
 
   // Local development: if the data was never built, say exactly how to fix it.
   if (import.meta.env.DEV) {
@@ -203,11 +252,68 @@ function start() {
   if (!navigator.onLine) showOffline();
 
   addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
+    if (e.key !== 'Escape' || router.current?.name !== 'map') return;
     if (cityPopup.city) cityPopup.close();
     else if (card.open) closeCard();
   });
 
-  // For troubleshooting from the browser console: regionTracker.map, regionTracker.state
-  window.regionTracker = { map: rm.map, state };
+  // ---------- sections: Map · Stats · Profile (D49) ----------
+  const views = {};
+  const viewRoots = { stats: $('#view-stats'), profile: $('#view-profile') };
+  const loaders = {
+    stats: () => import('./views/stats-view.js').then(({ createStatsView }) => createStatsView(viewRoots.stats, {
+      store: state.store, getMeta: () => state.meta, metaReady: ensureMeta, toast,
+      showOnMap(v) {
+        router.go('/');
+        const show = () => { rm.flyTo(v); rm.select(v.regionId); state.selected = v.regionId; openCard(v.regionId); };
+        if (rm.map.isStyleLoaded()) show(); else rm.map.once('load', show);
+      },
+    })),
+    profile: () => import('./views/profile-view.js').then(({ createProfileView }) => createProfileView(viewRoots.profile, {
+      store: state.store, profile: state.profile, index, getMeta: () => state.meta, metaReady: ensureMeta,
+      getFlags: () => state.flags, flagsReady: ensureFlags, toast, appVersion: APP_VERSION,
+    })),
+  };
+  const mapOnly = [$('#map-area'), $('.topbar')];
+  let routeSeq = 0;
+
+  async function showRoute(route, previous) {
+    const seq = ++routeSeq;
+    document.body.dataset.route = route.name;
+    for (const a of document.querySelectorAll('.nav__link')) {
+      if (a.dataset.section === route.name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    }
+    const onMap = route.name === 'map';
+    for (const node of mapOnly) node.inert = !onMap;
+    for (const [name, v] of Object.entries(views)) if (name !== route.name) v.hide();
+    if (onMap) {
+      for (const r of Object.values(viewRoots)) r.hidden = true;
+      document.title = 'Regions';
+      if (previous && previous.name !== 'map') rm.map.resize();
+      return;
+    }
+    cityPopup.close();
+    search.close();
+    tooltip.hidden = true;
+    // A screen needs the saved cities; its code loads only when first opened.
+    try {
+      await ensureStore();
+      views[route.name] ??= await loaders[route.name]();
+    } catch (err) {
+      console.warn('[view]', err);
+      if (seq === routeSeq) notices.show('view', { tone: 'danger', text: 'This page couldn’t open. Check your connection and try again.', action: { label: 'Try again', onClick: () => { notices.hide('view'); showRoute(route, previous); } } });
+      return;
+    }
+    if (seq !== routeSeq) return;           // the user already moved on
+    notices.hide('view');
+    for (const [name, r] of Object.entries(viewRoots)) if (name !== route.name) r.hidden = true;
+    views[route.name].show(route);
+    if (previous) views[route.name].focus(); // keyboard and screen-reader users land on the new heading
+    if (!state.meta) fetchMeta();
+  }
+  const router = createRouter(showRoute);
+  router.start();
+
+  // For troubleshooting from the browser console: regionTracker.map, regionTracker.state, regionTracker.router
+  window.regionTracker = { map: rm.map, state, router };
 }

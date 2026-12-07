@@ -2,6 +2,149 @@
 
 Newest first within each phase. Format: decision, reason, alternatives considered.
 
+## Name (2026-12-06)
+
+### D65. The product is called Utmark
+- **Decision (Dmitry):** the product's name is **Utmark** (replaces the working name "Regions", D45).
+- **Rename plan:** done in one step once the domain is chosen. It covers the app's visible name, page titles, the installable-app name and icon text, the About text, README and docs, and the Pages project and custom domain. The map-data host stays a technical address and can move later without users noticing.
+- **Kept on purpose:** the browser storage name `region-tracker` (renaming it would strand saved cities), and region keys and data file names (they describe the data, not the brand).
+- **Before launch (as advised 2026-12-05):** clearance by a trademark lawyer and an EUIPO filing in classes 9, 42 and 39.
+
+## MVP phase 2: flags (2026-12-06)
+
+### D64. Flags: one shape, two sources, every file cleaned and credited (2026-12-06)
+- **Country and territory flags:** the flag-icons set, version 7.6.0 (MIT licence). The pipeline downloads it once and checks its published checksum, so a tampered copy is refused. Every UN member has its flag. `data/flag-overrides.csv` maps the few territories that use another country's flag (e.g. Jan Mayen uses Norway's), each with a reason.
+- **Disputed areas (decided by Dmitry):** areas without an agreed flag in the set show a neutral grey placeholder. Kosovo and Taiwan keep their own flags.
+- **Region flags:** these come from Wikidata's "flag image" (P41), matched by the region's ISO code. Where there's no code (UK counties, France's historical regions), they're matched by exact name within the same country, among administrative areas only. When several places share a name, the flag is used only if they all have the same one, or if exactly one of them is a state or province. Otherwise the region shows its country's flag rather than risk a town's. A region without a usable flag also shows its country's flag.
+- **Licences (decided by Dmitry):** SVG files only, under public domain, CC0, CC BY or CC BY-SA. Author, licence and source page of each file are recorded, and Profile → Credits lists them all. Using CC BY-SA files doesn't change the licence of our app: the flags are shown as separate images, not merged into our own work.
+- **Safety:** an SVG can contain scripts and links. `pipeline/flagsvg.py` keeps only an allowlist of drawing elements, text and attributes in the SVG namespace; editor data is dropped. It refuses any file with scripts, event handlers, animation, embedded images or HTML, or a reference to anything outside the file. A `<style>` block is allowed only as plain CSS (no @-rules, escapes or outside `url()`). The only DOCTYPE accepted is Illustrator's, whose text entities are expanded by hand, so entity tricks can't work. Links are unwrapped: the drawing stays, the link goes. Coordinates are rounded to 5 significant figures. Files still over 250 KB are refused (mostly detailed US state seals). A refused region flag falls back to the country flag, and `build/flags.report.json` lists it.
+- **Shape in the app:** the 4:3 box is filled (wide flags lose a little at the edges). Square and upright flags (Swiss cantons, Liechtenstein's banners) are shown whole on the neutral background, so their emblem isn't cut away.
+- **Result (map data 2026-10.4):** every UN member and 253 of 272 places have their own flag; 19 disputed areas show the placeholder. 1,141 of 3,790 regions (30%) have their own flag. That's below the 60–80% guessed in D30: many region types simply have no flag (Chinese and Indian provinces, many districts), and 129 files were refused (96 too big, 19 with embedded pictures). Every other region shows its country's flag. A visual check of 117 cleaned flags next to their originals showed no differences.
+- **Matching by name** only for regions without an ISO code (UK counties, France's historical regions). A region with a code but no flag in Wikidata has no flag: matching its name would find the town of the same name (found while checking: Bulgarian provinces got their capital's flag). Files named as a coat of arms, seal or logo are refused unless the name also says "flag".
+- **Reviewable and repeatable:** Wikidata changes daily, so the choice is made once and kept. `fetch_region_flags.py --lookup` asks Wikidata and Commons (four bulk queries, about 10 minutes, instead of one per country, which took 90). It checks the licences and writes the result to **`data/region-flags.json`** in git: per region, the file, its author, licence, source page and how it was matched. Any change to a flag shows up in a review.
+- **Files on our own CDN:** Wikimedia blocks bulk downloads from shared cloud addresses, our build container's included. So a GitHub workflow ("Region flags") downloads the chosen files at one a second and packs them into one archive. The archive's name contains its checksum, and it's stored on data.regions.cc next to the test dataset. Builds unpack that archive after checking its checksum, so they never depend on Wikimedia being up, and every rebuild gives the same flags.
+- **Shape (decided by Dmitry):** a 4:3 rectangle with soft corners and a hairline edge, so white flags stay visible on a white card. Sizes and colours are tokens (`--flag-*`).
+- **Delivery:** one SVG per flag at `data.regions.cc/v<version>/flags/<CODE>.svg`, cached for a year like all map data. They load only when a card opens and are typically 1–5 KB each.
+- **Alternatives:** emoji flags (shown as letters on Windows, and there are no region flags); PNG files (blurry when zoomed, larger); linking straight to Wikimedia (slower, and their files can change or disappear under us).
+
+## MVP phase 1: foundations (started 2026-12-05)
+
+### D54. `shared/` is TypeScript, run directly with no build step
+- **Decision:** `shared/` (types, visits, search, normalize, profile) is written in TypeScript. Only "erasable" syntax is allowed (type annotations, no enums or namespaces), so Node 22 and Vite run the `.ts` files as they are. `npm run typecheck` checks them (`tsc`, strict mode). One file, `shared/types.ts`, defines the shapes every platform uses: `Visit`, `Profile`, `CityRef`, `Suggestion`.
+- **Reason:** the web app, the tests, the database (phase 4) and a later iOS app must agree on one shape of a saved city. Types catch a mismatch before it ships. Skipping a build step keeps the tests and the pipeline's parity check exactly as simple as before.
+- **Alternatives:** JSDoc comments checked by `tsc` (no new file type, but clumsier to read); full TypeScript with a compile step (more tooling for no gain here). The app's own files stay JavaScript for now and can move over gradually.
+- **Updates D1:** shared code is no longer plain JavaScript; it still has zero runtime dependencies.
+
+### D63. A small test dataset: 11 countries, rebuilt and checked by CI (2026-12-06)
+- **What:** the pipeline's real inputs cut down to France, the UK, Sweden, Slovenia, North Macedonia, Malta, Serbia, Switzerland, Vatican City, Iceland and Luxembourg (`data/sample.json`). Between them they exercise every rule the data checks test: France's historical regions, UK counties, the statistical regions, Serbian districts, cities next to a border, an island country and a country without regions.
+- **How:** `pipeline/make_sample.py` cuts the sample from a full download into one archive (94 MB) whose name contains its checksum. It's stored on the CDN under `fixtures/`, and the pipeline checks that checksum before using it. `pipeline/run_all.sh --sample` builds from it in about a minute, into `build-sample/` and `dist-sample/`, so it can never mix with a real build.
+- **Tests in sample mode:** city and region checks run for the sample's countries; the two checks that need the whole world (city count, 193 UN members) are skipped. The full build still runs all of them.
+- **CI:** a second workflow ("Map data") runs the sample build and every data check when the pipeline, its tables or the shared name normaliser change. The full world build stays a manual step (20 minutes, 5 GB) before `npm run upload:data`.
+- **Alternatives:** committing the sample to git (94 MB would bloat every clone forever); running the full pipeline in CI (5 GB download and 20 minutes on every change); hand-made fake data (wouldn't catch real-world surprises in Overture's boundaries).
+
+### D62. Three style layers: tokens, shared components, screens (2026-12-06)
+- **`tokens.css`** holds every value: colours, type, spacing, radii, control sizes, layers, layout widths, motion. **`components.css`** holds the shared parts (button, icon button, chip, field, switch, segmented control/tabs, card and bottom sheet, panel, tile, list row, empty state, notice, toast). **`app.css`** only places things on each screen.
+- **Enforced by a test** (`tests/styles.test.js`): components and screens may not contain a colour, a pixel size, a duration or an easing curve, and every token they use must exist. The only exceptions are breakpoints (CSS can't use variables in `@media`) and the standard 1-pixel "visually hidden" pattern.
+- **Why:** phase 5 applies Dmitry's design system by editing `tokens.css` (and, where a component's shape changes, `components.css`). Nothing on a screen can drift from it.
+- **Small visual changes from the clean-up:** buttons 34 → 36 px, small buttons 30 → 32 px, the rail logo 44 → 40 px. All targets stay well above the 24 px accessibility minimum.
+- **Alternative:** a CSS framework (Tailwind and similar). It adds a build step and puts styling into the HTML; our token files are smaller and easier for a designer to read.
+
+### D61. Map data is cached at Cloudflare's edge; search speed is budgeted without the network (2026-12-05)
+- **Edge cache:** by default Cloudflare only caches images, scripts and similar files, not `.json` or `.pmtiles`. A cache rule on `data.regions.cc` now caches every data file at the edge, for as long as its own headers say (a year; the files never change, D59). "Tiered cache" is on too: edge servers ask a regional Cloudflare server before going back to the storage bucket. A searched shard or a map tile is then usually served from a city near the user, the bucket sees a small fraction of the traffic, and a traffic spike hits Cloudflare's cache rather than our storage.
+- **Search budget (< 100 ms):** measured from keystroke to suggestions on screen once the small index file for that prefix is loaded. The first keystroke of a new prefix also waits for one file of a few KB from the nearest edge (typically 20–60 ms when cached). Found when the browser tests first ran on GitHub's US machines against the European bucket: 283 ms with nothing cached.
+- **Later, if needed:** prefetching the next likely index file while the user types.
+
+### D59. Map data on R2 at data.regions.cc, uploaded by one re-runnable command (2026-12-05)
+- **Where:** an R2 bucket `regions-data` in Western Europe, served at `https://data.regions.cc/v<version>/…` through Cloudflare's CDN. Every file is cached for a year as "immutable": the version is in the folder name, so a file at an address never changes (rule 5). A new data version is a new folder; old versions stay until no app version points at them.
+- **Upload:** `npm run upload:data` (`scripts/upload-data.mjs`). It checks every file against the pipeline's manifest first, skips files already in the bucket with the same checksum, uploads 24 at a time with retries, and writes `manifest.json` last, only after a listing confirms everything else is there. Re-running after a failure sends only what's missing.
+- **Why R2's S3 interface and not the Cloudflare API:** the API allows about 4 requests a second, which is 2 hours for 28,000 files; the S3 interface did it in minutes. The script signs requests itself (60 lines, tested against AWS's official test vector) instead of adding the 3 MB AWS SDK.
+- **Credentials:** an R2 key pair, or a Cloudflare API token that the script exchanges for keys that last 2 hours and can only write this version's folder.
+- **Cross-origin access:** read-only (GET, HEAD) from any site. The data is public and holds no user information; this lets previews and local development use it.
+- **Alternatives:** serving data from Pages (limit of 20,000 files, and 25 MB per file; the region tiles are 44 MB); a Worker in front of R2 (more code, not needed until we need per-request logic such as rate limits).
+
+### D60. GitHub Actions checks every push, then deploys it to Cloudflare Pages (2026-12-05)
+- **Pipeline:** unit tests, type check and build → the browser tests (38 checks in real Chromium, against the uploaded map data) → deploy. A deploy happens only when everything passed.
+- **Addresses:** `main` is production (`regions-1fu.pages.dev`; `regions.cc` points there at launch). Every other branch gets its own preview address, `<branch>.regions-1fu.pages.dev`; Cloudflare marks previews "noindex" so search engines skip them.
+- **Why Actions and not Cloudflare's own Git builds:** the tests decide whether something ships, and test screenshots are kept for two weeks for troubleshooting. Deploying straight from this coding environment isn't possible: its security proxy replaces the one-time upload pass Pages uses.
+- **Response headers** (`app/public/_headers`): no framing, no MIME sniffing, HTTPS only, camera/microphone/location off, a year's cache for content-hashed files. The full Content-Security-Policy comes with sign-in (MVP 4).
+- **Pinned tools:** Playwright and Wrangler are exact versions in `package.json`, so CI and local runs behave the same.
+- **Not yet:** pipeline tests in CI (they need the small test dataset, still to do); previews are public but unlisted (Cloudflare Access could make them private if needed).
+
+### D56. Navigation: real addresses, the map stays loaded, screens load on first visit
+- **Addresses:** `/` Map, `/stats`, `/stats/FR`, `/profile`, handled by a ~60-line router (`app/src/router.js`, no library). Unknown addresses go to the map. The app is now built with an absolute base path (`/`), so `/stats/FR` still finds its scripts and fonts. Cloudflare Pages serves `index.html` for any address by default.
+- **Layout:** a left rail on screens wider than 640 px, a bottom tab bar on phones. The rail carries the logo; on phones it stays in the top bar.
+- **The map is created once and never rebuilt.** Other screens cover it, and its controls are made inert (unreachable by keyboard and screen readers) while hidden. Going back is instant and keeps the camera where it was.
+- **Stats and Profile load only when first opened** (separate files, about 2 KB and 4 KB compressed), so the map's first frame doesn't get slower.
+- **Saved cities open without the map:** on Stats and Profile straight away, and on the map at the latest after 4 s, even if the map can't load (offline, tiles failing).
+- **Accessibility:** the current section is marked for screen readers (`aria-current`), focus moves to the new screen's heading, and the page title names the screen.
+
+### D57. Stats in MVP phase 1 is the counts and the cities list; the counter opens it
+- **Stats (phase 1):** count tiles (cities, countries of 193, regions, territories) and the full cities list: search, filter by country, sort (recent, first added, name, country), show on map, remove with Undo. `/stats/FR` shows one country's cities and "regions visited of total". Phase 3 adds the world grid, countries table, country pages and share image around it.
+- **Counter on the map:** "12 cities · 3 countries · 8 regions", a link to Stats; hidden while there are no cities and while a region card is open.
+- **Before the region names load**, every country counts as a country, never as a territory, so the numbers are never misleading.
+
+### D58. Export and import: our own JSON and a spreadsheet CSV, checked like untrusted input
+- **Export:** JSON (complete, can be imported back, includes the map-data version and the profile) and CSV for Google Sheets or Excel (readable region and country names). Removed cities are not exported.
+- **Import** accepts either file. Every row is checked (city id format, coordinates in range, codes, name length); bad rows are skipped and counted, never half-imported. Files over 10 MB or 50,000 cities are refused. Cities already saved are skipped, so importing twice changes nothing. A file made with other map data has its regions re-checked against today's index. Import never changes the profile.
+- **Spreadsheet safety:** a CSV cell starting with `=`, `+`, `-` or `@` gets a leading `'`, so a spreadsheet never runs a city name as a formula. The import removes it again.
+
+### D55. Browser storage v2: removed cities are kept, re-tagging is silent, the profile is stored
+- **Schema v2** (`app/src/data/storage.js`): every visit gains `source` (search, map, import; `unknown` for cities saved before), `updatedAt` and `deletedAt`. The upgrade runs inside the browser's upgrade transaction, so if anything fails the old data stays exactly as it was. It is tested against a real v1 database (fake-indexeddb in Node, and once in Chromium).
+- **Removing a city** keeps its record with `deletedAt` set, so other devices will learn about the removal (D53). Undo clears it and keeps the original `addedAt`. Adding the city again later revives the same record. Removed records are a few hundred bytes each; they'll be cleaned up once sync confirms the server has them (phase 4).
+- **Re-tagging** after a map-data update changes the region but not `updatedAt`.
+- **Profile** (`theme`, `units`, `homeCityId`) is stored under `meta.profile` and validated on every read, so a bad value can't break the app. A copy of the theme is kept in the browser's simple storage, so the next visit paints the right theme before the map draws (no light-to-dark flash).
+- **Map view settings stay per device:** map or globe, city dots and names are about the screen in front of you, so they stay in the browser's simple storage and won't sync.
+
+## MVP plan (2026-12-05)
+
+Dmitry wrote the MVP plan in the shared doc *Regions — MVP North Star* (with a Tasks tab). It replaces the earlier Phase 4–6 plan and the proposal in `docs/plan-navigation-and-statistics.md`, which is removed (it stays in git history). D45–D52 are Dmitry's decisions; D53 is a technical decision taken from the plan review.
+
+### D45. The product is called Regions
+- **Decision (Dmitry):** the name users see is **Regions**. The repository is `region-tracker` (renamed from the misspelt `regoin-tracker`).
+- **Kept on purpose:** internal names stay `region-tracker`: the browser storage name, the tab-sync channel, the `regionTracker` console helper, and the name inside the map-tile files.
+- **Reason:** renaming the browser storage would make every saved city disappear. Users never see the other names, and changing the tile name would change the map data for no gain.
+
+### D46. The MVP is an installable web app (PWA); no iOS app yet
+- **Decision (Dmitry):** the MVP ships as a web app that can be added to the home screen and works offline. How to build iOS (a native shell around the web app, or native Swift) is decided after the MVP.
+- **Reason:** one product to finish and test first. Installed web apps are also exempt from Safari's 7-day storage limit.
+- **Cost:** none now. The shared core and the platform-neutral data (PMTiles, JSON, the database API) keep the iOS option open.
+
+### D47. Accounts and sync are in the MVP, optional for the user
+- **Decision (Dmitry):** sign-in is optional. Signed out, everything works on the device as today. Signed in, cities sync between devices.
+- **Reason:** Safari deletes a site's stored data after 7 days of use without a visit, unless the site was added to the home screen. Without an account, a user could lose their whole map.
+- **How:** Supabase (Postgres + Auth) in the EU; Free plan while building, Pro (from $25 a month, spend cap on) at launch, because Free pauses inactive projects.
+- **Alternative:** Cloudflare D1 (cheaper, but sign-in, row-level security and sync would all be hand-built).
+
+### D48. Sign-in with Google and an email link; Apple later
+- **Decision (Dmitry, 2026-12-05):** the MVP offers Google and an email link. Sign in with Apple comes with the iOS app.
+- **Reason:** Apple sign-in needs the paid Apple Developer Program ($99 a year), which only pays off once there is an iOS app. Apple's App Store rules require it there anyway when an app offers other third-party sign-ins.
+- **Needed:** an email sender on our own domain for the sign-in links. Supabase's built-in sender is rate-limited and meant for testing. The provider is chosen once the domain exists.
+
+### D49. Navigation: Map · Stats · Profile
+- **Decision (Dmitry):** three sections. A bottom tab bar on phones and a left rail on desktop, with real addresses (`/`, `/stats`, `/stats/FR`, `/profile`). There's room for a 4th tab (Trips) after the MVP.
+- **Profile** holds what the earlier proposal called Settings: theme, units (km by default), home city (optional), export and import, sign-in, delete account, about and credits.
+
+### D50. Statistics v1 is built only from saved cities; no visit dates
+- **Decision (Dmitry):** Stats v1 has the headline numbers, a world grid (193 squares by continent), a countries table, country pages, the cities list and a share image. Nothing extra is asked when a city is added.
+- **Visit dates are never typed on a city.** They will come from trips (after the MVP), and a city's dates are derived from the trips it belongs to.
+- **Supersedes D28** (stats page after launch) and the visit-date idea in the removed proposal.
+
+### D51. Flags: launch with clearly licensed flags
+- **Decision (Dmitry):** country flags from an MIT-licensed SVG set; region flags from Wikimedia Commons only where the licence allows reuse, with source and licence recorded per file. A region without a usable flag shows its country's flag. Updates D30.
+
+### D52. The design system is applied after the technical work, before launch
+- **Decision (Dmitry):** when MVP phases 1–4 work, his full design system is applied across the app (MVP phase 5).
+- **Prepared from MVP phase 1:** every visual value is a token, screens are built from shared components, and the map, charts and share image read the same tokens. The glow-up is then a restyle, not a rebuild.
+
+### D53. A saved city is identified by user + city, and sync never creates duplicates
+- **Decision:** a visit's identity is the pair (user, `cityId`), enforced by the database as the primary key. There is no separate random id per visit.
+- **Reason:** with a random id made on each device, adding Paris on two offline devices would create two rows for one city, breaking "never two live rows for the same city". With (user, city) as the key, a duplicate cannot exist, and merging devices is a simple upsert. Trips will reference a visit by the same pair.
+- **Also decided:**
+  - a removal sets `deletedAt` (other devices learn about it); adding the city again clears it;
+  - "latest change wins" uses the server's clock, not the phone's, because phone clocks drift;
+  - re-tagging a city after a map-data update is not a user change: it doesn't touch `updatedAt`, so a data update never re-syncs every user's whole list.
+- **Alternative:** a device-made UUID plus a unique index on live (user, city) rows. That also prevents duplicates, but sync then has to merge two ids for one city.
+
 ## Phase 0: data pipeline (2026-11-14)
 
 ### D1. Python for the pipeline, plain JavaScript for shared app logic
@@ -76,7 +219,7 @@ Newest first within each phase. Format: decision, reason, alternatives considere
 - Everything is pinned in `pipeline/config.py` and `pipeline/requirements.txt`, and every output sits under `dist/data/v2026-10/` with the version in the file names. GeoNames has no releases, so `manifest.json` records each input file's SHA-256 and the download date.
 
 ### D15. Cloud build environment
-- I created a personal cloud environment (`regoin-tracker`) that also allows `download.geonames.org`, because the default one blocked it. No secrets are involved.
+- I created a personal cloud environment (`regoin-tracker`, named after the repository's original spelling; the repository is now `region-tracker`) that also allows `download.geonames.org`, because the default one blocked it. No secrets are involved.
 
 ### D16. Countries are UN member states; everything else is a territory ✅ *Dmitry, 2026-11-14*
 - **Decision:** "Countries visited" counts only the 193 UN member states (`data/un-member-states.txt`, flagged `un: true` in `countries.v2026-10.json`). Dependencies (Puerto Rico, Réunion, Greenland…), the observer state Vatican City and disputed territories (Kosovo, Gaza Strip…) keep their own regions and appear in the progress list, but count as territories, not countries. They are not merged into France, the USA or Denmark.

@@ -2,6 +2,7 @@
 // city here: one-tap buttons for the largest cities and a search within the region (D35).
 // Desktop: floating card; phone: bottom sheet (CSS). Text is always set with textContent.
 import { filterPlaces } from './region-model.js';
+import { dataUrl } from '../config.js';
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -15,6 +16,20 @@ const button = (cls, text, label) => {
   if (label) b.setAttribute('aria-label', label);
   return b;
 };
+
+/** Decorative: the region and country are named in text right next to it. */
+export function flagImage(flag, size = 'md') {
+  if (!flag.code) {
+    const ph = el('span', `flag flag--${size} flag--none`);
+    ph.setAttribute('aria-hidden', 'true');
+    return ph;
+  }
+  const img = el('img', `flag flag--${size}${flag.fit === 'contain' ? ' flag--contain' : ''}`);
+  Object.assign(img, { src: dataUrl(`flags/${flag.code}.svg`), alt: '', decoding: 'async', loading: 'lazy', width: 4, height: 3 });
+  img.dataset.flag = flag.code;
+  img.addEventListener('error', () => img.replaceWith(flagImage({ code: null }, size)), { once: true });
+  return img;
+}
 
 export function createRegionCard(root, { onClose, onAdd, onRemove }) {
   root.hidden = true;
@@ -53,6 +68,7 @@ export function createRegionCard(root, { onClose, onAdd, onRemove }) {
     titles.append(h);
     if (model.localName) titles.append(el('p', 'card__subtitle', model.localName));
     const close = button('icon-button card__close', null, 'Close');
+    if (model.flag) header.append(flagImage(model.flag));
     close.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
     close.addEventListener('click', onClose);
     header.append(titles, close);
@@ -67,7 +83,7 @@ export function createRegionCard(root, { onClose, onAdd, onRemove }) {
       for (const c of model.cities) {
         const li = el('li', null);
         li.append(el('span', null, c.name));
-        const rm = button('icon-button card__remove', null, `Remove ${c.name}`);
+        const rm = button('icon-button icon-button--small card__remove', null, `Remove ${c.name}`);
         rm.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
         rm.addEventListener('click', () => onRemove(c));
         li.append(rm);
@@ -85,7 +101,7 @@ export function createRegionCard(root, { onClose, onAdd, onRemove }) {
     } else if (!model.places.length) {
       add.append(el('p', 'card__hint', 'There are no cities in our list for this region yet.'));
     } else {
-      const input = el('input', 'card__search');
+      const input = el('input', 'field field--block card__search');
       input.type = 'search';
       input.placeholder = `Search cities in ${model.name}`;
       input.setAttribute('aria-label', `Search cities in ${model.name}`);

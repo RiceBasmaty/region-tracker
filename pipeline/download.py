@@ -19,6 +19,9 @@ from datetime import datetime, timezone
 
 import config as C
 
+# Some hosts (Cloudflare's bot check among them) refuse Python's default client name.
+USER_AGENT = "regions-data-pipeline/1 (+https://github.com/RiceBasmaty/region-tracker)"
+
 
 def _remote_size(url):
     req = urllib.request.Request(url, method="HEAD")
@@ -40,7 +43,8 @@ def fetch_whole(url, dest, attempts=5):
     for attempt in range(1, attempts + 1):
         try:
             print(f"  downloading {dest.name}", flush=True)
-            with urllib.request.urlopen(url, timeout=120) as r, open(tmp, "wb") as out:
+            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=120) as r, open(tmp, "wb") as out:
                 while chunk := r.read(1 << 20):
                     out.write(chunk)
             if dest.suffix == ".zip" and not zip_ok(tmp):
@@ -66,7 +70,7 @@ def fetch(url, dest, expected=None, attempts=5):
         headers = {"Range": f"bytes={have}-"} if have else {}
         print(f"  {'resuming' if have else 'downloading'} {dest.name} ({expected/1e6:.0f} MB)", flush=True)
         try:
-            req = urllib.request.Request(url, headers=headers)
+            req = urllib.request.Request(url, headers={**headers, "User-Agent": USER_AGENT})
             with urllib.request.urlopen(req, timeout=120) as r, open(dest, "ab" if have else "wb") as out:
                 while chunk := r.read(1 << 20):
                     out.write(chunk)
@@ -95,7 +99,53 @@ def sha256(path):
     return h.hexdigest()
 
 
+def flag_icons():
+    """The pinned flag-icons package (D64); verified against npm's integrity hash."""
+    import base64
+    f = C.FLAG_ICONS
+    dest = C.FLAGS_CACHE / f"flag-icons-{f['version']}.tgz"
+    algo, digest = f["integrity"].split("-", 1)
+    ok = lambda: dest.exists() and base64.b64encode(hashlib.new(algo, dest.read_bytes()).digest()).decode() == digest
+    if not ok():
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        fetch_whole(f["url"], dest)
+        if not ok():
+            dest.unlink()
+            sys.exit(f"flag-icons {f['version']}: integrity check failed")
+    return {f"flags/{dest.name}": {"source": f["url"], "bytes": dest.stat().st_size, "integrity": f["integrity"]}}
+
+
+def sample_inputs():
+    """Sample mode (D63): one archive cut from the real inputs, checked against data/sample.json."""
+    spec = C.SAMPLE_SPEC
+    marker = C.CACHE / "sample.sha256"
+    if not (marker.exists() and marker.read_text().strip() == spec["sha256"]):
+        if not C.SAMPLE_URL:
+            sys.exit("data/sample.json has no archive yet. Run make_sample.py (needs the full inputs).")
+        archive = C.ROOT / "dist-sample" / "fixtures" / spec["file"]   # make_sample.py writes it here too
+        if not archive.exists():
+            archive.parent.mkdir(parents=True, exist_ok=True)
+            fetch_whole(C.SAMPLE_URL, archive)
+        if sha256(archive) != spec["sha256"]:
+            archive.unlink()
+            sys.exit(f"{spec['file']}: checksum does not match data/sample.json; deleted, run again to re-download")
+        if C.CACHE.exists():
+            import shutil
+            shutil.rmtree(C.CACHE)
+        import tarfile
+        with tarfile.open(archive) as tar:
+            tar.extractall(C.CACHE, filter="data")
+        marker.write_text(spec["sha256"])
+    C.BUILD.mkdir(parents=True, exist_ok=True)
+    manifest = {"overture_release": C.OVERTURE_RELEASE, "sample": {"countries": C.SAMPLE_COUNTRIES, "file": spec["file"], "sha256": spec["sha256"]},
+                "files": flag_icons()}
+    (C.BUILD / "inputs.json").write_text(json.dumps(manifest, indent=2))
+    print(f"sample inputs ready ({', '.join(C.SAMPLE_COUNTRIES)})")
+
+
 def main():
+    if C.SAMPLE:
+        return sample_inputs()
     manifest = {"overture_release": C.OVERTURE_RELEASE, "downloaded_at": datetime.now(timezone.utc).isoformat(), "files": {}}
     for type_ in C.OVERTURE_TYPES:
         for key, size in overture_keys(type_):
@@ -119,6 +169,7 @@ def main():
         if not dest.exists() or not zip_ok(dest):
             fetch_whole(f"{C.NATURAL_EARTH_BASE}/{name}", dest)
         manifest["files"][f"naturalearth/{name}"] = {"source": f"{C.NATURAL_EARTH_BASE}/{name}", "bytes": dest.stat().st_size, "sha256": sha256(dest)}
+    manifest["files"].update(flag_icons())
     C.BUILD.mkdir(parents=True, exist_ok=True)
     (C.BUILD / "inputs.json").write_text(json.dumps(manifest, indent=2))
     print("inputs ready")

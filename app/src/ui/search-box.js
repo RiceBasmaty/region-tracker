@@ -3,7 +3,7 @@
 // "/" anywhere focuses the box. Text is always set with textContent.
 const SLOW_MS = 150;
 
-export function createSearchBox(root, { index, isVisited, onPick }) {
+export function createSearchBox(root, { index, isVisited, onPick, hotkey = () => true }) {
   const input = root.querySelector('input');
   const list = root.querySelector('[role="listbox"]');
   const status = root.querySelector('.search__status');
@@ -44,7 +44,7 @@ export function createSearchBox(root, { index, isVisited, onPick }) {
     if (!items.length) return message(`No places found for “${input.value.trim()}”`, 'empty');
     list.replaceChildren(...items.map((s, i) => {
       const li = document.createElement('li');
-      li.id = `search-opt-${i}`;
+      li.id = `${list.dataset.optPrefix ?? "search-opt"}-${i}`;
       li.setAttribute('role', 'option');
       li.className = 'search__option';
       const text = document.createElement('span');
@@ -123,11 +123,12 @@ export function createSearchBox(root, { index, isVisited, onPick }) {
   });
   clearBtn.addEventListener('click', () => { input.value = ''; clearBtn.hidden = true; close(); input.focus(); });
   addEventListener('keydown', (e) => {
-    if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '')) { e.preventDefault(); input.focus(); }
+    if (e.key === '/' && hotkey() && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '')) { e.preventDefault(); input.focus(); }
   });
 
   return {
     focus: () => input.focus(),
+    close,
     /** Re-draw (e.g. "Visited" tags changed) without losing the keyboard highlight. */
     refresh: () => {
       if (list.hidden || !results.length) return;

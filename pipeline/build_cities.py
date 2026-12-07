@@ -144,6 +144,8 @@ def assign_regions(cities, report):
     valid = set(regions.rid)
     rcc = dict(zip(regions.rid, regions.cc))
     for gid, (rid, reason) in overrides.items():
+        if C.SAMPLE and rid.split("-")[0] not in C.SAMPLE_COUNTRIES:
+            continue   # sample mode (D63): the override's country isn't in the sample
         if rid not in valid:
             raise SystemExit(f"city override {gid}: unknown region {rid}")
         m = cities.geonameid == gid

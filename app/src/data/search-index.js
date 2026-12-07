@@ -1,5 +1,5 @@
 // Connects the shared search module to the published shards (fetched on demand, cached).
-import { createSearch, createCityLookup } from '../../../shared/search.js';
+import { createSearch, createCityLookup } from '../../../shared/search.ts';
 import { dataUrl } from '../config.js';
 
 async function fetchJson(url, { retries = 1 } = {}) {

@@ -1,4 +1,6 @@
-# Region Tracker
+# Regions
+
+Repository: `region-tracker`.
 
 Log the cities you've visited; each one fills in its region and country on a world map (flat or globe).
 Product brief and rules: [`CLAUDE.md`](CLAUDE.md). The plan for the remaining phases: [`ROADMAP.md`](ROADMAP.md). Why things are built the way they are: [`DECISIONS.md`](DECISIONS.md).
@@ -7,12 +9,15 @@ Product brief and rules: [`CLAUDE.md`](CLAUDE.md). The plan for the remaining ph
 - Phase 0 (data pipeline): done.
 - Phase 1 (map shell): done. Flat map and globe, hover, a region card when you click, dark mode, phone layout, error messages.
 - Phase 2 (add a city): done. Search, save cities on the device, city dots, visited regions and countries, fly-to, "Added · Undo".
-- Phase 3.1 (map readability): done. Text hierarchy by size and weight, fewer dots, lakes and major rivers, France's 22 historical regions, and a "Map display" panel (city dots / names).
 - Phase 3 (map-first adding + better regions): done. Cities on the map, tap a city to add it, quick-add and region search in the region card, remove from the card, UK counties, and statistical regions for Slovenia, North Macedonia and Malta, plus Serbian districts.
+- Phase 3.1 (map readability): done. Text hierarchy by size and weight, fewer dots, lakes and major rivers, France's 22 historical regions, and a "Map display" panel (city dots / names).
+- MVP phase 1 (foundations): done. Typed shared core, browser storage v2, navigation (Map · Stats · Profile), counter on the map, cities list, Profile (theme, units, home city, export and import, credits).
+- MVP phase 2 (flags): done. Country and region flags, with the source and licence of each in Profile → Credits.
+- Next: MVP phase 3 (statistics). See [`ROADMAP.md`](ROADMAP.md).
 
 ## What Phase 0 produces
 
-Running the pipeline creates `dist/data/v<version>/`, where the version is set in `data/data-version.json` (now `2026-10.2`). That folder gets uploaded to the CDN as-is:
+Running the pipeline creates `dist/data/v<version>/`, where the version is set in `data/data-version.json` (now `2026-10.4`). That folder gets uploaded to the CDN as-is:
 
 | File | What it is | Size |
 |---|---|---|
@@ -24,14 +29,18 @@ Running the pipeline creates `dist/data/v<version>/`, where the version is set i
 | `countries.v….json` | For every country: name, number of regions, UN member or territory | small |
 | `places/<region>.json` | Every city of one region, largest first (region card: quick-add and search) | ~3,700 files, typically 0.5 KB |
 | `search/*.json` | City search index split into ~24,000 small files by first letters; one search loads one file | ~42 MB total |
+| `flags/<CODE>.svg` | Country flags (`FR`) and region flags (`FR-IDF`), cleaned SVGs, 4:3 (D64) | ~1–5 KB each |
+| `flags.v….json` | Which places have a flag, and the source, author and licence of each (Profile → Credits) | small |
 | `manifest.json` | Sizes, checksums, input files, licences | |
 
 Which countries use a different region level, and how their regions are grouped: `data/region-levels.csv` and `data/groupings/`.
 
-The shared browser/Node code lives in `shared/`:
-- `normalize.js` strips accents and folds case, so `goteborg` = `Göteborg`. It's identical to `pipeline/textnorm.py`, and a test enforces that.
-- `search.js` turns a typed query into ranked suggestions such as `Paris, Île-de-France, FR`.
-- `visits.js` handles the visited-cities list and derives visited regions and countries from it, plus stats.
+The shared browser/Node code lives in `shared/`. It's TypeScript that Node 22 and Vite run directly, with no build step; `npm run typecheck` checks it (D54):
+- `types.ts` defines the shapes every platform agrees on: a saved city (`Visit`), the `Profile`, search suggestions.
+- `normalize.ts` strips accents and folds case, so `goteborg` = `Göteborg`. It's identical to `pipeline/textnorm.py`, and a test enforces that.
+- `search.ts` turns a typed query into ranked suggestions such as `Paris, Île-de-France, FR`.
+- `visits.ts` handles the visited-cities list (removed cities are kept with `deletedAt`, D55) and derives visited regions and countries from it, plus stats.
+- `profile.ts` validates the profile (theme, units, home city).
 
 ## First-time setup on a Mac
 
@@ -39,9 +48,9 @@ The shared browser/Node code lives in `shared/`:
    ```bash
    brew install python@3.13 node@22
    ```
-2. Get the code, and switch to the working branch:
+2. Get the code:
    ```bash
-   git clone https://github.com/RiceBasmaty/regoin-tracker.git && cd regoin-tracker && git checkout claude/epic-galileo-d6ziok
+   git clone https://github.com/RiceBasmaty/region-tracker.git && cd region-tracker
    ```
 3. Build the map data once. This takes about 20 minutes and downloads ~5 GB:
    ```bash
@@ -65,27 +74,44 @@ npm run build        # production build into dist/app/
 npm run preview      # serve the production build at http://localhost:4173
 npm run test:e2e     # real-browser checks of every user flow; screenshots in tests/e2e/screenshots/
 npm run perf         # speed report: first map frame on an emulated mid-range phone (4G, slow 4G)
+npm run upload:data  # upload dist/data to the CDN (see Publishing)
 ```
 
 In the browser console, `regionTracker.map` and `regionTracker.state` help with troubleshooting. Load timing appears as `rt:map-loaded` and `rt:map-ready` in DevTools → Performance.
 
 Where things are:
 - **Map fonts:** `app/public/fonts/` (Noto Sans Regular, Medium and Bold), rebuilt by `pipeline/tools/build_fonts.py`.
-- **Look and feel:** `app/src/styles/tokens.css`. This includes the map's text sizes (`--map-text-*`) and fonts (`--map-font-*`). Raw colours are in the *palette* section and their uses are in the *roles* section; to restyle, change the palette. The map reads its colours from there too.
-- **Saved cities:** stored in the browser (IndexedDB) by `app/src/data/storage.js` and `visits-store.js`. To start fresh: DevTools → Application → Storage → Clear site data.
+- **Look and feel:** `app/src/styles/tokens.css` (all values), `components.css` (buttons, lists, switches…), `app.css` (screen layout); D62. This includes the map's text sizes (`--map-text-*`) and fonts (`--map-font-*`). Raw colours are in the *palette* section and their uses are in the *roles* section; to restyle, change the palette. The map reads its colours from there too.
+- **Saved cities and profile:** stored in the browser (IndexedDB, schema v2) by `app/src/data/storage.js`, `visits-store.js` and `profile-store.js`. Removed cities stay as records with `deletedAt` set. To start fresh: DevTools → Application → Storage → Clear site data.
 - **Map layers:** `app/src/map/style.js`.
 - **Card text:** `app/src/ui/region-model.js`.
+- **Sections and addresses:** `app/src/router.js` (`/`, `/stats`, `/stats/FR`, `/profile`); the Stats and Profile screens are `app/src/views/*.js`, loaded on first visit.
+- **Export and import:** `shared/transfer.ts` (file formats and checks).
 - **Data location:** `app/src/config.js` (set `VITE_DATA_BASE_URL` for a CDN).
+
+## Publishing (DECISIONS D59, D60)
+
+- **The app** deploys itself: every push to GitHub runs the checks and, when they pass, publishes the branch. `main` → https://regions-1fu.pages.dev, other branches → `https://<branch>.regions-1fu.pages.dev` (slashes become dashes). Progress: the repository's **Actions** tab.
+  - One-time set-up: GitHub → repository **Settings → Secrets and variables → Actions → New repository secret**, name `CLOUDFLARE_API_TOKEN`, value: a Cloudflare API token with *Cloudflare Pages: Edit* (and *Workers R2 Storage: Edit* if CI should also upload data).
+- **The map data** is uploaded by hand after the pipeline builds a new version, and *before* pushing the code that uses it:
+  ```bash
+  CLOUDFLARE_API_TOKEN=... npm run upload:data      # or R2_ACCESS_KEY_ID + R2_SECRET_ACCESS_KEY
+  ```
+  It's safe to re-run; only missing files are sent. Files land at `https://data.regions.cc/v<version>/`.
+- The production build reads the data from `VITE_DATA_BASE_URL` (CI sets `https://data.regions.cc`); `npm run dev` keeps using your local `dist/data`.
 
 ## Run the data pipeline
 
 Requirements: Linux or macOS, Python 3.11+, Node 22+, about 6 GB of free disk, and internet access to
-`overturemaps-us-west-2.s3.amazonaws.com`, `download.geonames.org`, `conda.anaconda.org` and PyPI.
+`overturemaps-us-west-2.s3.amazonaws.com`, `download.geonames.org`, `registry.npmjs.org`, `data.regions.cc`, `conda.anaconda.org` and PyPI.
 
 ```bash
 pipeline/run_all.sh            # everything: tools, download, build, tests
 pipeline/run_all.sh --clean    # same, after deleting previous output
+pipeline/run_all.sh --sample   # small test dataset: 11 countries, ~1 minute (D63); output in dist-sample/
 ```
+
+The sample is cut from a full download with `cd pipeline && ../.venv/bin/python make_sample.py` and published with `npm run upload:data -- --fixture dist-sample/fixtures/<file>`. Re-cut it only when the inputs change (a new Overture release or GeoNames refresh).
 
 | Step | First run | Re-run |
 |---|---|---|
@@ -95,12 +121,13 @@ pipeline/run_all.sh --clean    # same, after deleting previous output
 | Tests | ~30 s | ~30 s |
 
 Run single steps from `pipeline/` with `../.venv/bin/python <step>.py`, in this order:
-`download`, `build_regions`, `build_cities`, `build_tiles`, `publish`.
+`download`, `build_regions`, `build_cities`, `build_tiles`, `build_water`, `fetch_region_flags`, `build_flags`, `publish`.
 
 Tests only:
 
 ```bash
-npm test               # search, normaliser, derived regions, map style, card text, colour contrast (Node)
+npm test               # search, normaliser, derived regions, storage upgrade, profile, map style, card text, colour contrast (Node)
+npm run typecheck      # TypeScript check of shared/
 npm run test:pipeline  # data checks: Paris→FR-IDF etc., coverage, shard sizes, tiles (Python)
 ```
 
@@ -117,6 +144,11 @@ npm run demo:search -- paris goteborg moskva "new y" stockholm
 - **A city is in the wrong region:** if the city's GeoNames point is wrong, add a row to `data/city-overrides.csv`. If the boundary is wrong, add a row to `data/region-overrides.csv`. Every row needs a reason. Then re-run.
 - **Updating to a new Overture release:** change `OVERTURE_RELEASE` and `DATA_VERSION` in `pipeline/config.py`, then run `pipeline/run_all.sh --clean`. Every output file name changes, so old and new data never mix in a cache. The region-count test will flag it if a country's regions changed.
 - **A download fails halfway:** just re-run. Overture files resume; GeoNames files are re-downloaded whole, and every zip is integrity-checked.
+- **Flags:** `build/flags.report.json` lists the places shown with a placeholder and any region flag files that were refused. A territory that should use another country's flag goes in `data/flag-overrides.csv`. To pin or block a region flag, add a row to `data/region-flag-overrides.csv` (`region,file,reason`, where `file` is the Commons file name, empty to block). Region flags are chosen in `data/region-flags.json` (in git) and their files come from one archive on our CDN (D64). To refresh the choice from today's Wikidata:
+  1. Run `cd pipeline && ../.venv/bin/python fetch_region_flags.py --lookup`. It takes about 10 minutes and needs a full build. Add `--cached` to re-check the licences without asking Wikidata again.
+  2. Commit and push. The "Region flags" GitHub workflow downloads the files from Wikimedia and stores a new archive. Its summary shows the archive's name and checksum.
+  3. Put those in the `archive` field of `data/region-flags.json` and commit again.
+  4. Run `pipeline/run_all.sh`. On a machine that can't reach data.regions.cc, first run `npm run upload:data -- --get <archive>`.
 - **Fresh city data:** GeoNames is downloaded once and then reused, so rebuilds give identical results. To get today's GeoNames, run `cd pipeline && ../.venv/bin/python download.py --refresh-geonames`, then `pipeline/run_all.sh`.
 
 ## Layout

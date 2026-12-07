@@ -1,0 +1,70 @@
+# Downloads the region flags chosen in data/region-flags.json from Wikimedia Commons and stores them as one
+# checksummed archive on our CDN (DECISIONS D64). Runs here rather than in the build container because
+# Wikimedia rate-limits shared cloud addresses. When the archive named in data/region-flags.json already
+# holds every chosen flag, it only checks that and stops.
+#
+# After a new archive is uploaded, the job summary shows its name and checksum: put them in the
+# "archive" field of data/region-flags.json and commit.
+name: Region flags
+
+on:
+  push:
+    paths:
+      - data/region-flags.json
+      - pipeline/fetch_region_flags.py
+      - .github/workflows/region-flags.yml
+  workflow_dispatch:
+
+concurrency:
+  group: region-flags-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  archive:
+    name: Download region flags and archive them
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment:
+      name: preview
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 703c6c1000eda5fbfd879c49c1601dec
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Is the current archive complete?
+        id: current
+        working-directory: pipeline
+        run: |
+          if python fetch_region_flags.py 2>&1 | tee /tmp/check.log | grep -q "ready (from"; then
+            echo "complete=true" >> "$GITHUB_OUTPUT"
+            echo "The archive in data/region-flags.json holds every chosen flag. Nothing to do." >> "$GITHUB_STEP_SUMMARY"
+          else
+            cat /tmp/check.log
+            echo "complete=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Download from Wikimedia Commons and pack
+        if: steps.current.outputs.complete != 'true'
+        working-directory: pipeline
+        run: python fetch_region_flags.py --download | tee /tmp/pack.log
+      - name: Upload to the CDN
+        if: steps.current.outputs.complete != 'true'
+        run: |
+          file=$(ls dist-fixtures/region-flags-*.tar.gz)
+          node scripts/upload-data.mjs --fixture "$file"
+          sha=$(sha256sum "$file" | cut -d' ' -f1)
+          {
+            echo "### New region flag archive"
+            echo "Put this in the \`archive\` field of \`data/region-flags.json\` and commit:"
+            echo '```json'
+            echo "{\"file\": \"$(basename "$file")\", \"sha256\": \"$sha\", \"bytes\": $(stat -c %s "$file")}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -17,6 +17,8 @@ ATTRIBUTION = [
      "url": "https://docs.overturemaps.org/attribution/"},
     {"data": "Cities and city names", "source": "GeoNames (cities1000, alternateNamesV2)", "licence": "CC BY 4.0",
      "notice": "City data © GeoNames (geonames.org), CC BY 4.0", "url": "https://www.geonames.org/"},
+    {"data": "Country and territory flags", "source": f"flag-icons {C.FLAG_ICONS['version']}", "licence": C.FLAG_ICONS["licence"],
+     "notice": f"Flags: {C.FLAG_ICONS['author']} (MIT)", "url": C.FLAG_ICONS["home"]},
 ]
 
 
@@ -33,6 +35,8 @@ def main():
             files[f.name] = {"bytes": f.stat().st_size, "sha256": sha256(f)}
     search = sorted((C.DIST / "search").glob("*.json"))
     files["search/"] = {"files": len(search), "bytes": sum(p.stat().st_size for p in search)}
+    flags = sorted((C.DIST / "flags").glob("*.svg"))
+    files["flags/"] = {"files": len(flags), "bytes": sum(p.stat().st_size for p in flags)}
     inputs = json.loads((C.BUILD / "inputs.json").read_text()) if (C.BUILD / "inputs.json").exists() else {}
     manifest = {
         "dataVersion": C.DATA_VERSION,

@@ -7,6 +7,10 @@ node_modules/
 
 # Pipeline downloads and outputs (rebuilt by `pipeline/run_all.sh`)
 pipeline/cache/
+pipeline/cache-sample/
 build/
 dist/
+build-sample/
+dist-sample/
+dist-fixtures/
 tests/e2e/screenshots/

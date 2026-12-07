@@ -1,4 +1,6 @@
-# Region Tracker
+# Regions
+
+Repository: `region-tracker`. The product was called Region Tracker until 2026-12-05 (D45).
 
 A web app where a user logs the cities they've visited. Each city fills in its region (and country) on a world map that can be viewed flat or as a globe.
 
@@ -37,7 +39,7 @@ Visited cities:
 
 ## Non-negotiable data rules
 
-1. **The city is the source of truth.** Store visits as cities (`cityId, name, lat, lon, countryIso, regionId, addedAt`). Visited regions and countries are always **derived** from the stored cities, never stored as independent truth.
+1. **The city is the source of truth.** Store visits as cities (`cityId, name, lat, lon, countryIso, regionId, addedAt`; MVP 1 adds `source, updatedAt, deletedAt` for sync, D53). A visit is identified by user + `cityId`, so one city can never be saved twice. Visited regions and countries are always **derived** from the stored cities, never stored as independent truth.
 2. **Regions are OSM `admin_level = 4`**, sourced from Overture Maps *divisions*. If a country has no level-4 units, fall back to the nearest available level (3, then 5, then 6). Keep a small override table (`data/region-overrides.*`) for exceptions, and document each one. Some countries use a different level by decision (`data/region-levels.csv`, DECISIONS D36, D41): UK ceremonial counties / council areas, Slovenia, North Macedonia and Malta statistical regions, Serbia districts, France's 22 historical regions.
 3. **Region keys are ISO 3166-2 codes** (e.g. `FR-IDF`, `SE-AB`). Use a documented fallback ID only where ISO has no code.
 4. **A city's region is precomputed at build time** with a spatial join (point-in-polygon) and shipped inside the city index. The browser does no geometry lookups for indexed cities. A runtime point-in-polygon fallback is fine for places that aren't in the index.
@@ -47,12 +49,14 @@ Visited cities:
 
 ## Architecture direction (you may change with a recorded reason)
 
-- **Static-first.** The MVP has no backend: app, map tiles, and city index are static files on a CDN. User data is stored locally (IndexedDB), with JSON export and import.
+- **Static-first, local-first.** Everything that is the same for all users (app, map tiles, city index, flags, shapes) is static files on a CDN. User data lives on the device first (IndexedDB), with export and import, and works signed out and offline.
+- **Installable web app (PWA)** for phone and desktop in the MVP; no iOS app yet (D46).
 - **Map:** MapLibre GL JS (v6) with a flat map/globe toggle; region fills via `feature-state`; boundaries served as PMTiles.
 - **Basemap:** a minimal custom style (land, water, lakes, major rivers, borders, a clear text hierarchy by size and weight, no uppercase), not a busy street map. Built from our own data plus Natural Earth (D19, D42, D43).
 - **City index:** built from GeoNames `cities1000` (or Overture localities if you have a good reason), sharded by name prefix so each search loads only a small file.
 - **Hosting:** Cloudflare Pages (app) and R2 (tiles and index), with long cache headers on versioned files.
-- **Later (post-MVP):** Supabase for accounts and sync (auth, row-level security on every table, PostGIS for re-tagging cities when boundaries change). The local-first store stays primary on the device.
+- **Accounts and sync in the MVP, optional for the user (D47):** Supabase in the EU (Postgres + Auth, row-level security on every table). Sign-in with Google and an email link; Apple comes with the iOS app (D48). One live row per user and city (D53). The device copy stays primary; sync runs in the background.
+- **One shared core:** `shared/` holds every piece of logic that decides a number (search, derived regions, statistics, sync rules), with no browser code, so a later iOS app shows the same numbers.
 - **Frontend framework, build tool, libraries:** your call. Optimise for small bundle size, long-term maintainability, and easy theming.
 
 ## Design and quality bar
@@ -66,13 +70,18 @@ Visited cities:
 
 ## Phases
 
-0. **Data pipeline:** region and country PMTiles, a city index with precomputed regions, and validation tests. No UI yet. ✅
-1. **Map shell:** map/globe toggle, borders, hover, click popup. ✅
-2. **Add a city (search):** the search flow above, saving visits, region highlighting, city dots. ✅
-3. **Map-first adding + better regions:** cities on the map (dots, names when zoomed in, show/hide control), tap a city → popup with Add/Remove, quick-add chips and scoped search in the region card, per-country region levels (D35, D36). Never a region without a city. ✅
-3.1 **Map readability:** text hierarchy by size and weight, fewer dots, lakes and major rivers, France's 22 historical regions, "Map display" panel (city dots / names) (D41–D44). ✅
-4. **Progress and polish:** visited-cities list, small counter (cities · countries · regions), export/import, flags, accessibility, attribution.
-5. **Deploy and harden:** Cloudflare (free tier), caching, edge-served tiles, security headers (CSP), error logging, performance check.
-6. **Post-MVP:** accounts and sync (Supabase).
+Built so far: 0 data pipeline, 1 map shell, 2 add a city, 3 map-first adding + region levels, 3.1 map readability. All ✅.
+
+The MVP (decided 2026-12-05, D45–D53; full plan and task list in the shared doc *Regions — MVP North Star*, short version in `ROADMAP.md`):
+
+- **Set-up:** repo aligned with the plan, accounts, domain.
+- **MVP 1. Foundations:** sync-ready data model, typed shared core, navigation (Map · Stats · Profile), Profile, cities list, export/import, tokens and shared components, CI, preview deploys.
+- **MVP 2. Flags:** country flags and licensed region flags.
+- **MVP 3. Statistics v1:** headline, world grid, countries, country pages, cities list, share image. Built only from saved cities; no visit dates.
+- **MVP 4. Accounts, sync and PWA:** Supabase, sync, offline, security headers, rate limits, error logging.
+- **MVP 5. Design glow-up:** Dmitry's design system applied everywhere.
+- **MVP 6. Launch:** domain, privacy policy, audits, closed beta, public.
+
+Not in the MVP: iOS app, Sign in with Apple, trips, visit dates, routes, photos, friends.
 
 Definition of done for each phase: it works, it's tested, `DECISIONS.md` is updated, `README.md` explains how to run it, and Dmitry has a click-through checklist.

@@ -8,13 +8,13 @@
 // any other punctuation becomes a space -> collapse spaces.
 import foldMap from './fold-map.json' with { type: 'json' };
 
-const FOLD = foldMap.map;
+const FOLD: Record<string, string> = foldMap.map;
 // Combining Diacritical Marks (Latin, Greek, Cyrillic) + Arabic vowel marks.
 // Japanese voicing marks etc. are deliberately kept: removing them changes the word.
 const STRIP_MARKS = /[̀-ًͯ-ٰٟ]/g;
 const NOT_WORD = /[^\p{L}\p{N}\p{M}]+/gu;
 
-export function normalize(input) {
+export function normalize(input: unknown): string {
   if (typeof input !== 'string') return '';
   let s = input.normalize('NFD').toLowerCase().replace(STRIP_MARKS, '').normalize('NFC');
   let out = '';

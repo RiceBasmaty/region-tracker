@@ -12,7 +12,7 @@ def shard_name(prefix):
 
 
 def resolve(q, split):
-    """Mirror of shardPrefixFor() in shared/search.js."""
+    """Mirror of shardPrefixFor() in shared/search.ts."""
     n = 2
     while len(q) > n and q[:n] in split:
         n += 1
@@ -67,12 +67,12 @@ def test_every_city_is_findable_by_its_name(cities, search_dir, manifest):
 
 def test_normalizer_matches_javascript(cities):
     """The index is built with the Python normaliser and queried with the JS one."""
-    sample = cities.name.sample(20_000, random_state=1).tolist() + [
+    sample = cities.name.sample(min(20_000, len(cities)), random_state=1).tolist() + [
         "Île-de-France", "Göteborg", "Łódź", "N'Djamena", "İstanbul", "Москва", "東京", "ゴ", "Ærøskøbing",
         "São Paulo", "Straße", "Đà Nẵng", "Þórshöfn", "‘Ajlūn", "  New   York ", "Zürich"]
     js = subprocess.run(
         ["node", "--input-type=module", "-e",
-         "import {normalize} from './shared/normalize.js';"
+         "import {normalize} from './shared/normalize.ts';"
          "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.stringify(JSON.parse(s).map(normalize))));"],
         input=json.dumps(sample), capture_output=True, text=True, check=True, cwd=C.ROOT).stdout
     diffs = [(s, p, j) for s, p, j in zip(sample, map(normalize, sample), json.loads(js)) if p != j]

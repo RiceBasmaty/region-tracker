@@ -1,6 +1,6 @@
 // What the region card says. Pure function (no DOM), unit-tested in tests/region-model.test.js.
-import { deriveVisited } from '../../../shared/visits.js';
-import { normalize } from '../../../shared/normalize.js';
+import { deriveVisited } from '../../../shared/visits.ts';
+import { normalize } from '../../../shared/normalize.ts';
 
 export const QUICK_ADD = 8;
 
@@ -24,7 +24,18 @@ export function filterPlaces(places, query, limit = QUICK_ADD) {
  * @param {string} rid region key (e.g. "FR-IDF")
  * @param {{regions?: object, countries?: object, visits?: object[]}} ctx metadata (may still be loading) + visits
  */
-export function describeRegion(rid, { regions, countries, visits = [], places = null } = {}) {
+/**
+ * Which flag a region shows (D64): its own, else its country's, else the neutral placeholder
+ * (disputed areas without an agreed flag, D8). null while flags are still loading.
+ */
+export function flagFor(rid, cc, flags) {
+  if (!flags) return null;
+  if (flags.flags?.[rid]) return { code: rid, kind: 'region', fit: flags.flags[rid].fit ?? 'cover' };
+  if (flags.flags?.[cc]) return { code: cc, kind: 'country', fit: 'cover' };
+  return { code: null, kind: 'none' };
+}
+
+export function describeRegion(rid, { regions, countries, flags = null, visits = [], places = null } = {}) {
   const r = regions?.[rid];
   const cc = r?.cc ?? rid.split('-')[0];
   const c = countries?.[cc];
@@ -41,6 +52,7 @@ export function describeRegion(rid, { regions, countries, visits = [], places = 
     // A whole-country region (Vatican City, Gibraltar...) would repeat its own name.
     placeLine: countryName === name ? null : countryName,
     countryIso: cc,
+    flag: flagFor(rid, cc, flags),
     isTerritory: c ? c.un === false : false,
     visited: n > 0,
     status: n === 0 ? 'Not visited yet' : `Visited · ${n} ${n === 1 ? 'city' : 'cities'}`,

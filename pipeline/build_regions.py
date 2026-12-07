@@ -218,7 +218,8 @@ def main():
         if name == "countries":
             counts = regions.cc.value_counts()
             un = {l.strip() for l in C.UN_MEMBERS.read_text().splitlines() if l.strip() and not l.startswith("#")}
-            missing = un - set(meta)
+            expected = un & set(C.SAMPLE_COUNTRIES) if C.SAMPLE else un   # sample mode: only its countries (D63)
+            missing = expected - set(meta)
             if missing:
                 sys.exit(f"UN member states missing from Overture countries: {sorted(missing)}")
             for cc in meta:

@@ -1,4 +1,4 @@
-"""Search-text normaliser. MUST stay identical to shared/normalize.js.
+"""Search-text normaliser. MUST stay identical to shared/normalize.ts.
 
 The city index is built with this function and the browser queries it with the
 JavaScript twin; pipeline/tests/test_normalize_parity.py checks they agree.

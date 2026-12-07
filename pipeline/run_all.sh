@@ -2,12 +2,22 @@
 # Rebuilds all published data from scratch and tests it.
 #   pipeline/run_all.sh            full run (downloads are cached in pipeline/cache/)
 #   pipeline/run_all.sh --clean    also delete previous build output first
+#   pipeline/run_all.sh --sample   the small test dataset (a few countries, ~3 minutes; D63)
 set -euo pipefail   # stop at the first failing step
 cd "$(dirname "$0")/.."
 ROOT=$PWD
 step() { printf '\n== %s ==  (%s)\n' "$1" "$(date +%H:%M:%S)"; }
 
-if [ "${1:-}" = "--clean" ]; then rm -rf build dist; fi
+for arg in "$@"; do
+  case "$arg" in
+    --sample) export PIPELINE_SAMPLE=1 ;;
+    --clean)  CLEAN=1 ;;
+    *) echo "unknown option: $arg"; exit 2 ;;
+  esac
+done
+if [ -n "${CLEAN:-}" ]; then
+  if [ -n "${PIPELINE_SAMPLE:-}" ]; then rm -rf build-sample dist-sample/data; else rm -rf build dist; fi
+fi
 
 step "1/7 tools";       pipeline/setup.sh
 cd pipeline
@@ -18,9 +28,11 @@ step "4/7 cities";      $PY build_cities.py > /dev/null
                         echo "report: build/cities.report.json"
                         $PY build_places.py
                         $PY build_water.py
+                        $PY fetch_region_flags.py      # region flag files from our archive (D64)
+                        $PY build_flags.py
 step "5/7 map tiles";   $PY build_tiles.py
 step "6/7 publish";     $PY publish.py
 cd "$ROOT"
 step "7/7 tests";       $PY -m pytest -q pipeline/tests
                         npm test --silent
-echo; echo "Done. Upload-ready files: dist/data/"
+if [ -n "${PIPELINE_SAMPLE:-}" ]; then echo; echo "Done (sample). Output: dist-sample/data/"; else echo; echo "Done. Upload-ready files: dist/data/"; fi

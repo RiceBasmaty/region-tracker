@@ -1,0 +1,20 @@
+{
+  "_comment": "The small test dataset (DECISIONS D63): the pipeline's real inputs cut down to these countries by pipeline/make_sample.py, published at https://data.regions.cc/fixtures/<file>. CI rebuilds and tests the map data from it. Chosen to cover every rule the tests check: France's historical regions, UK counties, Slovenia/North Macedonia/Malta statistical regions, Serbian districts, Swiss border cities, an island country, a country with no regions (Vatican), and a microstate.",
+  "countries": [
+    "FR",
+    "GB",
+    "SE",
+    "SI",
+    "MK",
+    "MT",
+    "RS",
+    "CH",
+    "VA",
+    "IS",
+    "LU"
+  ],
+  "overtureRelease": "2026-10-21.0",
+  "file": "sample-2026-10-21.0-7c8a410872.tar.gz",
+  "sha256": "7c8a4108722fb1ebb2aedf2aeb40ad984d47a5240371e37d57528437185a86f0",
+  "bytes": 93475924
+}
