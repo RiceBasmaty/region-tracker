@@ -11,7 +11,9 @@ Product brief and rules: [`CLAUDE.md`](CLAUDE.md). The plan for the remaining ph
 - Phase 2 (add a city): done. Search, save cities on the device, city dots, visited regions and countries, fly-to, "Added · Undo".
 - Phase 3 (map-first adding + better regions): done. Cities on the map, tap a city to add it, quick-add and region search in the region card, remove from the card, UK counties, and statistical regions for Slovenia, North Macedonia and Malta, plus Serbian districts.
 - Phase 3.1 (map readability): done. Text hierarchy by size and weight, fewer dots, lakes and major rivers, France's 22 historical regions, and a "Map display" panel (city dots / names).
-- MVP phase 1 (foundations), in progress: typed shared core, browser storage v2, navigation (Map · Stats · Profile), counter on the map, cities list, Profile (theme, units, home city, export and import, credits). See [`ROADMAP.md`](ROADMAP.md).
+- MVP phase 1 (foundations): done. Typed shared core, browser storage v2, navigation (Map · Stats · Profile), counter on the map, cities list, Profile (theme, units, home city, export and import, credits).
+- MVP phase 2 (flags): done. Country and region flags, with the source and licence of each in Profile → Credits.
+- Next: MVP phase 3 (statistics). See [`ROADMAP.md`](ROADMAP.md).
 
 ## What Phase 0 produces
 
