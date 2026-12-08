@@ -39,7 +39,7 @@ Visited cities:
 
 ## Non-negotiable data rules
 
-1. **The city is the source of truth.** Store visits as cities (`cityId, name, lat, lon, countryIso, regionId, addedAt`; MVP 1 adds `source, updatedAt, deletedAt` for sync, D53). A visit is identified by user + `cityId`, so one city can never be saved twice. Visited regions and countries are always **derived** from the stored cities, never stored as independent truth.
+1. **The city is the source of truth.** (From MVP 4 a saved place can also be a nature place, `kind: 'nature'`, id `wd:<QID>`, which fills its region the same way; D69.) Store visits as cities (`cityId, name, lat, lon, countryIso, regionId, addedAt`; MVP 1 adds `source, updatedAt, deletedAt` for sync, D53). A visit is identified by user + `cityId`, so one city can never be saved twice. Visited regions and countries are always **derived** from the stored cities, never stored as independent truth.
 2. **Regions are OSM `admin_level = 4`**, sourced from Overture Maps *divisions*. If a country has no level-4 units, fall back to the nearest available level (3, then 5, then 6). Keep a small override table (`data/region-overrides.*`) for exceptions, and document each one. Some countries use a different level by decision (`data/region-levels.csv`, DECISIONS D36, D41): UK ceremonial counties / council areas, Slovenia, North Macedonia and Malta statistical regions, Serbia districts, France's 22 historical regions.
 3. **Region keys are ISO 3166-2 codes** (e.g. `FR-IDF`, `SE-AB`). Use a documented fallback ID only where ISO has no code.
 4. **A city's region is precomputed at build time** with a spatial join (point-in-polygon) and shipped inside the city index. The browser does no geometry lookups for indexed cities. A runtime point-in-polygon fallback is fine for places that aren't in the index.
@@ -77,11 +77,13 @@ The MVP (decided 2026-12-05, D45–D53; full plan and task list in the shared do
 - **Set-up:** repo aligned with the plan, accounts, domain.
 - **MVP 1. Foundations:** sync-ready data model, typed shared core, navigation (Map · Stats · Profile), Profile, cities list, export/import, tokens and shared components, CI, preview deploys.
 - **MVP 2. Flags:** country flags and licensed region flags.
-- **MVP 3. Statistics v1:** headline, world grid, countries, country pages, cities list, share image. Built only from saved cities; no visit dates.
-- **MVP 4. Accounts, sync and PWA:** Supabase, sync, offline, security headers, rate limits, error logging.
+- **MVP 3. Statistics v1:** Stats hub (D66): Overview, Atlas (world grid, countries table, 7 continent pages, country pages), Records, Cities list, share images. Built only from saved cities; no visit dates. Structure: `docs/product-structure.md`.
+- **MVP 4. Accounts, sync and PWA:** Supabase, sync, offline, security headers, rate limits, error logging; `kind` field on visits before sync (D69); fast start imports (D70). Plan: `docs/plan-fast-start-and-nature-places.md`.
 - **MVP 5. Design glow-up:** Dmitry's design system applied everywhere.
 - **MVP 6. Launch:** domain, privacy policy, audits, closed beta, public.
 
-Not in the MVP: iOS app, Sign in with Apple, trips, visit dates, routes, photos, friends.
+Not in the MVP: iOS app, Sign in with Apple, trips, visit dates, routes, photos, friends, nature places as a feature (only their data field is, D69). Open: whether imports keep dates (D71).
+
+Sections: Map · Stats · Trips (after the MVP) · Profile. Seven continents (D68).
 
 Definition of done for each phase: it works, it's tested, `DECISIONS.md` is updated, `README.md` explains how to run it, and Dmitry has a click-through checklist.

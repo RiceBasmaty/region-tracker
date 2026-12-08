@@ -23,14 +23,18 @@ Each phase ends at a gate. The data model comes first because everything builds 
 | Set-up | Align the repo with the plan, record decisions, rename to Regions, accounts and domain | Repo and services ready | ✅ done (regions.cc, Cloudflare, Supabase); final name open |
 | 1. Foundations | Sync-ready data model, typed shared core, navigation (Map · Stats · Profile), Profile, cities list, export/import, tokens and shared components, CI, preview deploys | Works on a real phone from the preview link | ✅ done 2026-12-06 |
 | 2. Flags | Country flags (MIT set), region flags from Wikimedia with a licence per file, country flag as fallback | Every region card shows a flag | ✅ done 2026-12-06 (map data 2026-10.4, D64) |
-| 3. Statistics v1 | Headline, world grid, countries, country pages, cities list, share image; pipeline adds continents, land areas, country shapes | Stats match the map; opens in < 300 ms | planned |
-| 4. Accounts, sync and PWA | Supabase sign-in (Google, email link), sync, account deletion, row-level security; installable and offline; security headers, rate limits, error logging, analytics | The same cities on a phone and a laptop | planned |
+| 3. Statistics v1 | Stats hub (D66): Overview, Atlas (world grid and countries table, 7 continent pages, country pages), Records, Cities at `/stats/cities`, share images per result; pipeline adds continents, land areas, country shapes | Stats match the map; every Stats page opens in < 300 ms | planned |
+| 4. Accounts, sync and PWA | Supabase sign-in (Google, email link), sync, account deletion, row-level security; installable and offline; security headers, rate limits, error logging, analytics; `kind` field on visits before sync (D69); **fast start** (D70): Quick pick, Paste a list, Google Timeline, photos from a computer, review screen | The same cities on a phone and a laptop; a new user adds 20+ places in under 5 minutes | planned |
 | 5. Design glow-up | Dmitry's design system applied to every screen and state, both themes | Every screen matches the design system | planned |
 | 6. Launch | Domain, privacy policy, credits, accessibility and speed audits, closed beta of 10–20 friends | Public launch | planned |
 
 **Not in the MVP** (designed for in the data model, not built): iOS app, Sign in with Apple, trips, visit dates, routes, photos, friends, the scroll-driven stats story.
 
-**After the MVP, in order of value:** trips (a 4th tab; dates come from trips), routes on the map, the iOS app, sharing with friends, the stats story.
+**After the MVP, in order of value:** nature places (catalogue, search, map markers, Places in Stats; D69), trips (a 4th tab; dates come from trips), routes on the map, the iOS app (with photo-library import, D70), sharing with friends, the stats story.
+
+**Product structure and plans:** [`docs/product-structure.md`](docs/product-structure.md) (sections, Stats pages, where each insight lives) and [`docs/plan-fast-start-and-nature-places.md`](docs/plan-fast-start-and-nature-places.md).
+
+**Open:** whether imports keep the dates they find (D71).
 
 ## Finished phases
 

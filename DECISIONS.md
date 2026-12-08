@@ -2,6 +2,38 @@
 
 Newest first within each phase. Format: decision, reason, alternatives considered.
 
+## Product structure, fast start and nature places (2026-12-07 / 08)
+
+Proposed in this project's planning thread; full write-ups in [`docs/product-structure.md`](docs/product-structure.md) and [`docs/plan-fast-start-and-nature-places.md`](docs/plan-fast-start-and-nature-places.md).
+
+### D66. Stats is a hub: Overview, Atlas, Records, Cities ✅ *Dmitry, 2026-12-07*
+- **Decision:** tabs stay Map · Stats · Profile, with Trips as the 4th tab after the MVP. The tab keeps the name "Stats". Inside it, `/stats` is an **Overview** (headline, continents strip, record highlights, almost-complete countries, recently added, Share) that leads to the **Atlas** (`/stats/world` → `/stats/<continent>` → `/stats/FR`, label "Atlas"), **Records** (`/stats/records`) and **Cities** (`/stats/cities`, moved off `/stats`). Sharing is a button on each result, not a page.
+- **Addresses:** country codes in capitals, every other Stats page a lowercase word, so they never collide; a region page can later sit at `/stats/FR/IDF`. `/stats` and `/stats/FR` keep working (D56).
+- **Reason:** each page answers one question a traveller asks (how far, where exactly, what's remarkable, which cities), instead of one long page with subpages. The map's region card links straight to the Country page, the most common way in.
+- **Alternatives:** one Stats page with tabs (everything competes for the first screen); a separate Share page (people share a specific achievement, so the button belongs on it).
+
+### D67. Continent pages and Records are part of MVP 3 ✅ *Dmitry, 2026-12-07*
+- Adds to D50's scope. Both use only data MVP 3 already adds to the pipeline (continents, land areas, country shapes) plus city population and coordinates.
+
+### D68. Seven continents ✅ *Dmitry, 2026-12-07*
+- Africa, Antarctica, Asia, Europe, North America, Oceania, South America. Antarctica has no UN members, so it holds territories only. Slugs: `africa`, `antarctica`, `asia`, `europe`, `north-america`, `oceania`, `south-america`.
+
+### D69. Nature places are a second kind of saved place ✅ *Dmitry, 2026-12-08*
+- **Decision:** parks, mountains, lakes, glaciers, waterfalls and other well-known natural sites can be saved like cities and **fill their region**. They have their own icon on the map and in search, and always rank **below cities** in search. A Stats section for them may come later.
+- **Model:** a visit gains `kind: 'city' | 'nature'`; nature ids are `wd:<Wikidata QID>` next to `gn:<GeoNames id>`. Identity stays user + place id (D53). Data rule 1 becomes "the place (city or nature place) is the source of truth"; regions and countries stay derived. Each nature place has one anchor point, placed in a region at build time (rule 4).
+- **Timing:** the `kind` field goes into the data model and the database **before sync goes live in MVP 4**, so no saved data ever needs converting. The catalogue, search, map markers and Places in Stats come right after launch.
+- **Data:** Wikidata (CC0) for the catalogue; outlines from OSM via Overture (ODbL) where needed. Not the World Database on Protected Areas (non-commercial licence).
+- **Still ruled out:** a free "I was here" pin (D35).
+
+### D70. Fast start: four import routes in MVP 4, all on the device ✅ *Dmitry, 2026-12-08*
+- **Decision:** a first-run screen offers Quick pick (countries, then city chips), Paste a list, Google Maps Timeline file, and photos from a computer (folder or Google Photos Takeout). Phone photo-library scanning comes with the iOS app. Every import except Quick pick ends in a review screen; nothing is saved until the user taps Add.
+- **Photos from chats and the internet** are kept out by four checks: has a location, taken by a camera (make/model and original date), repeated evidence (2+ days or 3+ photos = sure), and the review screen (unsure places start unticked).
+- **Reason:** websites can't reliably read photo locations on phones (checked 2026-12-07): iOS Safari strips GPS unless the user enables it in the picker, Android's picker strips it by default, and Google Photos' picker API removes it. Files on a computer keep it.
+- **Privacy and cost:** files are read in the browser and never uploaded.
+
+### D71. Import dates: undecided
+- **Open (Dmitry, 2026-12-08):** whether imports keep the dates they find (for Trips later). Most people just want to track regions, and dates could make importing slower. Until decided, imports save places only and D50 stands.
+
 ## Name (2026-12-06)
 
 ### D65. The product is called Utmark
