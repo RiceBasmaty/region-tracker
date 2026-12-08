@@ -76,6 +76,29 @@ const GERMANY = [10.4, 51.1];
     await page.waitForSelector('#tooltip:not([hidden])');
     assert.match(await page.textContent('#tooltip'), /· Germany$/);
   });
+  await check('hovering or clicking empty space beside the globe shows no region', async () => {
+    // Find a point in space where MapLibre still reports a region "behind" it (the bug),
+    // and where nothing else (search bar, buttons) covers the map.
+    const space = await page.evaluate(() => {
+      const m = window.regionTracker.map;
+      const c = m.getCanvas().getBoundingClientRect();
+      for (let y = 10; y < c.height; y += 20) for (let x = 10; x < c.width; x += 20) {
+        const back = m.project(m.unproject([x, y]));
+        if (Math.hypot(back.x - x, back.y - y) < 20) continue;          // on (or right at the edge of) the planet
+        if (!m.queryRenderedFeatures([x, y], { layers: ['regions-fill'] }).length) continue;
+        if (document.elementFromPoint(c.left + x, c.top + y) !== m.getCanvas()) continue;
+        return { x: c.left + x, y: c.top + y };
+      }
+      return null;
+    });
+    assert.ok(space, 'expected a spot in space with a region behind it');
+    await page.mouse.move(space.x, space.y, { steps: 5 });
+    await page.waitForSelector('#tooltip', { state: 'hidden' });
+    assert.equal(await page.evaluate(() => window.regionTracker.map.getCanvas().style.cursor), '');
+    await page.mouse.click(space.x, space.y);
+    assert.ok(await page.isHidden('#region-card'));
+    assert.equal(await page.evaluate(() => window.regionTracker.state.selected ?? null), null);
+  });
   await check('clicking Île-de-France opens the card: Île-de-France, France, not visited', async () => {
     await page.evaluate(() => window.regionTracker.map.jumpTo({ center: [2.35, 48.86], zoom: 6 }));
     await page.waitForFunction(() => window.regionTracker.map.loaded());

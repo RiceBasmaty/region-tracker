@@ -70,8 +70,16 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
     hovered = id;
     if (id != null) map.setFeatureState({ ...REGION, id }, { hover: true });
   };
+  // On the globe the pointer can sit in empty space next to the planet. MapLibre still
+  // reports the region "behind" that point, so every pointer action first checks that it
+  // is over the map surface. Public API only: screen -> map -> screen lands on the same
+  // pixel on the planet, but off it MapLibre snaps to the globe's edge, which is elsewhere.
+  const onSurface = (point) => {
+    const back = map.project(map.unproject(point));
+    return Math.hypot(back.x - point.x, back.y - point.y) < 2;
+  };
   map.on('mousemove', 'regions-fill', (e) => {
-    const id = e.features?.[0]?.id ?? null;
+    const id = onSurface(e.point) ? (e.features?.[0]?.id ?? null) : null;
     setHover(id);
     canvas.style.cursor = id != null ? 'pointer' : '';
     onHover?.(id, e.point);
@@ -91,6 +99,7 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
   }
   // A city dot under the pointer (with a finger-sized margin) wins over the region around it.
   function cityAt(point) {
+    if (!onSurface(point)) return null;
     const pad = 8;
     const box = [[point.x - pad, point.y - pad], [point.x + pad, point.y + pad]];
     const layers = CITY_LAYERS.filter((l) => map.getLayer(l) && map.getLayoutProperty(l, 'visibility') !== 'none');
@@ -108,7 +117,8 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
   map.on('click', (e) => {
     const city = cityAt(e.point);
     if (city && onCityClick) { onCityClick(city); return; }
-    const f = map.queryRenderedFeatures(e.point, { layers: ['regions-fill'] })[0];
+    // A click in space works like a click on the sea: it clears the selection.
+    const f = onSurface(e.point) ? map.queryRenderedFeatures(e.point, { layers: ['regions-fill'] })[0] : null;
     const id = f?.id ?? null;
     select(id);
     onSelect?.(id, e.lngLat);
