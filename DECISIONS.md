@@ -2,6 +2,37 @@
 
 Newest first within each phase. Format: decision, reason, alternatives considered.
 
+## Design glow-up: the Utmark design system (2026-12-08)
+
+Asked by Dmitry: "a design glow-up before statistics": migrate the app to the Utmark design system and UI example, adjust the map, rename the app to Utmark. The example's sections and content (Countries, a Norway page, trips) were only an illustration; the app keeps Map · Stats · Profile.
+
+### D72. The app uses the Utmark design system, ported to our own code
+- **Decision:** the design system's colours (chalk light, night dark), type (Utmark Display for titles, Inter for text, Geist Mono for figures), spacing, radii, motion, icons and shell are now the app's. The page is the design system's AppShell: a left bar on the "ground" colour that folds to a 76px rail (the `[` key or "Fold menu", remembered on the device), the view on one paper sheet with 22px corners, and a bottom tab bar under 760px (the design system's breakpoint; it was 640px). Map controls are glass (paper at 88%, blurred, hairline edge): search and Map/Globe top left, zoom and map display top right, your counts and the shade legend bottom left.
+- **How:** the design system ships React components. We **didn't** add React: its CSS rules, tokens, icons and logo were copied into our existing files (`tokens.css`, `components.css`, `app.css`, `ui/icons.js`, `public/icons/`). The token test rules from D34 still hold (roles use the palette, contrast checked in both themes, no raw values in components).
+- **Voice:** sentence case everywhere, no uppercase or letter-spaced labels (the old card had small caps above the title), no exclamation marks, no emoji.
+- **Reason:** React would add about 45 KB to every visit for no visible gain; the app is small and already organised around tokens, so the port changed values and layout, not behaviour.
+- **Fonts are self-hosted** (`app/public/fonts/web`, SIL Open Font License): no font service sees our users, and they're cached with the app. They cover Latin; other alphabets use the device's sans-serif.
+- **Kept from before:** all features, addresses, keyboard use and screen-reader labels; `region-tracker` storage and data file names (D65); the export format id, so old exports still import.
+- **Not taken from the example (yet):** hillshade (needs an elevation-tile host and its licence check; candidates for MVP 6), a "locate me" button (needs location permission, which our security headers switch off; it would only centre the map), the Heat/Regions layer switch (we have one layer, see D73).
+- **Alternatives:** use the React bundle as is (bigger, a second way of building screens); restyle only colours (wouldn't match the design's layout and shell).
+
+### D73. A region's shade = how many of your cities are in it ✅ *Dmitry, 2026-12-08*
+- **Decision:** visited regions are filled with the design system's five-step blue scale (night: indigo to peach) by the number of saved cities in them: **1, 2–3, 4–5, 6–9, 10+**. A legend "Cities in region" sits on the map; the region card's dot shows the same shade.
+- **Why it differs from the design system:** there, colour means *days spent*. We don't store visit dates in the MVP (D50, D71), so the scale counts cities instead. If Trips with dates arrive, the same steps can switch to days.
+- **How:** the step is a number computed in `shared/visits.ts` (`heatStep`, `regionHeat`), tested, and given to the map as feature-state `heat` 1–5; regions stay derived from cities (data rule 1). Explored-region borders are ink at 35%, visited-country borders ink at 60%, hover and selection are ink outlines.
+- **Alternatives:** one colour for every visited region (what we had; simpler but says less); shading countries by share of regions explored (that's a Stats question, MVP 3).
+
+### D74. Map labels in Inter; the map follows the Utmark map spec
+- **Decision:** map glyphs are now Inter Regular, Medium and SemiBold (built by `pipeline/tools/build_fonts.py` from `@fontsource/inter@5.3.1`, OFL) with Latin, Latin Extended, Cyrillic, Greek and Vietnamese. Noto Sans was removed. Land is white (night: charcoal) on a pale sea, borders quiet grey, your city dots ink with a white ring, other cities hollow rings, the globe floats on paper with a thin mist rim.
+- **Two small departures, for readability:** the globe's rim is half as strong as in the design file (land near the edge faded away); visited-country borders are a little thinner than the spec (0.8/1.2/1.8 px instead of 0.9/1.6/2.2), because country outlines include coasts and Norway's fjords turned into a scribble.
+- **Reason:** the design system says "Inter for every label"; the design's own file only covers Latin, which would drop letters in Polish, Czech, Greek and Cyrillic names, so we build the glyphs from the full Inter.
+
+### D75. Logo: mark A, the carved cloudberry ✅ *Dmitry, 2026-12-08*
+- The single-ink cloudberry (mark A) and the lowercase "utmark" wordmark sit at the top of the left bar; they follow the text colour, so they work in both themes. The browser tab icon is the design system's app icon (paper mark on an ink tile).
+
+### D76. The design glow-up comes before Statistics ✅ *Dmitry, 2026-12-08*
+- MVP 5 (design) moved ahead of MVP 3 (Statistics), so Stats is built once, in the final look. The rename to Utmark (D65) is done in the app; the domain, the Pages project name and the installable-app name follow when the domain is chosen.
+
 ## Product structure, fast start and nature places (2026-12-07 / 08)
 
 Proposed in this project's planning thread; full write-ups in [`docs/product-structure.md`](docs/product-structure.md) and [`docs/plan-fast-start-and-nature-places.md`](docs/plan-fast-start-and-nature-places.md).

@@ -3,6 +3,8 @@
 // Desktop: floating card; phone: bottom sheet (CSS). Text is always set with textContent.
 import { filterPlaces } from './region-model.js';
 import { dataUrl } from '../config.js';
+import { heatStep } from '../../../shared/visits.ts';
+import { icon } from './icons.js';
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -41,7 +43,9 @@ export function createRegionCard(root, { onClose, onAdd, onRemove }) {
     const wrap = el('div', 'chips');
     for (const p of list) {
       const b = button('chip', null, `Add ${p.name}`);
-      b.append(el('span', 'chip__plus', '+'), document.createTextNode(p.name));
+      const plus = el('span', 'chip__plus');
+      plus.innerHTML = icon('plus', 16);
+      b.append(plus, document.createTextNode(p.name));
       b.addEventListener('click', () => onAdd(p));
       wrap.append(b);
     }
@@ -69,11 +73,12 @@ export function createRegionCard(root, { onClose, onAdd, onRemove }) {
     if (model.localName) titles.append(el('p', 'card__subtitle', model.localName));
     const close = button('icon-button card__close', null, 'Close');
     if (model.flag) header.append(flagImage(model.flag));
-    close.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    close.innerHTML = icon('close', 18);
     close.addEventListener('click', onClose);
     header.append(titles, close);
 
     const status = el('p', `card__status${model.visited ? ' is-visited' : ''}`);
+    status.dataset.heat = String(heatStep(model.cities.length));   // the swatch matches the map's shade
     status.append(el('span', 'status-dot'), document.createTextNode(model.status));
     root.append(header, status);
 
@@ -84,7 +89,7 @@ export function createRegionCard(root, { onClose, onAdd, onRemove }) {
         const li = el('li', null);
         li.append(el('span', null, c.name));
         const rm = button('icon-button icon-button--small card__remove', null, `Remove ${c.name}`);
-        rm.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+        rm.innerHTML = icon('close', 16);
         rm.addEventListener('click', () => onRemove(c));
         li.append(rm);
         list.append(li);

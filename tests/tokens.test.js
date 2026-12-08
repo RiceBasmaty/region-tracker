@@ -47,6 +47,13 @@ const PAIRS = [
   ['map-label-city', 'map-land', 4.5], ['map-label-region', 'map-land', 4.5], ['map-place-label', 'map-land', 4.5],
   ['map-visited-label', 'map-land', 4.5], ['map-water-label', 'map-water', 4.5],
   ['map-river', 'map-land', 1.25],                 // decorative line: just visible
+  ['color-text', 'color-ground', 4.5],             // the left bar sits on the ground
+  ['color-text-muted', 'color-ground', 4.5],
+  ['color-text-faint', 'color-surface', 4.5], ['color-text-faint', 'color-bg', 4.5],
+  ['color-link', 'color-bg', 4.5],
+  ['color-text', 'color-surface-sunk', 4.5],       // fields, search results, tab pill
+  ['map-place-dot-stroke', 'map-land', 3],         // hollow rings of other cities (UI marks)
+  ['map-region-line', 'map-land', 1.25],
 ];
 
 for (const [name, theme] of [['light', light], ['dark', dark]]) {

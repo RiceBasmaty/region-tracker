@@ -48,9 +48,9 @@ describe('export and import', () => {
     assert.equal(r.skipped, 4);
   });
   test('files that are not exports are refused with a message', () => {
-    assert.throws(() => parseImport('{"hello": 1}'), /isn’t a Regions export/);
+    assert.throws(() => parseImport('{"hello": 1}'), /isn’t a Utmark export/);
     assert.throws(() => parseImport('{broken'), /isn’t valid JSON/);
-    assert.throws(() => parseImport('a,b\n1,2'), /isn’t a Regions export/);
+    assert.throws(() => parseImport('a,b\n1,2'), /isn’t a Utmark export/);
     assert.throws(() => parseImport(JSON.stringify({ format: 'regions-export', version: 99, visits: [] })), /newer version/);
   });
   test('CSV reader handles quotes, CRLF and blank lines', () => {

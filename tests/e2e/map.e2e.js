@@ -113,7 +113,7 @@ const GERMANY = [10.4, 51.1];
     await page.waitForFunction(() => window.regionTracker.map.loaded());
     await clickRegion(page, ILE_DE_FRANCE);
     await page.waitForSelector('#region-card:not([hidden])');
-    const sea = await pixelOf(page, [-9, 46]);   // Bay of Biscay
+    const sea = await pixelOf(page, [-6, 44.6]);   // Bay of Biscay, clear of the card
     await page.mouse.click(sea.x, sea.y);
     assert.ok(await page.isHidden('#region-card'));
   });
@@ -121,12 +121,12 @@ const GERMANY = [10.4, 51.1];
     await page.reload();
     await ready(page);
     const seen = [];
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 10; i++) {
       await page.keyboard.press('Tab');
-      seen.push(await page.evaluate(() => document.activeElement?.textContent?.trim() || document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName));
+      seen.push(await page.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent?.trim() || document.activeElement?.tagName));
     }
-    // skip link, then the main menu (logo, Map, Stats, Profile), then the map's own controls
-    assert.deepEqual(seen.slice(0, 8), ['Skip to content', 'Regions, map', 'Map', 'Stats', 'Profile', 'INPUT', 'Map', 'Globe'], seen.join(' | '));
+    // skip link, then the left bar (logo, Map, Stats, Profile, Fold menu), then the map's own controls
+    assert.deepEqual(seen.slice(0, 9), ['Skip to content', 'Utmark, map', 'Map', 'Stats', 'Profile', 'Fold menu', 'INPUT', 'Map', 'Globe'], seen.join(' | '));
   });
   await ctx.close();
 }
@@ -135,7 +135,11 @@ const GERMANY = [10.4, 51.1];
 {
   const { ctx, page } = await open({ colorScheme: 'light' });
   const store = () => page.evaluate(() => window.regionTracker.state.store.visits.map((v) => `${v.name}|${v.regionId}`));
-  const regionState = (id, source = 'regions') => page.evaluate(([i, s]) => window.regionTracker.map.getFeatureState({ source: s, sourceLayer: s, id: i }), [id, source]);
+  // Regions carry a heat step (1-5, D73); 0 or none = not visited. Countries carry visited: true/false.
+  const regionState = (id, source = 'regions') => page.evaluate(([i, s]) => {
+    const st = window.regionTracker.map.getFeatureState({ source: s, sourceLayer: s, id: i });
+    return s === 'regions' ? { ...st, visited: (st.heat ?? 0) > 0 } : st;
+  }, [id, source]);
   const options = () => page.$$eval('.search__option', (els) => els.map((e) => e.innerText.replace(/\n/g, ' | ')));
   const typeQuery = async (q) => {
     await page.fill('#search-input', '');
@@ -262,7 +266,7 @@ const GERMANY = [10.4, 51.1];
 {
   const { ctx, page } = await open({ colorScheme: 'light' });
   const visits = () => page.evaluate(() => window.regionTracker.state.store.visits.map((v) => `${v.name}|${v.regionId}`));
-  const regionVisited = (id) => page.evaluate((i) => window.regionTracker.map.getFeatureState({ source: 'regions', sourceLayer: 'regions', id: i }).visited ?? false, id);
+  const regionVisited = (id) => page.evaluate((i) => (window.regionTracker.map.getFeatureState({ source: 'regions', sourceLayer: 'regions', id: i }).heat ?? 0) > 0, id);
   const OXFORDSHIRE = 'GB-X383397';
   async function viewOxfordshire() {
     await page.evaluate(() => window.regionTracker.map.jumpTo({ center: [-1.3, 51.85], zoom: 8.3 }));
@@ -306,6 +310,9 @@ const GERMANY = [10.4, 51.1];
     await page.waitForFunction(() => [...document.querySelectorAll('#region-card .card__results .chip')].some((c) => /Bicester/.test(c.textContent)));
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => /Visited · 2 cities/.test(document.querySelector('#region-card').textContent));
+    // two cities: the region is shaded with step 2 (2–3 cities), and the card's swatch matches (D73)
+    assert.equal(await page.evaluate((r) => window.regionTracker.map.getFeatureState({ source: 'regions', sourceLayer: 'regions', id: r }).heat, OXFORDSHIRE), 2);
+    assert.equal(await page.getAttribute('#region-card .card__status', 'data-heat'), '2');
     await page.fill('#region-card .card__search', 'zzzz');
     assert.match(await page.textContent('#region-card .card__results'), /No city called “zzzz” in Oxfordshire/);
   });
@@ -413,7 +420,7 @@ const GERMANY = [10.4, 51.1];
     await page.waitForFunction(() => window.regionTracker.map.areTilesLoaded() && !window.regionTracker.map.isMoving());
     await page.waitForTimeout(500);
     const water = await page.evaluate(() => window.regionTracker.map.getPaintProperty('background', 'background-color'));
-    assert.equal(water, '#0b131b');
+    assert.equal(water, '#0a0b0d');   // night map-water (D72)
     await page.screenshot({ path: `${SHOTS}desktop-globe-dark.png` });
   });
   await ctx.close();
@@ -452,7 +459,7 @@ const GERMANY = [10.4, 51.1];
     await page.screenshot({ path: `${SHOTS}phone-added.png` });
     // Nothing in the top bar may be cut off, and the toast must not cover the credits.
     const vw = page.viewportSize().width;
-    for (const sel of ['.brand', '#search', '#projection-toggle']) {
+    for (const sel of ['#search', '#projection-toggle', '.map-display__button']) {
       const r = await page.$eval(sel, (e) => e.getBoundingClientRect().toJSON());
       assert.ok(r.left >= 0 && r.right <= vw, `${sel} is cut off: ${JSON.stringify(r)}`);
     }

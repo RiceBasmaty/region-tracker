@@ -1,86 +1,122 @@
 /*
- * DESIGN TOKENS: the only place where the look is defined.
+ * DESIGN TOKENS: the only place where the look is defined. Utmark design system (D72).
  *
  * Two layers:
- *   1. PALETTE  (--palette-*)  raw colours. A new design system replaces these.
+ *   1. PALETTE  (--palette-*)  raw colours, named as in the Utmark design system
+ *      (chalk = light, night = dark). A new design system replaces these.
  *   2. ROLES    (--color-*, --map-*, sizes)  what each colour is FOR. Components
  *      and the map use roles only, never palette names or hex values.
  * The map reads its --map-* roles at runtime (src/map/tokens.js), so changing a
  * value here restyles the interface and the map together.
  *
- * Theme: light by default; dark follows the device unless <html data-theme="light|dark">.
+ * Theme: light (chalk) by default; dark (night) follows the device unless
+ * <html data-theme="light|dark">.
  * Checked by tests/tokens.test.js: WCAG AA contrast of every text/background role
  * pair in both themes, and that the two dark-theme blocks are identical.
  */
+
+/* Fonts (SIL Open Font License, see app/public/fonts/LICENSE.md). Latin only: other
+   alphabets fall back to the device's own sans-serif. */
+@font-face { font-family: "Utmark Display"; src: url("/fonts/web/UtmarkDisplay-latin.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("/fonts/web/Inter-latin.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("/fonts/web/GeistMono-latin.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+
 :root {
   /* ===== 1. PALETTE ===== */
+  /* chalk (light) */
+  --palette-chalk-ground: #ecebe6;        /* behind the sheet: the left bar sits on it */
+  --palette-chalk-paper: #fdfdfb;         /* the sheet */
+  --palette-chalk-raised: #ffffff;        /* cards, popovers, map land */
+  --palette-chalk-sunk: #f4f3ef;          /* inputs, hover, segmented track */
+  --palette-chalk-line: #e8e6e0;
+  --palette-chalk-line-mid: #d2cfc7;
+  --palette-chalk-line-strong: #828585;
+  --palette-chalk-border-country: #9a9d9b;
+  --palette-chalk-water: #eef1f3;
+  --palette-chalk-river: #d6e0e7;
+  --palette-chalk-dot-ring: #5a5f63;
+  --palette-ink: #16191c;
+  --palette-ink-muted: #5d6165;
+  --palette-ink-faint: #707376;
+  --palette-fjord: #1c5fae;
+  --palette-fjord-soft: #e4edf8;
+  --palette-danger: #b3261e;
+  --palette-danger-soft: #fbeceb;
+  --palette-cloudberry: #f2a33a;
+  --palette-cloudberry-soft: #fdf1df;
+  --palette-cloudberry-deep: #6e4300;
   --palette-white: #ffffff;
-  --palette-paper: #fbfbf8;        /* warm off-white: land */
-  --palette-mist-50: #f4f6f8;
-  --palette-mist-100: #e9f0f5;
-  --palette-mist-150: #e1e5ea;
-  --palette-mist-200: #dbe6ee;     /* light sea */
-  --palette-mist-300: #d3d8de;
-  --palette-slate-400: #9aa4af;
-  --palette-slate-500: #5a6573;
-  --palette-slate-700: #2d3743;
-  --palette-slate-900: #1b2430;
+  /* the one colour scale (heat), chalk */
+  --palette-heat-1: #d9e6f6;
+  --palette-heat-2: #a3c4ec;
+  --palette-heat-3: #5591db;
+  --palette-heat-4: #2759b4;
+  --palette-heat-5: #251c6b;
+  --palette-heat-unlogged: #d8d5cd;
 
-  --palette-night-1000: #0b131b;   /* dark sea */
-  --palette-night-950: #0e141b;
-  --palette-night-900: #161e27;
-  --palette-night-850: #222d39;    /* dark land */
-  --palette-night-800: #2a3541;
-  --palette-night-750: #334354;
-  --palette-night-700: #1a2a38;
-  --palette-night-600: #5a6b7d;
-  --palette-night-400: #93a0ae;
-  --palette-night-300: #a3afbd;
-  --palette-night-200: #c9d2dc;
-  --palette-night-100: #e8edf2;
+  /* night (dark) */
+  --palette-night-ground: #050606;
+  --palette-night-paper: #0d0e10;
+  --palette-night-raised: #141518;
+  --palette-night-sunk: #090a0b;
+  --palette-night-land: #16171a;
+  --palette-night-water: #0a0b0d;
+  --palette-night-river: #2b2e33;
+  --palette-night-line: #1d1e21;           /* = rgba(255,255,255,.075) on paper */
+  --palette-night-line-mid: #2b2d31;       /* = rgba(255,255,255,.16) on paper */
+  --palette-night-line-strong: #666c73;
+  --palette-night-border-country: #55595f;
+  --palette-night-ink: #eeece6;
+  --palette-night-ink-muted: #9a9ca0;
+  --palette-night-ink-faint: #7d8085;
+  --palette-night-fjord: #8fc0f4;
+  --palette-night-fjord-soft: #16222f;
+  --palette-night-danger: #ff8a7a;
+  --palette-night-danger-soft: #2a1514;
+  --palette-night-cloudberry-soft: #2a1f0e;
+  --palette-night-cloudberry: #f5b65e;
+  --palette-night-heat-1: #2a2768;
+  --palette-night-heat-2: #5237a6;
+  --palette-night-heat-3: #9b4fbf;
+  --palette-night-heat-4: #e47fa9;
+  --palette-night-heat-5: #ffd5c3;
+  --palette-night-heat-unlogged: #34353a;
 
-  --palette-teal-50: #e3f2ef;
-  --palette-teal-400: #4fbfae;
-  --palette-teal-600: #1f7a6d;
-  --palette-teal-700: #17665b;
-  --palette-teal-800: #15302c;
-  --palette-teal-950: #07201c;
-
-  --palette-amber-50: #fff6e0;
-  --palette-amber-200: #ffdf9a;
-  --palette-amber-800: #3a2e10;
-  --palette-amber-900: #6b4a00;
-  --palette-red-50: #fdeceb;
-  --palette-red-200: #ffb4ab;
-  --palette-red-800: #3d1714;
-  --palette-red-900: #8a1f17;
-  --palette-blue-300: #7aa7ff;
-  --palette-sea-300: #9cc0d8;
-  --palette-sea-400: #b7cfdf;      /* rivers on light land */
-  --palette-sea-700: #3f6a88;      /* water names */
-  --palette-sea-900: #1d3445;
-  --palette-blue-600: #2563eb;
-  --palette-edge-light: rgba(16, 24, 40, 0.14);   /* hairline around flags on light surfaces */
+  --palette-edge-light: rgba(22, 25, 28, 0.12);   /* hairline around flags */
   --palette-edge-dark: rgba(255, 255, 255, 0.16);
+  --palette-glass-light: rgba(255, 255, 255, 0.88);   /* paper-raised at 88% (map controls) */
+  --palette-glass-dark: rgba(20, 21, 24, 0.88);
 
   /* ===== 2. ROLES (light theme) ===== */
   color-scheme: light;
 
-  /* Type */
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
-  --font-size-xs: 0.75rem;   /* 12px */
-  --font-size-sm: 0.8125rem; /* 13px */
-  --font-size-md: 0.9375rem; /* 15px */
-  --font-size-lg: 1.125rem;  /* 18px */
-  --font-size-xl: 1.375rem;  /* 22px */
+  /* Type: Utmark Display for titles of 20px and more (weight 400 only), Inter for reading
+     and controls, Geist Mono for figures in data. */
+  --font-display: "Utmark Display", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-size-2xs: 0.6875rem;  /* 11px: map credits, data-s */
+  --font-size-xs: 0.75rem;     /* 12px: caption */
+  --font-size-sm: 0.8125rem;   /* 13px: body-s, data */
+  --font-size-label: 0.875rem; /* 14px: label (nav, buttons) */
+  --font-size-md: 0.9375rem;   /* 15px: body */
+  --font-size-lg: 1.0625rem;   /* 17px: body-l */
+  --font-size-xl: 1.25rem;     /* 20px: title-m (display font) */
+  --font-size-2xl: 1.625rem;   /* 26px: title-l (display font) */
+  --font-size-display: 3rem;   /* 48px: screen titles (display-l) */
+  --font-size-stat: 2rem;      /* 32px: stat-m */
   --font-weight-regular: 400;
-  --font-weight-medium: 550;
-  --font-weight-bold: 650;
-  --line-height-tight: 1.25;
+  --font-weight-medium: 500;
+  --font-weight-bold: 600;
+  --line-height-tight: 1.2;
+  --line-height-display: 1.04;
   --line-height-normal: 1.5;
-  --letter-spacing-caps: 0.06em;
+  --letter-spacing-tight: -0.015em;     /* titles */
+  --letter-spacing-display: -0.025em;   /* display sizes */
+  --letter-spacing-label: -0.006em;     /* controls */
+  --letter-spacing-caps: 0;             /* no letter-spaced caps anywhere (Utmark voice) */
 
-  /* Spacing (4px grid) */
+  /* Spacing (4px grid; Utmark: 4 8 12 16 24 32 48 64) */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -88,189 +124,251 @@
   --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
 
   /* Shape */
+  --radius-xs: 4px;
   --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
+  --radius-control: 11px;   /* buttons, rows, fields */
+  --radius-md: 12px;        /* map glass controls */
+  --radius-lg: 14px;        /* cards, popovers */
+  --radius-sheet: 22px;     /* the paper sheet */
   --radius-pill: 999px;
-
-  --font-size-2xs: 0.6875rem; /* 11px: map credits only */
-  --letter-spacing-tight: -0.015em;  /* large titles */
 
   /* Lines and focus */
   --border-width: 1px;
   --focus-width: 2px;
 
-  /* Control sizes (height of buttons, fields, chips; width of round icon buttons) */
-  --control-height-xs: 28px;
-  --control-height-sm: 32px;
-  --control-height-md: 36px;
+  /* Control sizes */
+  --control-height-xs: 26px;
+  --control-height-sm: 34px;
+  --control-height-md: 40px;
   --control-height: 40px;            /* search bar, map/globe toggle */
-  --dot-size: 8px;                   /* status and "visited" dots */
-  --flag-width-sm: 20px;             /* flags in lists; height follows the 4:3 shape (D64) */
-  --flag-width-md: 36px;             /* flag in the region card */
-  --flag-radius: 3px;
+  --map-button-size: 38px;           /* zoom and locate buttons */
+  --row-height: 40px;                /* a row of the left bar */
+  --icon-size: 20px;
+  --icon-size-sm: 16px;
+  --dot-size: 8px;
+  --flag-width-sm: 21px;             /* flags in a 3:2 frame, height follows (Utmark Flag) */
+  --flag-width-md: 36px;
+  --flag-radius: 4px;
   --switch-width: 36px;
   --switch-height: 20px;
-  --switch-gap: 2px;                 /* space around the knob */
+  --switch-gap: 2px;
+  --legend-swatch-width: 26px;
+  --legend-swatch-height: 8px;
+  --avatar-size: 32px;
+  --mark-size: 28px;                 /* the cloudberry mark in the left bar */
+  --wordmark-height: 15px;
+  --wordmark-width: 64px;            /* 426 x 99.2 artwork at 15px tall */
+  --kbd-size: 20px;                  /* key hints: "[" and "/" */
 
   /* Layout */
-  --card-width: 360px;
-  --search-width: 440px;
-  --gutter: 16px;
-  --rail-width: 76px;                /* desktop navigation; 0 on phones */
+  --card-width: 340px;
+  --search-width: 420px;
+  --gutter: 14px;                    /* map controls from the edge of the sheet */
+  --sheet-inset: 10px;               /* space around the paper sheet */
+  --side-width: 256px;               /* left bar, open */
+  --rail-width: 76px;                /* left bar, folded */
+  --nav-inset: 14px;                 /* rows sit this far from the bar's edges */
+  --nav-icon-width: 48px;            /* icon column: 76px rail - 2 x 14px */
+  --nav-brand-height: 52px;
+  --nav-width: var(--side-width);    /* current width of the left bar; 0 on phones */
   --tabbar-height: 0px;              /* phone navigation; set below for phones */
-  --tabbar-base-height: 58px;
+  --tabbar-base-height: 64px;
   --view-width: 760px;               /* Stats and Profile content */
   --sheet-max-height: 70%;           /* region card as a bottom sheet on phones */
   --popover-width: 248px;
-  --tile-min-width: 140px;           /* number tiles wrap below this */
-  --text-measure: 28rem;             /* longest comfortable line of help text */
-  --segmented-inset: 3px;            /* space around the options of a toggle */
-  --segmented-option-min: 64px;
+  --tile-min-width: 140px;
+  --text-measure: 28rem;
+  --segmented-inset: 3px;
+  --segmented-option-min: 56px;
   --tooltip-width: 280px;
 
   /* Layers, bottom to top */
-  --z-map-overlay: 1;                /* counter, screens over the map */
-  --z-floating: 2;                   /* region card, tooltip */
+  --z-map-overlay: 1;
+  --z-floating: 2;
   --z-topbar: 3;
   --z-notices: 4;
   --z-nav: 5;
   --z-toast: 6;
   --z-skip-link: 10;
 
-  /* Motion */
-  --duration-fast: 120ms;
-  --duration-normal: 220ms;
-  --easing: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --motion-distance: 6px;            /* how far cards and toasts slide in */
+  /* Motion (Utmark): fast 160, base 240, glide 440 */
+  --duration-fast: 160ms;
+  --duration-normal: 240ms;
+  --duration-glide: 440ms;
+  --easing: cubic-bezier(0.2, 0.8, 0.2, 1);        /* ease-out */
+  --easing-glide: cubic-bezier(0.32, 0.72, 0, 1);  /* folding the bar, the sliding pill */
+  --stagger: 18ms;                                 /* labels coming back when the bar opens */
+  --motion-distance: 6px;
   --toast-duration: 6s;
 
   /* Interface colours */
-  --color-bg: var(--palette-mist-50);
-  --color-surface: var(--palette-white);
-  --color-surface-raised: rgba(255, 255, 255, 0.94);
-  --color-surface-hover: var(--palette-mist-50);
-  --color-text: var(--palette-slate-900);
-  --color-text-muted: var(--palette-slate-500);
-  --color-border: var(--palette-mist-150);
-  --color-accent: var(--palette-teal-600);
-  --color-accent-text: var(--palette-white);
-  --color-accent-soft: var(--palette-teal-50);
-  --color-focus: var(--palette-blue-600);
-  --color-toast-bg: var(--palette-slate-900);
-  --color-toast-text: var(--palette-white);
-  --color-toast-action: var(--palette-teal-400);
-  --color-warning-bg: var(--palette-amber-50);
-  --color-warning-text: var(--palette-amber-900);
-  --color-danger-bg: var(--palette-red-50);
-  --color-danger-text: var(--palette-red-900);
+  --color-ground: var(--palette-chalk-ground);
+  --color-bg: var(--palette-chalk-paper);
+  --color-surface: var(--palette-chalk-raised);
+  --color-surface-raised: var(--palette-glass-light);
+  --color-surface-sunk: var(--palette-chalk-sunk);
+  --color-surface-hover: var(--palette-chalk-sunk);
+  --color-text: var(--palette-ink);
+  --color-text-muted: var(--palette-ink-muted);
+  --color-text-faint: var(--palette-ink-faint);
+  --color-border: var(--palette-chalk-line);
+  --color-border-mid: var(--palette-chalk-line-mid);
+  --color-border-strong: var(--palette-chalk-line-strong);
+  --color-accent: var(--palette-ink);              /* primary buttons, selected states: ink */
+  --color-accent-text: var(--palette-chalk-paper);
+  --color-accent-soft: var(--palette-chalk-sunk);
+  --color-link: var(--palette-fjord);
+  --color-focus: var(--palette-fjord);
+  --color-toast-bg: var(--palette-ink);
+  --color-toast-text: var(--palette-chalk-paper);
+  --color-toast-action: var(--palette-heat-2);
+  --color-warning-bg: var(--palette-cloudberry-soft);
+  --color-warning-text: var(--palette-cloudberry-deep);
+  --color-danger-bg: var(--palette-danger-soft);
+  --color-danger-text: var(--palette-danger);
+  --color-brand: var(--palette-ink);               /* the cloudberry mark */
   --color-flag-edge: var(--palette-edge-light);
-  --color-flag-empty: var(--palette-mist-150);
-  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.06), 0 8px 24px rgba(16, 24, 40, 0.10);
-  --shadow-control: 0 1px 2px rgba(16, 24, 40, 0.08), 0 2px 8px rgba(16, 24, 40, 0.06);
-  --backdrop-blur: 12px;
+  --color-flag-empty: var(--palette-chalk-sunk);
+  --color-heat-1: var(--palette-heat-1);
+  --color-heat-2: var(--palette-heat-2);
+  --color-heat-3: var(--palette-heat-3);
+  --color-heat-4: var(--palette-heat-4);
+  --color-heat-5: var(--palette-heat-5);
+  --color-on-heat-light: var(--palette-ink);       /* text on heat 1-3 */
+  --color-on-heat-dark: var(--palette-white);      /* text on heat 4-5 */
+  --shadow-sheet: 0 1px 0 rgba(22, 25, 28, 0.04), 0 18px 40px -24px rgba(22, 25, 28, 0.22);
+  --shadow-card: 0 0 0 1px var(--color-border-mid), 0 18px 40px -16px rgba(22, 25, 28, 0.28);
+  --shadow-control: inset 0 0 0 1px var(--color-border), 0 6px 18px -12px rgba(0, 0, 0, 0.35);
+  --shadow-pill: inset 0 0 0 1px var(--color-border), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --backdrop-blur: 10px;
 
-  /* Map colours and sizes */
-  --map-water: var(--palette-mist-200);
-  --map-space: var(--palette-mist-50);            /* around the globe */
-  --map-atmosphere: var(--palette-mist-100);
-  --map-land: var(--palette-paper);
-  --map-region-line: var(--palette-mist-300);
-  --map-country-line: var(--palette-slate-400);
-  --map-hover-fill: var(--palette-teal-600);
-  --map-hover-opacity: 0.10;
-  --map-selected-fill: var(--palette-teal-600);
-  --map-selected-opacity: 0.18;
-  --map-selected-line: var(--palette-teal-600);
-  --map-visited-fill: var(--palette-teal-600);
-  --map-visited-opacity: 0.42;
-  --map-visited-country-line: var(--palette-teal-600);
-  --map-visited-country-opacity: 0.55;
-  --map-city-dot: var(--palette-teal-600);
+  /* Map colours and sizes (Utmark map spec) */
+  --map-water: var(--palette-chalk-water);
+  --map-space: var(--palette-chalk-paper);        /* around the globe: paper */
+  --map-atmosphere: var(--palette-chalk-water);   /* a thin mist rim */
+  --map-land: var(--palette-chalk-raised);
+  --map-region-line: var(--palette-chalk-line-mid);
+  --map-country-line: var(--palette-chalk-border-country);
+  --map-hover-line: var(--palette-ink);
+  --map-hover-opacity: 0.8;
+  --map-selected-line: var(--palette-ink);
+  --map-visited-line: var(--palette-ink);          /* explored regions' border, at the opacity below */
+  --map-visited-line-opacity: 0.35;
+  --map-visited-country-line: var(--palette-ink);
+  --map-visited-country-opacity: 0.6;
+  --map-heat-1: var(--palette-heat-1);
+  --map-heat-2: var(--palette-heat-2);
+  --map-heat-3: var(--palette-heat-3);
+  --map-heat-4: var(--palette-heat-4);
+  --map-heat-5: var(--palette-heat-5);
+  --map-visited-opacity: 1;
+  --map-city-dot: var(--palette-ink);
   --map-city-dot-stroke: var(--palette-white);
-  --map-place-dot: var(--palette-slate-400);      /* other cities (not visited) */
-  --map-place-dot-stroke: var(--palette-paper);
-  --map-place-label: var(--palette-slate-500);
-  --map-visited-label: var(--palette-teal-700);
-  --map-label: var(--palette-slate-500);
-  --map-label-strong: var(--palette-slate-700);
-  --map-label-halo: var(--palette-paper);
-  --map-label-city: var(--palette-slate-900);     /* capitals, big and medium cities */
-  --map-label-region: var(--palette-slate-500);   /* regions: lighter, spaced, no dot */
-  --map-river: var(--palette-sea-400);
-  --map-water-label: var(--palette-sea-700);
+  --map-place-dot: var(--palette-chalk-raised);    /* other cities: hollow ring */
+  --map-place-dot-stroke: var(--palette-chalk-dot-ring);
+  --map-place-label: var(--palette-ink-muted);
+  --map-visited-label: var(--palette-ink);
+  --map-label: var(--palette-ink-muted);
+  --map-label-strong: var(--palette-ink);
+  --map-label-halo: var(--palette-white);
+  --map-label-city: var(--palette-ink);
+  --map-label-region: var(--palette-ink-muted);
+  --map-river: var(--palette-chalk-river);
+  --map-water-label: var(--palette-ink-muted);
 
-  /* Map text hierarchy (D43): size and weight only, no uppercase. Sizes in px at mid zoom;
-     the map scales them a little with zoom. Fonts are the glyph sets in app/public/fonts. */
-  --map-font-regular: Noto Sans Regular;
-  --map-font-medium: Noto Sans Medium;
-  --map-font-bold: Noto Sans Bold;
-  --map-text-country: 15;
-  --map-text-region: 12;
-  --map-text-capital: 14;
-  --map-text-big: 13.5;
-  --map-text-medium: 12.5;
-  --map-text-town: 11.5;
-  --map-text-village: 11;
-  --map-text-water: 11.5;
+  /* Map text (Utmark map spec): Inter only, sentence case. Sizes in px at mid zoom.
+     Fonts are the glyph sets in app/public/fonts. */
+  --map-font-regular: Inter Regular;
+  --map-font-medium: Inter Medium;
+  --map-font-bold: Inter SemiBold;
+  --map-text-country: 13;
+  --map-text-region: 11;
+  --map-text-capital: 12.5;
+  --map-text-big: 12;
+  --map-text-medium: 11.5;
+  --map-text-town: 11;
+  --map-text-village: 10.5;
+  --map-text-water: 11;
 }
 
-/* Dark theme: same role names, mapped to the dark end of the palette. */
+/* Dark theme (night): same role names, mapped to the night palette. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-bg: var(--palette-night-950);
-  --color-surface: var(--palette-night-900);
-  --color-surface-raised: rgba(22, 30, 39, 0.94);
-  --color-surface-hover: var(--palette-night-850);
-  --color-text: var(--palette-night-100);
-  --color-text-muted: var(--palette-night-300);
-  --color-border: var(--palette-night-800);
-  --color-accent: var(--palette-teal-400);
-  --color-accent-text: var(--palette-teal-950);
-  --color-accent-soft: var(--palette-teal-800);
-  --color-focus: var(--palette-blue-300);
-  --color-toast-bg: var(--palette-night-100);
-  --color-toast-text: var(--palette-night-950);
-  --color-toast-action: var(--palette-teal-700);
-  --color-warning-bg: var(--palette-amber-800);
-  --color-warning-text: var(--palette-amber-200);
-  --color-danger-bg: var(--palette-red-800);
-  --color-danger-text: var(--palette-red-200);
+  --color-ground: var(--palette-night-ground);
+  --color-bg: var(--palette-night-paper);
+  --color-surface: var(--palette-night-raised);
+  --color-surface-raised: var(--palette-glass-dark);
+  --color-surface-sunk: var(--palette-night-sunk);
+  --color-surface-hover: var(--palette-night-land);
+  --color-text: var(--palette-night-ink);
+  --color-text-muted: var(--palette-night-ink-muted);
+  --color-text-faint: var(--palette-night-ink-faint);
+  --color-border: var(--palette-night-line);
+  --color-border-mid: var(--palette-night-line-mid);
+  --color-border-strong: var(--palette-night-line-strong);
+  --color-accent: var(--palette-night-ink);
+  --color-accent-text: var(--palette-night-paper);
+  --color-accent-soft: var(--palette-night-land);
+  --color-link: var(--palette-night-fjord);
+  --color-focus: var(--palette-night-fjord);
+  --color-toast-bg: var(--palette-night-ink);
+  --color-toast-text: var(--palette-night-paper);
+  --color-toast-action: var(--palette-fjord);
+  --color-warning-bg: var(--palette-night-cloudberry-soft);
+  --color-warning-text: var(--palette-night-cloudberry);
+  --color-danger-bg: var(--palette-night-danger-soft);
+  --color-danger-text: var(--palette-night-danger);
+  --color-brand: var(--palette-night-ink);
   --color-flag-edge: var(--palette-edge-dark);
-  --color-flag-empty: var(--palette-night-800);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.45);
-  --shadow-control: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --color-flag-empty: var(--palette-night-land);
+  --color-heat-1: var(--palette-night-heat-1);
+  --color-heat-2: var(--palette-night-heat-2);
+  --color-heat-3: var(--palette-night-heat-3);
+  --color-heat-4: var(--palette-night-heat-4);
+  --color-heat-5: var(--palette-night-heat-5);
+  --color-on-heat-light: var(--palette-white);
+  --color-on-heat-dark: var(--palette-ink);
+  --shadow-sheet: 0 1px 0 rgba(0, 0, 0, 0.4), 0 18px 40px -24px rgba(0, 0, 0, 0.6);
+  --shadow-card: 0 0 0 1px var(--color-border-mid), 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+  --shadow-control: inset 0 0 0 1px var(--color-border-mid), 0 6px 18px -12px rgba(0, 0, 0, 0.6);
+  --shadow-pill: inset 0 0 0 1px var(--color-border-mid), 0 1px 2px rgba(0, 0, 0, 0.3);
 
-  --map-water: var(--palette-night-1000);
-  --map-space: var(--palette-night-950);
-  --map-atmosphere: var(--palette-night-700);
-  --map-land: var(--palette-night-850);
-  --map-region-line: var(--palette-night-750);
-  --map-country-line: var(--palette-night-600);
-  --map-hover-fill: var(--palette-teal-400);
-  --map-hover-opacity: 0.14;
-  --map-selected-fill: var(--palette-teal-400);
-  --map-selected-opacity: 0.22;
-  --map-selected-line: var(--palette-teal-400);
-  --map-visited-fill: var(--palette-teal-400);
-  --map-visited-opacity: 0.45;
-  --map-visited-country-line: var(--palette-teal-400);
+  --map-water: var(--palette-night-water);
+  --map-space: var(--palette-night-paper);
+  --map-atmosphere: var(--palette-night-land);
+  --map-land: var(--palette-night-land);
+  --map-region-line: var(--palette-night-line-mid);
+  --map-country-line: var(--palette-night-border-country);
+  --map-hover-line: var(--palette-night-ink);
+  --map-hover-opacity: 0.8;
+  --map-selected-line: var(--palette-night-ink);
+  --map-visited-line: var(--palette-night-ink);
+  --map-visited-line-opacity: 0.35;
+  --map-visited-country-line: var(--palette-night-ink);
   --map-visited-country-opacity: 0.6;
-  --map-city-dot: var(--palette-teal-400);
-  --map-city-dot-stroke: var(--palette-night-1000);
-  --map-place-dot: var(--palette-night-600);
-  --map-place-dot-stroke: var(--palette-night-850);
-  --map-place-label: var(--palette-night-400);
-  --map-visited-label: var(--palette-teal-400);
-  --map-label: var(--palette-night-400);
-  --map-label-strong: var(--palette-night-200);
-  --map-label-halo: var(--palette-night-850);
-  --map-label-city: var(--palette-night-100);
-  --map-label-region: var(--palette-night-400);
-  --map-river: var(--palette-night-1000);
-  --map-water-label: var(--palette-sea-300);
+  --map-heat-1: var(--palette-night-heat-1);
+  --map-heat-2: var(--palette-night-heat-2);
+  --map-heat-3: var(--palette-night-heat-3);
+  --map-heat-4: var(--palette-night-heat-4);
+  --map-heat-5: var(--palette-night-heat-5);
+  --map-visited-opacity: 1;
+  --map-city-dot: var(--palette-night-ink);
+  --map-city-dot-stroke: var(--palette-night-land);
+  --map-place-dot: var(--palette-night-land);
+  --map-place-dot-stroke: var(--palette-night-ink-muted);
+  --map-place-label: var(--palette-night-ink-muted);
+  --map-visited-label: var(--palette-night-ink);
+  --map-label: var(--palette-night-ink-muted);
+  --map-label-strong: var(--palette-night-ink);
+  --map-label-halo: var(--palette-night-land);
+  --map-label-city: var(--palette-night-ink);
+  --map-label-region: var(--palette-night-ink-muted);
+  --map-river: var(--palette-night-river);
+  --map-water-label: var(--palette-night-ink-muted);
 }
 
 /* Follow the device setting unless a theme was chosen explicitly.
@@ -278,66 +376,90 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --color-bg: var(--palette-night-950);
-    --color-surface: var(--palette-night-900);
-    --color-surface-raised: rgba(22, 30, 39, 0.94);
-    --color-surface-hover: var(--palette-night-850);
-    --color-text: var(--palette-night-100);
-    --color-text-muted: var(--palette-night-300);
-    --color-border: var(--palette-night-800);
-    --color-accent: var(--palette-teal-400);
-    --color-accent-text: var(--palette-teal-950);
-    --color-accent-soft: var(--palette-teal-800);
-    --color-focus: var(--palette-blue-300);
-    --color-toast-bg: var(--palette-night-100);
-    --color-toast-text: var(--palette-night-950);
-    --color-toast-action: var(--palette-teal-700);
-    --color-warning-bg: var(--palette-amber-800);
-    --color-warning-text: var(--palette-amber-200);
-    --color-danger-bg: var(--palette-red-800);
-    --color-danger-text: var(--palette-red-200);
+    --color-ground: var(--palette-night-ground);
+    --color-bg: var(--palette-night-paper);
+    --color-surface: var(--palette-night-raised);
+    --color-surface-raised: var(--palette-glass-dark);
+    --color-surface-sunk: var(--palette-night-sunk);
+    --color-surface-hover: var(--palette-night-land);
+    --color-text: var(--palette-night-ink);
+    --color-text-muted: var(--palette-night-ink-muted);
+    --color-text-faint: var(--palette-night-ink-faint);
+    --color-border: var(--palette-night-line);
+    --color-border-mid: var(--palette-night-line-mid);
+    --color-border-strong: var(--palette-night-line-strong);
+    --color-accent: var(--palette-night-ink);
+    --color-accent-text: var(--palette-night-paper);
+    --color-accent-soft: var(--palette-night-land);
+    --color-link: var(--palette-night-fjord);
+    --color-focus: var(--palette-night-fjord);
+    --color-toast-bg: var(--palette-night-ink);
+    --color-toast-text: var(--palette-night-paper);
+    --color-toast-action: var(--palette-fjord);
+    --color-warning-bg: var(--palette-night-cloudberry-soft);
+    --color-warning-text: var(--palette-night-cloudberry);
+    --color-danger-bg: var(--palette-night-danger-soft);
+    --color-danger-text: var(--palette-night-danger);
+    --color-brand: var(--palette-night-ink);
     --color-flag-edge: var(--palette-edge-dark);
-    --color-flag-empty: var(--palette-night-800);
-    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.45);
-    --shadow-control: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
+    --color-flag-empty: var(--palette-night-land);
+    --color-heat-1: var(--palette-night-heat-1);
+    --color-heat-2: var(--palette-night-heat-2);
+    --color-heat-3: var(--palette-night-heat-3);
+    --color-heat-4: var(--palette-night-heat-4);
+    --color-heat-5: var(--palette-night-heat-5);
+    --color-on-heat-light: var(--palette-white);
+    --color-on-heat-dark: var(--palette-ink);
+    --shadow-sheet: 0 1px 0 rgba(0, 0, 0, 0.4), 0 18px 40px -24px rgba(0, 0, 0, 0.6);
+    --shadow-card: 0 0 0 1px var(--color-border-mid), 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+    --shadow-control: inset 0 0 0 1px var(--color-border-mid), 0 6px 18px -12px rgba(0, 0, 0, 0.6);
+    --shadow-pill: inset 0 0 0 1px var(--color-border-mid), 0 1px 2px rgba(0, 0, 0, 0.3);
 
-    --map-water: var(--palette-night-1000);
-    --map-space: var(--palette-night-950);
-    --map-atmosphere: var(--palette-night-700);
-    --map-land: var(--palette-night-850);
-    --map-region-line: var(--palette-night-750);
-    --map-country-line: var(--palette-night-600);
-    --map-hover-fill: var(--palette-teal-400);
-    --map-hover-opacity: 0.14;
-    --map-selected-fill: var(--palette-teal-400);
-    --map-selected-opacity: 0.22;
-    --map-selected-line: var(--palette-teal-400);
-    --map-visited-fill: var(--palette-teal-400);
-    --map-visited-opacity: 0.45;
-    --map-visited-country-line: var(--palette-teal-400);
+    --map-water: var(--palette-night-water);
+    --map-space: var(--palette-night-paper);
+    --map-atmosphere: var(--palette-night-land);
+    --map-land: var(--palette-night-land);
+    --map-region-line: var(--palette-night-line-mid);
+    --map-country-line: var(--palette-night-border-country);
+    --map-hover-line: var(--palette-night-ink);
+    --map-hover-opacity: 0.8;
+    --map-selected-line: var(--palette-night-ink);
+    --map-visited-line: var(--palette-night-ink);
+    --map-visited-line-opacity: 0.35;
+    --map-visited-country-line: var(--palette-night-ink);
     --map-visited-country-opacity: 0.6;
-    --map-city-dot: var(--palette-teal-400);
-    --map-city-dot-stroke: var(--palette-night-1000);
-    --map-place-dot: var(--palette-night-600);
-    --map-place-dot-stroke: var(--palette-night-850);
-    --map-place-label: var(--palette-night-400);
-    --map-visited-label: var(--palette-teal-400);
-    --map-label: var(--palette-night-400);
-    --map-label-strong: var(--palette-night-200);
-    --map-label-halo: var(--palette-night-850);
-    --map-label-city: var(--palette-night-100);
-    --map-label-region: var(--palette-night-400);
-    --map-river: var(--palette-night-1000);
-    --map-water-label: var(--palette-sea-300);
+    --map-heat-1: var(--palette-night-heat-1);
+    --map-heat-2: var(--palette-night-heat-2);
+    --map-heat-3: var(--palette-night-heat-3);
+    --map-heat-4: var(--palette-night-heat-4);
+    --map-heat-5: var(--palette-night-heat-5);
+    --map-visited-opacity: 1;
+    --map-city-dot: var(--palette-night-ink);
+    --map-city-dot-stroke: var(--palette-night-land);
+    --map-place-dot: var(--palette-night-land);
+    --map-place-dot-stroke: var(--palette-night-ink-muted);
+    --map-place-label: var(--palette-night-ink-muted);
+    --map-visited-label: var(--palette-night-ink);
+    --map-label: var(--palette-night-ink-muted);
+    --map-label-strong: var(--palette-night-ink);
+    --map-label-halo: var(--palette-night-land);
+    --map-label-city: var(--palette-night-ink);
+    --map-label-region: var(--palette-night-ink-muted);
+    --map-river: var(--palette-night-river);
+    --map-water-label: var(--palette-night-ink-muted);
   }
 }
 
-/* Phone layout: navigation moves from the left rail to a bottom tab bar.
-   640px is the phone breakpoint everywhere (CSS can't read a variable inside @media). */
-@media (max-width: 640px) {
-  :root {
-    --rail-width: 0px;
+/* The left bar folded to a rail (the "[" key or Fold menu; remembered on this device). */
+:root[data-nav="folded"] { --nav-width: var(--rail-width); }
+
+/* Phones (under 760px, the Utmark breakpoint): the left bar becomes a bottom tab bar and the
+   sheet fills the screen. CSS can't read a variable inside @media; 760 is used everywhere. */
+@media (max-width: 760px) {
+  :root, :root[data-nav="folded"] {
+    --nav-width: 0px;
+    --sheet-inset: 0px;
     --tabbar-height: calc(var(--tabbar-base-height) + env(safe-area-inset-bottom));
-    --gutter: 12px;
+    --gutter: 10px;
   }
 }

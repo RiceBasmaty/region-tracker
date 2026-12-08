@@ -4,6 +4,7 @@
 import type { CityRef, Profile, Timestamp, Visit } from './types.ts';
 import { isLive } from './visits.ts';
 
+// The format id keeps its pre-rename value (D45, D72) so every file exported so far imports.
 export const EXPORT_FORMAT = 'regions-export';
 export const EXPORT_VERSION = 1;
 export const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
@@ -113,14 +114,14 @@ function dedupe(cities: ImportedCity[]): ImportedCity[] {
  * Throws an Error with a message for the user when the whole file can't be used.
  */
 export function parseImport(text: string): ImportResult {
-  if (text.length > MAX_IMPORT_BYTES) throw new Error('This file is too big to be a Regions export.');
+  if (text.length > MAX_IMPORT_BYTES) throw new Error('This file is too big to be a Utmark export.');
   const trimmed = text.replace(/^﻿/, '').trim();
   if (trimmed.startsWith('{')) {
     let data: unknown;
     try { data = JSON.parse(trimmed); } catch { throw new Error('This file isn’t valid JSON.'); }
     const file = data as Partial<ExportFile>;
-    if (file?.format !== EXPORT_FORMAT || !Array.isArray(file.visits)) throw new Error('This JSON file isn’t a Regions export.');
-    if ((file.version ?? 0) > EXPORT_VERSION) throw new Error('This file comes from a newer version of Regions. Reload the app and try again.');
+    if (file?.format !== EXPORT_FORMAT || !Array.isArray(file.visits)) throw new Error('This JSON file isn’t a Utmark export.');
+    if ((file.version ?? 0) > EXPORT_VERSION) throw new Error('This file comes from a newer version of Utmark. Reload the app and try again.');
     if (file.visits.length > MAX_IMPORT_CITIES) throw new Error(`This file has more than ${MAX_IMPORT_CITIES.toLocaleString('en')} cities.`);
     const valid = file.visits.map((v) => (v && typeof v === 'object' ? validateCity(v as Record<string, unknown>) : null));
     const cities = dedupe(valid.filter((c): c is ImportedCity => c != null));
@@ -134,7 +135,7 @@ export function parseImport(text: string): ImportResult {
   const rows = parseCsv(trimmed);
   const header = rows[0]?.map((h) => h.trim());
   if (!header || !['cityId', 'lat', 'lon', 'regionId', 'countryIso', 'name'].every((c) => header.includes(c))) {
-    throw new Error('This file isn’t a Regions export (JSON or CSV).');
+    throw new Error('This file isn’t a Utmark export (JSON or CSV).');
   }
   const body = rows.slice(1);
   if (body.length > MAX_IMPORT_CITIES) throw new Error(`This file has more than ${MAX_IMPORT_CITIES.toLocaleString('en')} cities.`);

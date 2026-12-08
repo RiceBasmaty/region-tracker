@@ -1,12 +1,12 @@
-"""Build the map's label fonts: Noto Sans Regular / Medium / Bold as MapLibre glyph files.
+"""Build the map's label fonts: Inter Regular / Medium / SemiBold as MapLibre glyph files (D74).
 
 Sources (all pinned, all allow commercial use):
-  * Noto Sans from @fontsource/noto-sans@5.3.0 (SIL Open Font License 1.1)
+  * Inter from @fontsource/inter@5.3.1 (SIL Open Font License 1.1), the Utmark text font
   * fontTools (MIT) converts the web fonts (woff2) to TTF
   * @kartore/glyphore@0.2.0 (MIT OR Apache-2.0, dev dependency) renders TTF -> glyph PBF ranges
-Fontsource splits each weight by alphabet (latin, latin-ext, cyrillic, greek, vietnamese); for
+Fontsource splits each weight by alphabet (latin, latin-ext, cyrillic(-ext), greek(-ext), vietnamese); for
 every 256-character range we keep the subset file that covers it best (the largest output).
-Output: app/public/fonts/Noto Sans <Weight>/<start>-<end>.pbf  (committed; run this only to update).
+Output: app/public/fonts/Inter <Weight>/<start>-<end>.pbf  (committed; run this only to update).
 
 Usage (from the project root):  .venv/bin/python pipeline/tools/build_fonts.py
 """
@@ -22,9 +22,10 @@ from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "app" / "public" / "fonts"
-TARBALL = "https://registry.npmjs.org/@fontsource/noto-sans/-/noto-sans-5.3.0.tgz"
-WEIGHTS = {"Regular": 400, "Medium": 500, "Bold": 700}
-SUBSETS = ["latin", "latin-ext", "cyrillic", "greek", "vietnamese"]
+FAMILY = "Inter"
+TARBALL = "https://registry.npmjs.org/@fontsource/inter/-/inter-5.3.1.tgz"
+WEIGHTS = {"Regular": 400, "Medium": 500, "SemiBold": 600}
+SUBSETS = ["latin", "latin-ext", "cyrillic", "cyrillic-ext", "greek", "greek-ext", "vietnamese"]
 GLYPHORE = ROOT / "node_modules" / "@kartore" / "glyphore" / "dist" / "cli.js"
 
 
@@ -36,7 +37,7 @@ def main():
         for style, weight in WEIGHTS.items():
             best = {}   # range file name -> bytes
             for subset in SUBSETS:
-                member = tar.getmember(f"package/files/noto-sans-{subset}-{weight}-normal.woff2")
+                member = tar.getmember(f"package/files/inter-{subset}-{weight}-normal.woff2")
                 font = TTFont(io.BytesIO(tar.extractfile(member).read()))
                 font.flavor = None
                 src = tmp / f"{subset}-{weight}" / "font.ttf"
@@ -49,12 +50,12 @@ def main():
                     data = pbf.read_bytes()
                     if len(data) > len(best.get(pbf.name, b"")):
                         best[pbf.name] = data
-            dest = OUT / f"Noto Sans {style}"
+            dest = OUT / f"{FAMILY} {style}"
             shutil.rmtree(dest, ignore_errors=True)
             dest.mkdir(parents=True)
             for name, data in best.items():
                 (dest / name).write_bytes(data)
-            print(f"Noto Sans {style}: {len(best)} ranges, {sum(map(len, best.values())) // 1024} KB")
+            print(f"{FAMILY} {style}: {len(best)} ranges, {sum(map(len, best.values())) // 1024} KB")
 
 
 if __name__ == "__main__":

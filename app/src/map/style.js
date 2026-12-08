@@ -1,6 +1,10 @@
 // Builds the MapLibre style. Pure function: no DOM, no network, so it is unit-tested.
 // Colours, fonts and text sizes come only from design tokens (readMapTokens); nothing is hard-coded.
 //
+// Look: the Utmark map spec (D72): white land on a pale sea, quiet grey borders, ink for facts
+// (your city dots, explored borders), and one colour scale: a region's shade says how many of
+// your cities are in it (heat steps 1-5, D73). Labels are Inter only, sentence case.
+//
 // Text hierarchy (D43), by size and weight only. Symbol layers later in the list win label
 // collisions, so the order below IS the priority order: country > visited cities > capitals and
 // big cities > lakes (orientation) > regions > medium cities, towns, villages > rivers.
@@ -17,19 +21,17 @@ const font = (t, weight) => [t[`font-${weight}`]];
 const byTier = (cap, big, med, town, village) => ['match', ['get', 'tier'], CAPITAL, cap, BIG, big, MEDIUM, med, TOWN, town, village];
 const grow = (base, from, to, factor = 1.18) => ['interpolate', ['linear'], ['zoom'], from, base, to, base * factor];
 
+// feature-state "heat": 0 = not visited, 1-5 = the step for the number of cities saved there
+// (shared/visits.ts heatStep). The fill stays in place at opacity 0 so clicks and hover find regions.
+const heat = ['coalesce', ['feature-state', 'heat'], 0];
+const visited = ['>', heat, 0];
 function regionFillColor(t) {
-  return ['case',
-    ['boolean', ['feature-state', 'selected'], false], t['selected-fill'],
-    ['boolean', ['feature-state', 'hover'], false], t['hover-fill'],
-    t['visited-fill']];
+  return ['step', heat, t['heat-1'], 2, t['heat-2'], 3, t['heat-3'], 4, t['heat-4'], 5, t['heat-5']];
 }
 function regionFillOpacity(t) {
-  return ['case',
-    ['boolean', ['feature-state', 'selected'], false], t['selected-opacity'],
-    ['boolean', ['feature-state', 'hover'], false], t['hover-opacity'],
-    ['boolean', ['feature-state', 'visited'], false], t['visited-opacity'],
-    0];
+  return ['case', visited, t['visited-opacity'], 0];
 }
+const isState = (name) => ['boolean', ['feature-state', name], false];
 const placeColor = (t) => byTier(t['label-city'], t['label-city'], t['label-city'], t['place-label'], t['place-label']);
 
 /** Paint properties that depend on tokens, keyed by layer id (re-applied on theme change). */
@@ -40,15 +42,14 @@ export function themedPaint(t) {
     'regions-fill': { 'fill-color': regionFillColor(t), 'fill-opacity': regionFillOpacity(t) },
     lakes: { 'fill-color': t.water },
     rivers: { 'line-color': t.river },
-    'regions-line': { 'line-color': t['region-line'] },
+    'regions-line': { 'line-color': ['case', visited, t['visited-line'], t['region-line']],
+                      'line-opacity': ['case', visited, t['visited-line-opacity'], 1] },
     'countries-line': { 'line-color': t['country-line'] },
+    'regions-hover-line': { 'line-color': t['hover-line'], 'line-opacity': ['case', isState('hover'), t['hover-opacity'], 0] },
     'regions-selected-line': { 'line-color': t['selected-line'] },
     'countries-visited-line': { 'line-color': t['visited-country-line'],
       'line-opacity': ['case', ['boolean', ['feature-state', 'visited'], false], t['visited-country-opacity'], 0] },
-    'places-dots': {
-      'circle-color': ['match', ['get', 'tier'], CAPITAL, t.land, t['place-dot']],
-      'circle-stroke-color': ['match', ['get', 'tier'], CAPITAL, t['label-strong'], t['place-dot-stroke']],
-    },
+    'places-dots': { 'circle-color': t['place-dot'], 'circle-stroke-color': t['place-dot-stroke'] },
     'city-dots': { 'circle-color': t['city-dot'], 'circle-stroke-color': t['city-dot-stroke'] },
     'river-labels': { 'text-color': t['water-label'], 'text-halo-color': t.land },
     'water-labels': { 'text-color': t['water-label'], 'text-halo-color': t.water },
@@ -60,12 +61,14 @@ export function themedPaint(t) {
   };
 }
 
+// Globe: space is paper, the atmosphere a thin mist rim that fades out by z7. No stars, no glow.
+// The rim is kept lighter than the design file's (0.5, not 1) so land near the edge stays visible.
 export function sky(t) {
   return {
     'sky-color': t.space,
     'horizon-color': t.atmosphere,
-    'fog-color': t.atmosphere,
-    'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 0.8, 4, 0.5, 6, 0],
+    'fog-color': t.space,
+    'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 0.5, 4, 0.3, 7, 0],
   };
 }
 
@@ -75,16 +78,16 @@ function placeLabels(t, id, filter, paint, visibility) {
     layout: {
       visibility,
       'text-field': ['get', 'name'],
-      'text-font': byTier(['literal', font(t, 'bold')], ['literal', font(t, 'medium')], ['literal', font(t, 'regular')],
+      'text-font': byTier(['literal', font(t, 'bold')], ['literal', font(t, 'medium')], ['literal', font(t, 'medium')],
                           ['literal', font(t, 'regular')], ['literal', font(t, 'regular')]),
       'text-size': ['interpolate', ['linear'], ['zoom'],
-        3, byTier(t['text-capital'] * 0.9, t['text-big'] * 0.9, t['text-medium'] * 0.9, t['text-town'] * 0.95, t['text-village']),
-        10, byTier(t['text-capital'] * 1.15, t['text-big'] * 1.15, t['text-medium'] * 1.1, t['text-town'] * 1.05, t['text-village'] * 1.05)],
+        3.5, byTier(t['text-capital'] * 0.88, t['text-big'] * 0.88, t['text-medium'] * 0.9, t['text-town'] * 0.95, t['text-village']),
+        8, byTier(t['text-capital'] * 1.08, t['text-big'] * 1.08, t['text-medium'] * 1.08, t['text-town'] * 1.05, t['text-village'] * 1.05)],
       'text-anchor': 'top', 'text-offset': [0, 0.5], 'text-max-width': 8, 'text-optional': true,
       'symbol-sort-key': ['+', ['*', ['get', 'tier'], 100000000], ['-', 0, ['get', 'pop']]],
       'text-padding': 3,
     },
-    paint: { ...paint[id], 'text-halo-width': 1.3,
+    paint: { ...paint[id], 'text-halo-width': 1.5,
              // a visited city's name is drawn by visited-labels (feature-state cannot be used in filters)
              'text-opacity': ['case', ['boolean', ['feature-state', 'visited'], false], 0, 1] },
   };
@@ -135,32 +138,39 @@ export function buildStyle({ tokens: t, regionsUrl, countriesUrl, placesUrl, wat
       },
       {
         id: 'regions-line', type: 'line', source: 'regions', 'source-layer': 'regions',
-        paint: { ...paint['regions-line'], 'line-width': ['interpolate', ['linear'], ['zoom'], 1, 0.3, 4, 0.7, 8, 1.2],
-                 'line-opacity': ['interpolate', ['linear'], ['zoom'], 0, 0.5, 3, 1] },
+        layout: { 'line-join': 'round' },
+        paint: { ...paint['regions-line'], 'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.3, 5, 0.7, 8, 1.1] },
       },
       {
         id: 'countries-line', type: 'line', source: 'countries', 'source-layer': 'countries',
         layout: { 'line-join': 'round' },
-        paint: { ...paint['countries-line'], 'line-width': ['interpolate', ['linear'], ['zoom'], 0, 0.5, 4, 1, 8, 1.8] },
-      },
-      {
-        id: 'regions-selected-line', type: 'line', source: 'regions', 'source-layer': 'regions',
-        layout: { 'line-join': 'round' },
-        paint: { ...paint['regions-selected-line'], 'line-width': 2,
-                 'line-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 1, 0] },
+        paint: { ...paint['countries-line'], 'line-width': ['interpolate', ['linear'], ['zoom'], 1, 0.5, 5, 1, 8, 1.4] },
       },
       {
         id: 'countries-visited-line', type: 'line', source: 'countries', 'source-layer': 'countries',
         layout: { 'line-join': 'round' },
-        paint: { ...paint['countries-visited-line'], 'line-width': ['interpolate', ['linear'], ['zoom'], 0, 1.2, 4, 2, 8, 2.6] },
+        // a touch thinner than the spec (0.9/1.6/2.2): country outlines include coasts, and fjords at 1.6px read as a scribble
+        paint: { ...paint['countries-visited-line'], 'line-width': ['interpolate', ['linear'], ['zoom'], 1, 0.8, 5, 1.2, 8, 1.8] },
+      },
+      {
+        id: 'regions-hover-line', type: 'line', source: 'regions', 'source-layer': 'regions',
+        layout: { 'line-join': 'round' },
+        paint: { ...paint['regions-hover-line'], 'line-width': 1.25 },
+      },
+      {
+        id: 'regions-selected-line', type: 'line', source: 'regions', 'source-layer': 'regions',
+        layout: { 'line-join': 'round' },
+        paint: { ...paint['regions-selected-line'], 'line-width': 2.4,
+                 'line-opacity': ['case', isState('selected'), 1, 0] },
       },
       {
         id: 'places-dots', type: 'circle', source: 'places', 'source-layer': 'places',
         layout: { visibility: showPlaces ? 'visible' : 'none', 'circle-sort-key': ['-', 0, ['get', 'tier']] },
         paint: { ...paint['places-dots'],
+                 // hollow rings: places you could add (Utmark "suggested place")
                  'circle-radius': ['interpolate', ['linear'], ['zoom'],
-                   1, byTier(3, 2.4, 2, 1.6, 1.4), 10, byTier(5, 4.2, 3.6, 3, 2.6)],
-                 'circle-stroke-width': byTier(1.6, 1, 1, 1, 1),
+                   1, byTier(2.4, 2.1, 1.8, 1.5, 1.3), 8, byTier(4, 3.6, 3.2, 2.8, 2.5)],
+                 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 1, 1, 8, 1.25],
                  // a visited city is drawn by the city-dots layer instead
                  'circle-opacity': ['case', ['boolean', ['feature-state', 'visited'], false], 0, 1],
                  'circle-stroke-opacity': ['case', ['boolean', ['feature-state', 'visited'], false], 0, 1],
@@ -168,29 +178,30 @@ export function buildStyle({ tokens: t, regionsUrl, countriesUrl, placesUrl, wat
       },
       {
         id: 'city-dots', type: 'circle', source: 'visited-cities',
-        paint: { ...paint['city-dots'], 'circle-stroke-width': 1.5,
-                 'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, 2.8, 5, 4, 10, 6],
+        paint: { ...paint['city-dots'],
+                 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 1, 1, 5, 1.5, 8, 2],
+                 'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, 2.5, 5, 4, 8, 6],
                  'circle-pitch-alignment': 'map' },
       },
       // ---- text, lowest priority first ----
       {
         id: 'river-labels', type: 'symbol', source: 'water', 'source-layer': 'rivers', minzoom: 6,
         layout: { visibility: labels, 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': font(t, 'regular'),
-                  'text-size': t['text-water'] * 0.95, 'text-letter-spacing': 0.05, 'symbol-spacing': 400 },
+                  'text-size': t['text-water'] * 0.95, 'symbol-spacing': 400 },
         paint: { ...paint['river-labels'], 'text-halo-width': 1.2 },
       },
       placeLabels(t, 'places-labels-minor', ['>=', ['get', 'tier'], MEDIUM], paint, placeLabelsVisibility),
       {
         id: 'region-labels', type: 'symbol', source: 'region-labels', minzoom: 4.5,
-        layout: { visibility: labels, 'text-field': ['get', 'name'], 'text-font': font(t, 'regular'),
-                  'text-size': grow(t['text-region'], 4.5, 9, 1.2), 'text-max-width': 8, 'text-letter-spacing': 0.06,
-                  'symbol-sort-key': ['-', 0, ['get', 'size']], 'text-padding': 6 },
-        paint: { ...paint['region-labels'], 'text-halo-width': 1.4 },
+        layout: { visibility: labels, 'text-field': ['get', 'name'], 'text-font': font(t, 'medium'),
+                  'text-size': ['interpolate', ['linear'], ['zoom'], 4.5, t['text-region'] * 0.91, 8, t['text-region'] * 1.09],
+                  'text-max-width': 7, 'symbol-sort-key': ['-', 0, ['get', 'size']], 'text-padding': 6 },
+        paint: { ...paint['region-labels'], 'text-halo-width': 1.25 },
       },
       {
         id: 'water-labels', type: 'symbol', source: 'water', 'source-layer': 'water_labels',
         layout: { visibility: labels, 'text-field': ['get', 'name'], 'text-font': font(t, 'regular'),
-                  'text-size': grow(t['text-water'], 4, 9), 'text-max-width': 7, 'text-letter-spacing': 0.04,
+                  'text-size': grow(t['text-water'], 4, 9), 'text-max-width': 7,
                   'symbol-sort-key': ['-', 0, ['get', 'area']] },
         paint: { ...paint['water-labels'], 'text-halo-width': 1 },
       },
@@ -199,17 +210,17 @@ export function buildStyle({ tokens: t, regionsUrl, countriesUrl, placesUrl, wat
         id: 'visited-labels', type: 'symbol', source: 'visited-cities', minzoom: 5,
         layout: { visibility: labels, 'text-field': ['get', 'name'], 'text-font': font(t, 'medium'),
                   'text-size': grow(t['text-big'], 5, 10), 'text-anchor': 'top', 'text-offset': [0, 0.6], 'text-max-width': 8 },
-        paint: { ...paint['visited-labels'], 'text-halo-width': 1.6 },
+        paint: { ...paint['visited-labels'], 'text-halo-width': 1.5 },
       },
       {
-        id: 'country-labels', type: 'symbol', source: 'country-labels', maxzoom: 6,
+        id: 'country-labels', type: 'symbol', source: 'country-labels', maxzoom: 7,
         // Big countries first; small ones appear as you zoom in (size = land area in km²).
         filter: ['step', ['zoom'], ['>=', ['get', 'size'], 400000], 2, ['>=', ['get', 'size'], 40000], 3, ['>=', ['get', 'size'], 4000], 4, true],
-        layout: { visibility: labels, 'text-field': ['get', 'name'], 'text-font': font(t, 'bold'), 'text-max-width': 7,
-                  'text-size': ['interpolate', ['linear'], ['zoom'], 1, t['text-country'] * 0.75, 5, t['text-country'] * 1.15],
-                  'symbol-sort-key': ['-', 0, ['get', 'size']], 'text-padding': 6 },
-        paint: { ...paint['country-labels'], 'text-halo-width': 1.4,
-                 'text-opacity': ['interpolate', ['linear'], ['zoom'], 4.5, 1, 6, 0] },
+        layout: { visibility: labels, 'text-field': ['get', 'name'], 'text-font': font(t, 'bold'), 'text-max-width': 8,
+                  'text-size': ['interpolate', ['linear'], ['zoom'], 1, t['text-country'] * 0.846, 4, t['text-country'], 6, t['text-country'] * 1.154],
+                  'text-letter-spacing': -0.01, 'symbol-sort-key': ['-', 0, ['get', 'size']], 'text-padding': 6 },
+        paint: { ...paint['country-labels'], 'text-halo-width': 1.5, 'text-halo-blur': 0.5,
+                 'text-opacity': ['interpolate', ['linear'], ['zoom'], 5.5, 1, 7, 0] },
       },
     ],
   };
