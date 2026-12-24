@@ -70,6 +70,8 @@ CITY_OVERRIDES = ROOT / "data" / "city-overrides.csv"
 UN_MEMBERS = ROOT / "data" / "un-member-states.txt"
 REGION_LEVELS = ROOT / "data" / "region-levels.csv"
 GROUPINGS = ROOT / "data" / "groupings"
+NATURE_SNAPSHOT = ROOT / "data" / "nature" / "wikidata.csv"   # from fetch_nature.py (D86)
+NATURE_OVERRIDES = ROOT / "data" / "nature-overrides.csv"
 FLAG_OVERRIDES = ROOT / "data" / "flag-overrides.csv"
 TIPPECANOE = ROOT / ".tools" / "env" / "bin" / "tippecanoe"
 

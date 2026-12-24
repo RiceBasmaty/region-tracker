@@ -1,0 +1,38 @@
+# Nature place overrides: exceptions to the automatic rules in pipeline/build_nature.py. Every row needs a reason.
+#
+# id      : Wikidata id
+# action  : drop | keep (whatever its fame) | kind | name | regions (region ids separated by spaces)
+# value   : the new kind, name or regions; empty for drop and keep
+id,action,value,reason
+Q1039,drop,,São Tomé and Príncipe is a country; Wikidata also files it as a biosphere reserve
+Q6583,drop,,The Sahara covers eleven countries; one point would credit the wrong one
+Q131148,kind,volcano,Stromboli is filed as an island; people go there for the volcano
+Q131148,keep,,see above
+Q1257207,kind,mountain,Tre Cime di Lavaredo is filed as a mountain range
+Q1257207,keep,,see above
+Q106187,kind,rock,Giant's Causeway is filed as a landform
+Q106187,keep,,see above
+Q1420196,kind,canyon,Fish River Canyon is filed as natural heritage
+Q1420196,keep,,see above
+Q39651,kind,volcano,The volcano and its glacier have separate pages; this is the famous one
+Q2723928,drop,,Second page for Eyjafjallajökull (see above)
+Q31445600,drop,,Second page for Stromboli
+Q1648022,drop,,Second page for Vulcano
+Q193163,drop,,"The Temple Mount is a holy site in Jerusalem, not a nature place"
+Q127091,drop,,"Pearl Harbor is a naval base, filed as a lake"
+Q468540,name,Ipanema,The page is about the district around the beach
+Q43512,regions,PK-GB CN-XJ,K2 is on the border; Wikidata lists only Pakistan
+Q5484,regions,AZ-XB5A686 RU-DA KZ-47 TM-B IR-02,The Caspian Sea is too wide for one point; one shore region per country
+Q178124,keep,,Surtsey is filed as an island; it is a famous nature reserve
+Q134905,keep,,K'gari (Fraser Island) is filed as an island; people go there for its nature
+Q36755,drop,,The Sinai is a peninsula with many towns; Mount Sinai is in the list
+Q47700,drop,,The Kalahari covers three countries; its parks are in the list
+Q4580,drop,,Prehistoric pile dwellings are archaeological sites
+Q8032604,drop,,Wooden churches
+Q359939,drop,,Statue of Liberty
+Q1027494,drop,,A holy stone inside the Dome of the Rock
+Q319296,drop,,Madara Rider is a rock carving
+Q22053014,drop,,Manthal Buddha Rock is a rock carving
+Q189616,drop,,Ellora Caves are temples cut into rock
+Q649384,drop,,Elephanta Caves are temples cut into rock
+Q375856,drop,,Odesa Catacombs are old quarries

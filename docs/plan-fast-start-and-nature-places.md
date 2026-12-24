@@ -64,12 +64,11 @@ Clickable concept: [Utmark nature places](https://claude.ai/artifact/NN7hmXHeAWy
 
 Build steps:
 
-1. **List:** a pipeline script reads Wikidata (type, names, number of Wikipedia languages), joins Overture's `base` theme (`land`, `land_use`, `water`) by Wikidata id, adds region ids, and marks places on a country border with their candidate regions. Overrides in a small data file.
-2. **Checks:** Yellowstone → `US-WY`, Everest → Nepal and China, the hand-picked famous places all present.
+1. **List:** ✅ built 2026-12-24 (D86): `pipeline/fetch_nature.py` takes the Wikidata snapshot, `pipeline/build_nature.py` chooses the places and gives each its region or, on a border, its regions. Files in `app/public/nature/`.
+2. **Checks:** ✅ `pipeline/tests/test_nature.py`. Yellowstone → `US-WY`, Everest → Nepal and China, the hand-picked famous places all present.
 3. **Core:** `kind` on visits; derived regions and statistics count both kinds, cities stay a separate number.
 4. **App:** search, markers, Add card, then Places, Records and the country page.
 
-Before step 1:
+Still open:
 
-- **Allow `query.wikidata.org` and `www.wikidata.org`** in the environment's network settings.
 - **Keep our own copy of the raw map inputs.** On 2026-12-24 Overture's public storage held only releases 2026-11-18.0 and 2026-12-16.0; our pinned 2026-10-21.0 was gone. A full rebuild from scratch (data rule 5) therefore needs either a saved copy of the inputs or a newer release. The published map files are unaffected.
