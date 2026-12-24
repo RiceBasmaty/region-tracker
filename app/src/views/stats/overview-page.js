@@ -24,7 +24,7 @@ export function createOverviewPage(ctx) {
       el('div', { className: 'tiles', role: 'list' },
         statTile(formatNumber(totals.regions), totals.regions === 1 ? 'region' : 'regions'),
         statTile(formatNumber(totals.cities), totals.cities === 1 ? 'city' : 'cities'),
-        ...(totals.territories ? [statTile(formatNumber(totals.territories), totals.territories === 1 ? 'territory' : 'territories', 'not counted as countries')] : []),
+        ...(totals.territories ? [statTile(formatNumber(totals.territories), totals.territories === 1 ? 'territory' : 'territories', totals.territories === 1 ? 'not counted as a country' : 'not counted as countries')] : []),
         statTile(land > 0 && land < 0.1 ? '<0.1%' : `${land.toFixed(1)}%`, 'of Earth’s land', 'in the regions you’ve visited')),
     ];
   }

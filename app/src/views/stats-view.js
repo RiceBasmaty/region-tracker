@@ -9,7 +9,7 @@ import { el } from '../ui/format.js';
 
 const PAGES = [
   { page: 'overview', path: '', label: 'Overview', title: 'Your travels', create: createOverviewPage },
-  { page: 'world', path: '/world', label: 'World', title: 'World', create: createWorldPage },
+  { page: 'world', path: '/world', label: 'Atlas', title: 'World', create: createWorldPage },
   { page: 'cities', path: '/cities', label: 'Cities', title: 'Your cities', create: createCitiesPage },
 ];
 

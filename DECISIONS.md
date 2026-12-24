@@ -18,6 +18,7 @@ Scope chosen by Dmitry on 2026-12-24: publish the redesign, then the first half 
 
 ### D79. How the first Stats pages work
 - **Addresses:** `/stats` is the Overview, `/stats/world` the World page, `/stats/cities` the cities list (moved off `/stats`, as decided in D66). `/stats/europe` already works: it opens World at that continent, until continents have their own page, so shared links stay valid.
+- **The tab is called "Atlas"** (D66) and opens on World; continents and countries sit under it.
 - **% of Earth's land** = land area of visited regions ÷ all land in our map data, Antarctica included.
 - **Almost there** lists countries with one or two regions left, and names them. Countries with fewer than four regions are left out, because one visit there would already count as "almost".
 - **Country outlines moved to part 2.** Nothing in part 1 shows them, and they need a full map-data rebuild, so they're built together with the Country page. Land areas were already in the map data.

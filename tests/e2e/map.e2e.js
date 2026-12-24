@@ -549,6 +549,7 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     }, TRAVELS);
     await page.waitForFunction(() => document.querySelector('.headline__figure')?.textContent === '3');
     assert.match(await page.textContent('.headline'), /of 193 countries/);
+    assert.deepEqual(await page.locator('.page-tabs__link').allTextContents(), ['Overview', 'Atlas', 'Cities']);
     const text = await page.textContent('#view-stats');
     for (const s of [/6cities/, /1territory/, /Furthest northStockholmSweden/, /Most cities in one regionÎle-de-France2 cities/, /Europe2 of 43 · 1 territory/]) assert.match(text, s);
     await page.screenshot({ path: `${SHOTS}${label}-stats.png` });
