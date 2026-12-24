@@ -18,13 +18,17 @@ import { openStorage } from './data/storage.js';
 import { createVisitsStore } from './data/visits-store.js';
 import { createProfileStore, applyTheme, themeHint } from './data/profile-store.js';
 import { createSearchIndex } from './data/search-index.js';
-import { deriveVisited, stats } from '../../shared/visits.ts';
-import { countsLine } from './ui/format.js';
+import { deriveVisited, regionHeat, stats } from '../../shared/visits.ts';
+import { countsLine, formatNumber } from './ui/format.js';
 import { createRouter } from './router.js';
+import { createNav } from './ui/nav.js';
+import { fillIcons } from './ui/icons.js';
 import { dataUrl, DATA_VERSION, APP_VERSION } from './config.js';
 
 const $ = (sel) => document.querySelector(sel);
 applyTheme(themeHint()); // before the map reads its colours
+fillIcons();
+const nav = createNav($('.nav'));
 const notices = createNotices($('#notices'));
 const toast = createToast($('#toast'));
 const state = { meta: null, flags: null, selected: null, store: null, profile: null, places: new Map() };
@@ -119,15 +123,19 @@ function start() {
   function renderCounter() {
     const n = visits().length;
     counter.hidden = n === 0;
-    if (!n) return;
-    const line = countsLine(stats(visits(), state.meta?.countries ?? null));
+    if (!n) { nav.setTotals(null); return; }
+    const s = stats(visits(), state.meta?.countries ?? null);
+    nav.setTotals([{ value: formatNumber(s.countries), label: s.countries === 1 ? 'country' : 'countries' },
+                   { value: formatNumber(s.regions), label: s.regions === 1 ? 'region' : 'regions' },
+                   { value: formatNumber(s.cities), label: s.cities === 1 ? 'city' : 'cities' }]);
+    const line = countsLine(s);
     counter.textContent = line;
     counter.setAttribute('aria-label', `${line}. Open your stats`);
   }
   function renderVisits() {
     renderCounter();
-    const { regions, countries } = deriveVisited(visits());
-    rm.setVisited({ regions: [...regions.keys()], countries: [...countries.keys()], cities: visits() });
+    const visited = deriveVisited(visits());
+    rm.setVisited({ regions: regionHeat(visited), countries: [...visited.countries.keys()], cities: visits() });
     if (state.selected) card.update(cardModel(state.selected));
     search.refresh();
     cityPopup.refresh();
@@ -274,21 +282,19 @@ function start() {
       getFlags: () => state.flags, flagsReady: ensureFlags, toast, appVersion: APP_VERSION,
     })),
   };
-  const mapOnly = [$('#map-area'), $('.topbar')];
+  const mapOnly = [$('#map-area')];
   let routeSeq = 0;
 
   async function showRoute(route, previous) {
     const seq = ++routeSeq;
     document.body.dataset.route = route.name;
-    for (const a of document.querySelectorAll('.nav__link')) {
-      if (a.dataset.section === route.name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-    }
+    nav.setSection(route.name);
     const onMap = route.name === 'map';
     for (const node of mapOnly) node.inert = !onMap;
     for (const [name, v] of Object.entries(views)) if (name !== route.name) v.hide();
     if (onMap) {
       for (const r of Object.values(viewRoots)) r.hidden = true;
-      document.title = 'Regions';
+      document.title = 'Utmark';
       if (previous && previous.name !== 'map') rm.map.resize();
       return;
     }

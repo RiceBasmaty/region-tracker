@@ -2,7 +2,7 @@
 
 The MVP plan, decided by Dmitry on 2026-12-05 (DECISIONS D45–D53). The full plan and the task list per phase live in the shared doc **Regions — MVP North Star** ([link](https://claude.ai/artifact/DuvR4DPaQXwkCXiUu9XmD9), Tasks tab). This file is the short version kept with the code.
 
-**North star:** Regions turns every city you've visited into a filled-in region on a world map, and shows what that adds up to. The MVP is the smallest version people would keep using and show their friends: a finished map, flags, a statistics page worth sharing, and data that is safe, synced and never lost.
+**North star:** Utmark turns every city you've visited into a filled-in region on a world map, and shows what that adds up to. The MVP is the smallest version people would keep using and show their friends: a finished map, flags, a statistics page worth sharing, and data that is safe, synced and never lost.
 
 ## Built so far
 
@@ -20,12 +20,12 @@ Each phase ends at a gate. The data model comes first because everything builds 
 
 | MVP phase | Scope | Gate | Status |
 |---|---|---|---|
-| Set-up | Align the repo with the plan, record decisions, rename to Regions, accounts and domain | Repo and services ready | ✅ done (regions.cc, Cloudflare, Supabase); final name open |
+| Set-up | Align the repo with the plan, record decisions, rename to Regions, accounts and domain | Repo and services ready | ✅ done (regions.cc, Cloudflare, Supabase); name Utmark (D65) |
 | 1. Foundations | Sync-ready data model, typed shared core, navigation (Map · Stats · Profile), Profile, cities list, export/import, tokens and shared components, CI, preview deploys | Works on a real phone from the preview link | ✅ done 2026-12-06 |
 | 2. Flags | Country flags (MIT set), region flags from Wikimedia with a licence per file, country flag as fallback | Every region card shows a flag | ✅ done 2026-12-06 (map data 2026-10.4, D64) |
+| 5. Design glow-up (moved ahead, D76) | The Utmark design system on every screen and state, both themes: tokens, fonts, icons, left bar and paper sheet, glass map controls, the Utmark map style, regions shaded by city count (D72–D75); rename to Utmark in the app | Every screen matches the design system | ✅ done 2026-12-08 (later screens use it from the start) |
 | 3. Statistics v1 | Stats hub (D66): Overview, Atlas (world grid and countries table, 7 continent pages, country pages), Records, Cities at `/stats/cities`, share images per result; pipeline adds continents, land areas, country shapes | Stats match the map; every Stats page opens in < 300 ms | planned |
 | 4. Accounts, sync and PWA | Supabase sign-in (Google, email link), sync, account deletion, row-level security; installable and offline; security headers, rate limits, error logging, analytics; `kind` field on visits before sync (D69); **fast start** (D70): Quick pick, Paste a list, Google Timeline, photos from a computer, review screen | The same cities on a phone and a laptop; a new user adds 20+ places in under 5 minutes | planned |
-| 5. Design glow-up | Dmitry's design system applied to every screen and state, both themes | Every screen matches the design system | planned |
 | 6. Launch | Domain, privacy policy, credits, accessibility and speed audits, closed beta of 10–20 friends | Public launch | planned |
 
 **Not in the MVP** (designed for in the data model, not built): iOS app, Sign in with Apple, trips, visit dates, routes, photos, friends, the scroll-driven stats story.

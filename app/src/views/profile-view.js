@@ -10,7 +10,7 @@ const CREDITS = [
   ['Region and country borders', '© OpenStreetMap contributors, Overture Maps Foundation', 'ODbL 1.0', 'https://www.openstreetmap.org/copyright'],
   ['Cities, populations and names', '© GeoNames', 'CC BY 4.0', 'https://www.geonames.org'],
   ['Lakes and rivers', 'Natural Earth', 'Public domain', 'https://www.naturalearthdata.com'],
-  ['Map fonts', 'Noto Sans, Google', 'SIL Open Font License', 'https://fonts.google.com/noto'],
+  ['Fonts', 'Inter, Utmark Display (based on Inter), Geist Mono', 'SIL Open Font License', 'https://openfontlicense.org'],
   ['Map engine', 'MapLibre GL JS', 'BSD-3-Clause', 'https://maplibre.org'],
 ];
 
@@ -70,12 +70,12 @@ export function createProfileView(root, ctx) {
       el('h2', { className: 'panel__title', id: 'p-data', text: 'Your data' }),
       storageLine,
       el('div', { className: 'button-row' }, exportJson, exportCsv, importButton, importInput),
-      el('p', { className: 'panel__text', text: 'Importing adds cities from a Regions export to your list. Cities you already have are skipped; nothing is deleted.' }),
+      el('p', { className: 'panel__text', text: 'Importing adds cities from a Utmark export to your list. Cities you already have are skipped; nothing is deleted.' }),
       importResult),
 
     el('section', { className: 'panel', 'aria-labelledby': 'p-about' },
       el('h2', { className: 'panel__title', id: 'p-about', text: 'About and credits' }),
-      el('p', { className: 'panel__text', text: 'Regions turns the cities you’ve visited into filled-in regions on a world map. Your cities are saved only on this device unless you export them.' }),
+      el('p', { className: 'panel__text', text: 'Utmark turns the cities you’ve visited into filled-in regions on a world map. Your cities are saved only on this device unless you export them.' }),
       el('dl', { className: 'credits' }, CREDITS.flatMap(([what, who, licence, href]) => [
         el('dt', { text: what }),
         el('dd', {}, el('a', { href, target: '_blank', rel: 'noopener', text: who }), ` · ${licence}`),
@@ -140,7 +140,7 @@ export function createProfileView(root, ctx) {
       ? [toExportJson(ctx.store.records, { dataVersion: DATA_VERSION, profile: ctx.profile.profile }), 'application/json']
       : [toExportCsv(ctx.store.records, { region: (id) => meta?.regions?.[id]?.name ?? id, country: (cc) => meta?.countries?.[cc]?.name ?? cc }), 'text/csv'];
     const url = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));
-    const a = el('a', { href: url, download: `regions-cities-${date}.${kind}` });
+    const a = el('a', { href: url, download: `utmark-cities-${date}.${kind}` });
     document.body.append(a);
     a.click();
     a.remove();
@@ -149,7 +149,7 @@ export function createProfileView(root, ctx) {
 
   async function importFile(file) {
     importResult.className = 'setting__result';
-    if (file.size > MAX_IMPORT_BYTES) return showResult('This file is too big to be a Regions export.', true);
+    if (file.size > MAX_IMPORT_BYTES) return showResult('This file is too big to be a Utmark export.', true);
     importResult.textContent = 'Importing…';
     try {
       const parsed = parseImport(await file.text());
@@ -173,7 +173,7 @@ export function createProfileView(root, ctx) {
   return {
     show() {
       root.hidden = false;
-      document.title = 'Profile · Regions';
+      document.title = 'Profile · Utmark';
       render();
       ctx.flagsReady?.().then(renderFlagCredits, () => {});   // flag credits appear once the flag list is in
       if (!unsubs.length) unsubs = [ctx.profile.subscribe(render), ctx.store.subscribe(render)];

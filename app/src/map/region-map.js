@@ -1,11 +1,12 @@
 // The map: tiles, hover, click-to-select, theme and projection switching.
 // Everything the rest of the app needs goes through the small API returned here.
-import { Map as MapLibreMap, AttributionControl, NavigationControl, addProtocol, setWorkerUrl } from 'maplibre-gl';
+import { Map as MapLibreMap, AttributionControl, addProtocol, setWorkerUrl } from 'maplibre-gl';
 // MapLibre 6 finds its worker relative to its own file at runtime, which a bundler cannot see;
 // importing it with ?url makes Vite ship the file (hashed, cacheable) and gives us its address.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Protocol } from 'pmtiles';
 import { buildStyle, themedPaint, sky, labelFeatures, LABEL_LAYERS, PLACE_LAYERS } from './style.js';
+import { ZoomControl } from '../ui/zoom-control.js';
 import { ATTRIBUTION, GLYPHS_URL, INITIAL_CENTER, initialZoom, dataUrl, DATA_VERSION } from '../config.js';
 
 const REGION = { source: 'regions', sourceLayer: 'regions' };
@@ -51,10 +52,8 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
     localIdeographFontFamily: "'Noto Sans CJK SC', 'Hiragino Sans', 'Microsoft YaHei', sans-serif",
   });
   map.touchZoomRotate.disableRotation();
-  const nav = new NavigationControl({ showCompass: false });
-  map.addControl(nav, 'bottom-right');
-  nav._container?.classList.add('zoom-control');
-  map.addControl(new AttributionControl({ compact: false, customAttribution: ATTRIBUTION }), 'bottom-left');
+  map.addControl(new ZoomControl(), 'top-right');
+  map.addControl(new AttributionControl({ compact: false, customAttribution: ATTRIBUTION }), 'bottom-right');
 
   const canvas = map.getCanvas();
   canvas.setAttribute('aria-label', 'World map of regions. Arrow keys pan, plus and minus zoom.');
@@ -71,8 +70,16 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
     hovered = id;
     if (id != null) map.setFeatureState({ ...REGION, id }, { hover: true });
   };
+  // On the globe the pointer can sit in empty space next to the planet. MapLibre still
+  // reports the region "behind" that point, so every pointer action first checks that it
+  // is over the map surface. Public API only: screen -> map -> screen lands on the same
+  // pixel on the planet, but off it MapLibre snaps to the globe's edge, which is elsewhere.
+  const onSurface = (point) => {
+    const back = map.project(map.unproject(point));
+    return Math.hypot(back.x - point.x, back.y - point.y) < 2;
+  };
   map.on('mousemove', 'regions-fill', (e) => {
-    const id = e.features?.[0]?.id ?? null;
+    const id = onSurface(e.point) ? (e.features?.[0]?.id ?? null) : null;
     setHover(id);
     canvas.style.cursor = id != null ? 'pointer' : '';
     onHover?.(id, e.point);
@@ -92,6 +99,7 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
   }
   // A city dot under the pointer (with a finger-sized margin) wins over the region around it.
   function cityAt(point) {
+    if (!onSurface(point)) return null;
     const pad = 8;
     const box = [[point.x - pad, point.y - pad], [point.x + pad, point.y + pad]];
     const layers = CITY_LAYERS.filter((l) => map.getLayer(l) && map.getLayoutProperty(l, 'visibility') !== 'none');
@@ -109,7 +117,8 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
   map.on('click', (e) => {
     const city = cityAt(e.point);
     if (city && onCityClick) { onCityClick(city); return; }
-    const f = map.queryRenderedFeatures(e.point, { layers: ['regions-fill'] })[0];
+    // A click in space works like a click on the sea: it clears the selection.
+    const f = onSurface(e.point) ? map.queryRenderedFeatures(e.point, { layers: ['regions-fill'] })[0] : null;
     const id = f?.id ?? null;
     select(id);
     onSelect?.(id, e.lngLat);
@@ -125,23 +134,35 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
 
   // Visited regions/countries are feature-state (no re-styling). Calls made before the
   // style has loaded are remembered and applied on 'load'.
-  const visitedState = new Map([[REGION, new Set()], [COUNTRY, new Set()], [PLACE, new Set()]]);
+  // Regions carry a heat step (1-5, by the number of your cities there, D73); countries and
+  // places a plain visited flag.
+  const visitedState = new Map([[REGION, new Map()], [COUNTRY, new Map()], [PLACE, new Map()]]);
   // Our own "ready" flag: map.isStyleLoaded() is briefly false while tiles load (e.g. mid-flight),
   // which must not divert updates into a queue that is only drained once.
   let styleReady = false;
   let pending = null;
-  function applyVisited(target, ids) {
+  /** @param {Map<string|number, object>} next  id -> feature state; ids missing from it are cleared */
+  function applyVisited(target, next, cleared) {
     const prev = visitedState.get(target);
-    const next = new Set(ids);
-    for (const id of prev) if (!next.has(id)) map.setFeatureState({ ...target, id }, { visited: false });
-    for (const id of next) if (!prev.has(id)) map.setFeatureState({ ...target, id }, { visited: true });
+    for (const id of prev.keys()) if (!next.has(id)) map.setFeatureState({ ...target, id }, cleared);
+    for (const [id, state] of next) {
+      const old = prev.get(id);
+      if (!old || Object.keys(state).some((k) => old[k] !== state[k])) map.setFeatureState({ ...target, id }, state);
+    }
     visitedState.set(target, next);
   }
+  const flags = (ids) => new Map(ids.map((id) => [id, { visited: true }]));
+  /**
+   * @param {object} v
+   * @param {Array<[string, number]>} v.regions  [regionId, heat step 1-5]
+   * @param {string[]} v.countries
+   * @param {Array<{cityId: string, name: string, regionId: string, lon: number, lat: number}>} v.cities
+   */
   function setVisited({ regions, countries, cities }) {
     if (!styleReady) { pending = { regions, countries, cities }; return; }
-    applyVisited(REGION, regions);
-    applyVisited(COUNTRY, countries);
-    applyVisited(PLACE, cities.map((v) => placeId(v.cityId)));
+    applyVisited(REGION, new Map(regions.map(([id, step]) => [id, { heat: step }])), { heat: 0 });
+    applyVisited(COUNTRY, flags(countries), { visited: false });
+    applyVisited(PLACE, flags(cities.map((v) => placeId(v.cityId))), { visited: false });
     map.getSource('visited-cities')?.setData({
       type: 'FeatureCollection',
       features: cities.map((v) => ({ type: 'Feature', properties: { id: v.cityId, name: v.name, regionId: v.regionId },
@@ -155,7 +176,7 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
     select,
     setVisited,
     setProjection(type) { map.setProjection({ type }); },
-    addControl(control, position = 'bottom-right') { map.addControl(control, position); },
+    addControl(control, position = 'top-right') { map.addControl(control, position); },
     /** Map display switches: other cities' dots (your visited cities always stay) and all names. */
     setDisplay({ places, labels }) {
       const set = (l, on) => map.getLayer(l) && map.setLayoutProperty(l, 'visibility', on ? 'visible' : 'none');

@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { addVisit, removeVisit, restoreVisit, deriveVisited, liveVisits, stats, toVisit, upgradeV1Visit } from '../shared/visits.ts';
+import { addVisit, removeVisit, restoreVisit, deriveVisited, heatStep, regionHeat, liveVisits, stats, toVisit, upgradeV1Visit } from '../shared/visits.ts';
 
 const remove = (records, id) => removeVisit(records, id, 'T-removed').records;
 
@@ -99,5 +99,18 @@ describe('visits', () => {
     assert.equal(s.territories, 0);
     assert.deepEqual(s.perCountry.map((c) => [c.countryIso, c.visitedRegions, c.totalRegions, c.percent]),
       [['FR', 2, 13, 15.4], ['SE', 1, 21, 4.8]]);
+  });
+});
+
+describe('region shading by city count (D73)', () => {
+  test('steps start at 1, 2, 4, 6 and 10 cities', () => {
+    assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 9, 10, 250].map(heatStep), [0, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+  });
+  test('regionHeat gives each visited region its step; removed cities do not count', () => {
+    const v = (id, rid) => toVisit({ cityId: id, name: id, lat: 0, lon: 0, countryIso: rid.slice(0, 2), regionId: rid });
+    const records = [v('gn:1', 'FR-IDF'), v('gn:2', 'FR-IDF'), v('gn:3', 'SE-AB')];
+    const removed = removeVisit(records, 'gn:2').records;
+    assert.deepEqual(new Map(regionHeat(deriveVisited(records))), new Map([['FR-IDF', 2], ['SE-AB', 1]]));
+    assert.deepEqual(new Map(regionHeat(deriveVisited(removed))), new Map([['FR-IDF', 1], ['SE-AB', 1]]));
   });
 });

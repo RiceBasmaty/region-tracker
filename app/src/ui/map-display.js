@@ -2,6 +2,8 @@
 //   City dots - other cities' dots and names (your visited cities always stay)
 //   Names     - every name on the map, for a clean map
 // Both are remembered on this device.
+import { icon } from './icons.js';
+
 const KEYS = { places: 'rt.places', labels: 'rt.labels' };
 
 export function savedDisplay() {
@@ -9,7 +11,6 @@ export function savedDisplay() {
   return { places: read('places'), labels: read('labels') };
 }
 
-const ICON = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4l8 4-8 4-8-4 8-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 12l8 4 8-4M4 16l8 4 8-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 
 export class MapDisplayControl {
   constructor({ value, onChange }) { this.value = { ...value }; this.onChange = onChange; }
@@ -19,12 +20,12 @@ export class MapDisplayControl {
     c.className = 'maplibregl-ctrl map-display';
     const toggle = this.button = document.createElement('button');
     toggle.type = 'button';
-    toggle.className = 'map-display__button maplibregl-ctrl-group';
+    toggle.className = 'map-display__button map-button glass';
     toggle.setAttribute('aria-label', 'Map display');
     toggle.setAttribute('aria-expanded', 'false');
     toggle.setAttribute('aria-controls', 'map-display-panel');
     toggle.title = 'Map display';
-    toggle.innerHTML = ICON;
+    toggle.innerHTML = icon('layers');
     const panel = this.panel = document.createElement('div');
     panel.id = 'map-display-panel';
     panel.className = 'map-display__panel';

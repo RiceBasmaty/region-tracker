@@ -40,7 +40,13 @@ jobs:
     name: Browser tests
     needs: check
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # Playwright's own image already has Chromium and its system libraries. Installing them on a
+    # plain runner took 15 minutes on 2026-12-08 and the job timed out, so no deploy happened.
+    # Keep the tag in step with the playwright version in package.json.
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --ipc=host
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -51,9 +57,8 @@ jobs:
       - name: Fail early if the map data for this version isn't uploaded
         run: |
           v=$(node -p "require('./data/data-version.json').dataVersion")
-          curl -sfI "$VITE_DATA_BASE_URL/v$v/manifest.json" > /dev/null \
+          node -e "fetch(process.argv[1], { method: 'HEAD' }).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))" "$VITE_DATA_BASE_URL/v$v/manifest.json" \
             || { echo "::error::Map data v$v is not on $VITE_DATA_BASE_URL. Run: npm run upload:data"; exit 1; }
-      - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - name: Keep screenshots
         if: always()

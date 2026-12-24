@@ -1,6 +1,6 @@
-# Regions
+# Utmark
 
-Repository: `region-tracker`.
+Repository: `region-tracker`. (Called Regions until 2026-12-08, D65.)
 
 Log the cities you've visited; each one fills in its region and country on a world map (flat or globe).
 Product brief and rules: [`CLAUDE.md`](CLAUDE.md). The plan for the remaining phases: [`ROADMAP.md`](ROADMAP.md). Why things are built the way they are: [`DECISIONS.md`](DECISIONS.md).
@@ -13,6 +13,7 @@ Product brief and rules: [`CLAUDE.md`](CLAUDE.md). The plan for the remaining ph
 - Phase 3.1 (map readability): done. Text hierarchy by size and weight, fewer dots, lakes and major rivers, France's 22 historical regions, and a "Map display" panel (city dots / names).
 - MVP phase 1 (foundations): done. Typed shared core, browser storage v2, navigation (Map · Stats · Profile), counter on the map, cities list, Profile (theme, units, home city, export and import, credits).
 - MVP phase 2 (flags): done. Country and region flags, with the source and licence of each in Profile → Credits.
+- MVP phase 5 (design glow-up, done ahead of statistics): the Utmark design system everywhere. Left bar that folds to a rail (`[`), paper sheet, glass map controls, Utmark map style, regions shaded by how many of your cities are in them (D72–D76).
 - Next: MVP phase 3 (statistics). See [`ROADMAP.md`](ROADMAP.md).
 
 ## What Phase 0 produces
@@ -80,8 +81,9 @@ npm run upload:data  # upload dist/data to the CDN (see Publishing)
 In the browser console, `regionTracker.map` and `regionTracker.state` help with troubleshooting. Load timing appears as `rt:map-loaded` and `rt:map-ready` in DevTools → Performance.
 
 Where things are:
-- **Map fonts:** `app/public/fonts/` (Noto Sans Regular, Medium and Bold), rebuilt by `pipeline/tools/build_fonts.py`.
-- **Look and feel:** `app/src/styles/tokens.css` (all values), `components.css` (buttons, lists, switches…), `app.css` (screen layout); D62. This includes the map's text sizes (`--map-text-*`) and fonts (`--map-font-*`). Raw colours are in the *palette* section and their uses are in the *roles* section; to restyle, change the palette. The map reads its colours from there too.
+- **Map fonts:** `app/public/fonts/` (Inter Regular, Medium and SemiBold glyphs), rebuilt by `pipeline/tools/build_fonts.py` (needs `pip install fonttools brotli`). **Interface fonts:** `app/public/fonts/web/` (Utmark Display, Inter, Geist Mono, from the design system).
+- **Logo and icons:** `app/public/icons/` (mark A, wordmark, app icon) and `app/src/ui/icons.js` (the design system's line icons).
+- **Look and feel:** `app/src/styles/tokens.css` (all values), `components.css` (buttons, lists, switches…), `app.css` (screen layout); D62, restyled to the Utmark design system in D72. This includes the map's text sizes (`--map-text-*`) and fonts (`--map-font-*`). Raw colours are in the *palette* section and their uses are in the *roles* section; to restyle, change the palette. The map reads its colours from there too.
 - **Saved cities and profile:** stored in the browser (IndexedDB, schema v2) by `app/src/data/storage.js`, `visits-store.js` and `profile-store.js`. Removed cities stay as records with `deletedAt` set. To start fresh: DevTools → Application → Storage → Clear site data.
 - **Map layers:** `app/src/map/style.js`.
 - **Card text:** `app/src/ui/region-model.js`.

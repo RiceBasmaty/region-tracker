@@ -3,56 +3,84 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Regions</title>
+    <title>Utmark</title>
     <meta name="description" content="Mark the cities you’ve visited and watch your regions and countries fill in on the map." />
     <meta name="color-scheme" content="light dark" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%231f7a6d'/%3E%3Cpath d='M9 17c3-6 9-8 14-5' stroke='white' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <meta name="theme-color" content="#ecebe6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#050606" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/icons/utmark-app-icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/web/Inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <script src="/boot.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#content">Skip to content</a>
-    <nav class="nav" aria-label="Main">
-      <a class="nav__brand" href="/" data-route aria-label="Regions, map">
-        <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="currentColor"/><path d="M9 17c3-6 9-8 14-5" stroke="var(--color-surface)" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
-      </a>
-      <a class="nav__link" href="/" data-route data-section="map">
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 4v13.5M15 6.5V20" stroke="currentColor" stroke-width="1.8"/></svg>
-        <span>Map</span>
-      </a>
-      <a class="nav__link" href="/stats" data-route data-section="stats">
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-        <span>Stats</span>
-      </a>
-      <a class="nav__link" href="/profile" data-route data-section="profile">
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 20c1.2-3.8 4.2-5.6 7.5-5.6s6.3 1.8 7.5 5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        <span>Profile</span>
-      </a>
-    </nav>
-    <header class="topbar">
-      <div class="brand" aria-label="Regions">
-        <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="currentColor"/><path d="M9 17c3-6 9-8 14-5" stroke="var(--color-surface)" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
-        <span>Regions</span>
-      </div>
-      <div class="search" id="search">
-        <label class="visually-hidden" for="search-input">Add a city you’ve visited</label>
-        <svg class="search__icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        <input id="search-input" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false"
-               aria-controls="search-results" autocomplete="off" autocapitalize="off" spellcheck="false"
-               enterkeyhint="go" placeholder="Add a city you’ve visited" />
-        <button class="search__clear icon-button" type="button" aria-label="Clear search" hidden>
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        </button>
-        <ul id="search-results" class="search__results" role="listbox" aria-label="Cities" hidden></ul>
-        <p class="search__status visually-hidden" aria-live="polite"></p>
-      </div>
-      <div id="projection-toggle" class="segmented"></div>
-    </header>
 
-    <main id="content">
+    <!-- Left bar on the ground (desktop, folds to a rail); a bottom tab bar on phones (D72). -->
+    <nav class="nav" aria-label="Main">
+      <a class="nav__brand nav__row" href="/" data-route aria-label="Utmark, map">
+        <span class="nav__icon"><span class="mark" aria-hidden="true"></span></span>
+        <span class="nav__label"><span class="wordmark" aria-hidden="true"></span></span>
+      </a>
+      <div class="nav__links">
+        <span class="nav__pill" aria-hidden="true"></span>
+        <a class="nav__link nav__row" href="/" data-route data-section="map" style="--d: 1">
+          <span class="nav__icon" data-icon="map"></span><span class="nav__label">Map</span>
+        </a>
+        <a class="nav__link nav__row" href="/stats" data-route data-section="stats" style="--d: 2">
+          <span class="nav__icon" data-icon="stats"></span><span class="nav__label">Stats</span>
+        </a>
+        <a class="nav__link nav__row" href="/profile" data-route data-section="profile" style="--d: 3">
+          <span class="nav__icon" data-icon="profile"></span><span class="nav__label">Profile</span>
+        </a>
+      </div>
+      <div class="nav__grow"></div>
+      <div class="nav__totals" id="nav-totals" hidden>
+        <p>So far</p>
+        <dl></dl>
+      </div>
+      <div class="nav__foot">
+        <button class="nav__fold nav__row" type="button" aria-expanded="true" aria-keyshortcuts="[" style="--d: 4">
+          <span class="nav__icon" data-icon="sidebar"></span><span class="nav__label">Fold menu</span><kbd class="nav__label">[</kbd>
+        </button>
+      </div>
+      <span class="nav__tip" aria-hidden="true"></span>
+    </nav>
+
+    <!-- The view sits on one paper sheet. -->
+    <main id="content" class="sheet">
       <div class="map-area" id="map-area">
+        <header class="topbar">
+          <div class="search glass" id="search">
+            <label class="visually-hidden" for="search-input">Add a city you’ve visited</label>
+            <span class="search__icon" data-icon="search"></span>
+            <input id="search-input" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false"
+                   aria-controls="search-results" autocomplete="off" autocapitalize="off" spellcheck="false"
+                   enterkeyhint="go" placeholder="Add a city you’ve visited" />
+            <kbd class="search__key" aria-hidden="true">/</kbd>
+            <button class="search__clear icon-button" type="button" aria-label="Clear search" hidden>
+              <span data-icon="close" data-size="16"></span>
+            </button>
+            <ul id="search-results" class="search__results" role="listbox" aria-label="Cities" hidden></ul>
+            <p class="search__status visually-hidden" aria-live="polite"></p>
+          </div>
+          <div id="projection-toggle" class="segmented glass"></div>
+        </header>
         <div id="map" class="map" role="application" aria-label="World map"></div>
         <div id="tooltip" class="tooltip" hidden aria-hidden="true"></div>
         <section id="region-card" class="card" aria-live="polite"></section>
-        <a id="counter" class="counter" href="/stats" data-route hidden></a>
+        <div class="map-legend glass" id="map-legend">
+          <a id="counter" class="counter" href="/stats" data-route hidden></a>
+          <div class="legend" id="legend" role="img" aria-label="Region shade: number of your cities in it. 1, 2 to 3, 4 to 5, 6 to 9, 10 or more.">
+            <span class="legend__title">Cities in region</span>
+            <ol class="legend__steps">
+              <li class="legend__step legend__step--1"><i></i>1</li>
+              <li class="legend__step legend__step--2"><i></i>2–3</li>
+              <li class="legend__step legend__step--3"><i></i>4–5</li>
+              <li class="legend__step legend__step--4"><i></i>6–9</li>
+              <li class="legend__step legend__step--5"><i></i>10+</li>
+            </ol>
+          </div>
+        </div>
       </div>
       <section id="view-stats" class="view" aria-labelledby="stats-title" hidden></section>
       <section id="view-profile" class="view" aria-labelledby="profile-title" hidden></section>
@@ -60,7 +88,7 @@
       <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
     </main>
 
-    <noscript><p class="map-fallback">Regions needs JavaScript to show the map.</p></noscript>
+    <noscript><p class="map-fallback">Utmark needs JavaScript to show the map.</p></noscript>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

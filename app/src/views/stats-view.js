@@ -73,7 +73,7 @@ export function createStatsView(root, ctx) {
       tile(formatNumber(s.cities), s.cities === 1 ? 'city' : 'cities'),
       tile(formatNumber(s.countries), s.countries === 1 ? 'country' : 'countries', `of ${un}`),
       tile(formatNumber(s.regions), s.regions === 1 ? 'region' : 'regions'),
-      s.territories ? tile(formatNumber(s.territories), s.territories === 1 ? 'territory' : 'territories', 'not counted as countries') : null);
+      ...(s.territories ? [tile(formatNumber(s.territories), s.territories === 1 ? 'territory' : 'territories', 'not counted as countries')] : []));
   }
 
   function renderCountryOptions(visits) {
@@ -133,7 +133,7 @@ export function createStatsView(root, ctx) {
     const name = route.country ? countryName(route.country) : null;
     title.textContent = name ?? 'Your travels';
     back.hidden = !route.country;
-    document.title = `${name ?? 'Stats'} · Regions`;
+    document.title = `${name ?? 'Stats'} · Utmark`;
     renderTiles();
     renderList();
   }
@@ -158,7 +158,7 @@ function svgX() {
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', '16'); svg.setAttribute('height', '16'); svg.setAttribute('aria-hidden', 'true');
   const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', 'M7 7l10 10M17 7L7 17'); path.setAttribute('stroke', 'currentColor'); path.setAttribute('stroke-width', '2'); path.setAttribute('stroke-linecap', 'round');
+  path.setAttribute('d', 'M7 7l10 10M17 7L7 17'); path.setAttribute('stroke', 'currentColor'); path.setAttribute('stroke-width', '1.75'); path.setAttribute('stroke-linecap', 'round');
   svg.append(path);
   return svg;
 }

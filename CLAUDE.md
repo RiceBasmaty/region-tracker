@@ -1,6 +1,6 @@
-# Regions
+# Utmark
 
-Repository: `region-tracker`. The product was called Region Tracker until 2026-12-05 (D45).
+Repository: `region-tracker`. The product was called Region Tracker until 2026-12-05 (D45), then Regions until 2026-12-08 (D65).
 
 A web app where a user logs the cities they've visited. Each city fills in its region (and country) on a world map that can be viewed flat or as a globe.
 
@@ -61,7 +61,7 @@ Visited cities:
 
 ## Design and quality bar
 
-- Modern, light, calm 2026 web style. All colours, type, spacing and radii live in **one design-tokens file** so the look can be changed in one place. Light theme first, with dark theme supported by the tokens.
+- The **Utmark design system** (D72): chalk (light) and night (dark) themes, Utmark Display / Inter / Geist Mono, left bar + paper sheet shell, glass map controls, sentence case, no emoji. All colours, type, spacing and radii live in **one design-tokens file** (`app/src/styles/tokens.css`) so the look can be changed in one place. The map's one colour scale shades regions by city count (D73).
 - Performance budget: first map frame under 2 s on a mid-range phone on 4G; search suggestions under 100 ms after a keystroke.
 - Accessibility: WCAG 2.1 AA contrast, full keyboard use, screen-reader labels on search, list and popups.
 - Responsive: works on a phone and a desktop.
@@ -70,7 +70,7 @@ Visited cities:
 
 ## Phases
 
-Built so far: 0 data pipeline, 1 map shell, 2 add a city, 3 map-first adding + region levels, 3.1 map readability. All ✅.
+Built so far: 0 data pipeline, 1 map shell, 2 add a city, 3 map-first adding + region levels, 3.1 map readability; MVP 1 foundations, MVP 2 flags, MVP 5 design glow-up (moved ahead, D76). All ✅.
 
 The MVP (decided 2026-12-05, D45–D53; full plan and task list in the shared doc *Regions — MVP North Star*, short version in `ROADMAP.md`):
 
@@ -79,7 +79,7 @@ The MVP (decided 2026-12-05, D45–D53; full plan and task list in the shared do
 - **MVP 2. Flags:** country flags and licensed region flags.
 - **MVP 3. Statistics v1:** Stats hub (D66): Overview, Atlas (world grid, countries table, 7 continent pages, country pages), Records, Cities list, share images. Built only from saved cities; no visit dates. Structure: `docs/product-structure.md`.
 - **MVP 4. Accounts, sync and PWA:** Supabase, sync, offline, security headers, rate limits, error logging; `kind` field on visits before sync (D69); fast start imports (D70). Plan: `docs/plan-fast-start-and-nature-places.md`.
-- **MVP 5. Design glow-up:** Dmitry's design system applied everywhere.
+- **MVP 5. Design glow-up:** ✅ the Utmark design system applied everywhere (done before MVP 3, D72–D76).
 - **MVP 6. Launch:** domain, privacy policy, audits, closed beta, public.
 
 Not in the MVP: iOS app, Sign in with Apple, trips, visit dates, routes, photos, friends, nature places as a feature (only their data field is, D69). Open: whether imports keep dates (D71).
