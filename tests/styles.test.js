@@ -8,9 +8,9 @@ const read = (f) => readFileSync(new URL(`../app/src/styles/${f}`, import.meta.u
 const tokens = read('tokens.css');
 const STYLE_FILES = ['components.css', 'app.css'];
 
-// What the rules may not contain once @media conditions and the standard .visually-hidden rule are set aside.
+// What the rules may not contain once @media and @container conditions and the standard .visually-hidden rule are set aside.
 const strip = (css) => css
-  .replace(/@media[^{]*\{/g, '@media {')                    // breakpoints can't use variables
+  .replace(/@(media|container)[^{]*\{/g, '@$1 {')         // breakpoints can't use variables
   .replace(/\.visually-hidden\s*\{[^}]*\}/g, '');          // the standard 1px screen-reader pattern
 
 for (const file of STYLE_FILES) {

@@ -5,7 +5,7 @@ import './styles/app.css';
 import { readMapTokens } from './map/tokens.js';
 import { createRegionMap, webglSupported } from './map/region-map.js';
 import { createRegionCard } from './ui/region-card.js';
-import { describeRegion } from './ui/region-model.js';
+import { describeArea, describeCountry, describeRegion } from './ui/region-model.js';
 import { createNotices } from './ui/notices.js';
 import { createToast } from './ui/toast.js';
 import { createSearchBox } from './ui/search-box.js';
@@ -18,6 +18,7 @@ import { openStorage } from './data/storage.js';
 import { createVisitsStore } from './data/visits-store.js';
 import { createProfileStore, applyTheme, themeHint } from './data/profile-store.js';
 import { createSearchIndex } from './data/search-index.js';
+import { createPlaceSearch } from './data/place-search.js';
 import { deriveVisited, regionHeat, stats } from '../../shared/visits.ts';
 import { countsLine, formatNumber } from './ui/format.js';
 import { createRouter } from './router.js';
@@ -46,7 +47,20 @@ if (!webglSupported()) {
 
 function start() {
   const visits = () => state.store?.visits ?? [];
-  const cardModel = (id) => describeRegion(id, { ...state.meta, flags: state.flags, visits: visits(), places: state.places.get(id) ?? null });
+  /** `id`: a region, or a place picked in the search: "country:MV", "area:Santorini" (D90). */
+  const cardModel = (id) => {
+    const about = { ...state.meta, flags: state.flags, visits: visits(), places: state.places.get(id) ?? null };
+    if (id.startsWith('country:')) return describeCountry(id.slice(8), about);
+    if (id.startsWith('area:')) return describeArea(placeSearch.area(id.slice(5)), about);
+    return describeRegion(id, about);
+  };
+  const loadCardPlaces = (id) => {
+    if (id.startsWith('country:')) return placeSearch.countryCities(id.slice(8));
+    if (id.startsWith('area:')) {
+      return Promise.all(placeSearch.area(id.slice(5)).regions.map(loadRegionPlaces)).then((lists) => lists.flat().sort((a, b) => b.population - a.population));
+    }
+    return loadRegionPlaces(id);
+  };
   const closeCard = () => { rm.select(null); state.selected = null; card.hide(); };
   const card = createRegionCard($('#region-card'), {
     onClose: closeCard,
@@ -56,7 +70,7 @@ function start() {
   function openCard(id) {
     card.show(cardModel(id));
     if (!state.places.has(id)) {
-      loadRegionPlaces(id).then((list) => { state.places.set(id, list); card.update(cardModel(id)); })
+      loadCardPlaces(id).then((list) => { state.places.set(id, list); card.update(cardModel(id)); })
         .catch((err) => { console.warn('[places]', err); state.places.set(id, []); card.update(cardModel(id)); });
     }
   }
@@ -119,6 +133,7 @@ function start() {
 
   // ---------- visited cities: the device store is the source of truth ----------
   const index = createSearchIndex();
+  const placeSearch = createPlaceSearch({ index, loadMeta: () => ensureMeta() });
   const counter = $('#counter');
   function renderCounter() {
     const n = visits().length;
@@ -164,11 +179,26 @@ function start() {
   }
 
   const search = createSearchBox($('#search'), {
-    index,
+    index: placeSearch,
     isVisited: (cityId) => state.store?.has(cityId) ?? false,
-    onPick: (s) => addCity(s, { source: 'search' }),
+    onPick: (s) => (s.cityId ? addCity(s, { source: 'search' }) : openPlace(s)),
     hotkey: () => router.current?.name === 'map',
   });
+
+  /** A region, country or area picked in the search: go there and offer its cities. Nothing is saved (D90). */
+  function openPlace(p) {
+    const cc = p.kind === 'country' && p.id;
+    const only = cc && state.meta.countries[cc].regions === 1 && Object.entries(state.meta.regions).find(([, r]) => r.cc === cc && !r.noCities)?.[0];
+    const rid = only || p.regionId;
+    const id = p.kind === 'area' ? `area:${p.id}` : cc && !only ? `country:${cc}` : rid;
+    cityPopup.close();
+    rm.select(rid);
+    state.selected = id;
+    openCard(id);
+    const box = p.kind === 'area' ? { bbox: placeSearch.area(p.id).bbox } : cc ? state.meta.countries[cc] : state.meta.regions[rid];
+    // On a phone the card covers the lower part of the map, and grows when its cities arrive.
+    rm.showPlace(box, { animate: true, covered: matchMedia('(max-width: 760px)').matches ? $('#map').clientHeight * 0.6 : 0 });
+  }
 
   // The device store. On the map it opens after the first frame (saved cities are drawn on top
   // of an already visible map); Stats and Profile open it straight away. Opened once.

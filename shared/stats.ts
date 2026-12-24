@@ -101,7 +101,7 @@ export function almostThere(rows: readonly CountryRow[], visits: readonly Visit[
     .sort((a, b) => (a.totalRegions - a.visitedRegions) - (b.totalRegions - b.visitedRegions) || b.totalRegions - a.totalRegions)
     .map((row) => ({
       row,
-      missing: Object.entries(regions).filter(([id, r]) => r.cc === row.countryIso && !visited.has(id))
+      missing: Object.entries(regions).filter(([id, r]) => r.cc === row.countryIso && !r.noCities && !visited.has(id))
         .map(([regionId, r]) => ({ regionId, name: r.name })).sort((a, b) => a.name.localeCompare(b.name)),
     }));
 }
@@ -171,8 +171,10 @@ export interface CountryDetail {
   landShare: number;
   /** Most cities first. */
   visited: CountryRegion[];
-  /** Closest to where you've been first; by name while nothing is visited. */
+  /** Closest to where you've been first; by name while nothing is visited. Only regions that count. */
   unvisited: CountryRegion[];
+  /** Regions left out of the count: no city in our list lies there (D89). */
+  uncounted: CountryRegion[];
   /** Newest first. */
   cities: Visit[];
   /** The two cities furthest apart; null with fewer than two. */
@@ -223,8 +225,9 @@ export function countryDetail(visits: readonly Visit[], cc: CountryIso, meta: { 
     row,
     landShare: landShare(mine, own),
     visited: all.filter((r) => r.cities.length).sort((a, b) => b.cities.length - a.cities.length || byName(a, b)).map(plain),
-    unvisited: all.filter((r) => !r.cities.length)
+    unvisited: all.filter((r) => !r.cities.length && !own[r.regionId].noCities)
       .sort((a, b) => Number(b.touches) - Number(a.touches) || (a.km === b.km ? 0 : a.km - b.km) || byName(a, b)).map(plain),
+    uncounted: all.filter((r) => !r.cities.length && own[r.regionId].noCities).sort(byName).map(plain),
     cities: mine.slice().sort((a, b) => b.addedAt.localeCompare(a.addedAt)),
     furthest,
   };

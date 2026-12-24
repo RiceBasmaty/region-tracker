@@ -276,6 +276,46 @@ const GERMANY = [10.4, 51.1];
     await typeQuery('qqqxz');
     assert.match(await page.textContent('#search-results'), /No places found for “qqqxz”/);
   });
+  await check('search: regions, countries and islands lead to their cities and save nothing by themselves (D90)', async () => {
+    const pick = async (q, first) => {
+      await page.fill('#search-input', q);
+      await page.waitForFunction((x) => document.querySelector('#search-results').dataset.query === x, q);
+      assert.equal((await options())[0], first);
+      await page.keyboard.press('Enter');
+      await page.waitForFunction((x) => document.querySelector('.card__title')?.textContent === x && document.querySelector('#region-card .chip'), q);
+    };
+    const saved = () => page.evaluate(() => window.regionTracker.state.store.visits.length);
+    const before = await saved();
+    await pick('Sicily', 'Sicily | Region · Italy');
+    assert.match(await page.textContent('#region-card'), /Palermo/);
+    await pick('Maldives', 'Maldives | Country');
+    await pick('Santorini', 'Santorini | Island · Greece');
+    assert.equal(await saved(), before);
+    await page.click('#region-card .chip[aria-label="Add Firá"]');
+    await page.waitForFunction(() => /Visited · 1 city/.test(document.querySelector('#region-card').textContent));
+    assert.equal(await page.evaluate(() => window.regionTracker.state.store.visits.find((v) => v.name === 'Firá').regionId), 'GR-L');
+    await page.click('#region-card [aria-label="Remove Firá"]');
+    await page.waitForFunction((n) => window.regionTracker.state.store.visits.length === n, before);
+    await page.keyboard.press('Escape');
+  });
+  await check('the credits never cover the legend, at any desktop width, menu open or folded', async () => {
+    const size = page.viewportSize();
+    for (const folded of [false, true]) {
+      await page.evaluate((on) => { if (on) document.documentElement.dataset.nav = 'folded'; else delete document.documentElement.dataset.nav; }, folded);
+      for (const width of [800, 1024, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.waitForTimeout(400);                    // the bar's width eases
+        const clear = await page.evaluate(() => {
+          document.querySelector('#counter').hidden = false;
+          const a = document.querySelector('#map-legend').getBoundingClientRect(), b = document.querySelector('.maplibregl-ctrl-attrib').getBoundingClientRect();
+          return a.width > 0 && (a.right <= b.left || a.bottom <= b.top);
+        });
+        assert.ok(clear, `${width} px, ${folded ? 'folded' : 'open'}`);
+      }
+    }
+    await page.evaluate(() => { delete document.documentElement.dataset.nav; });
+    await page.setViewportSize(size);
+  });
   await check('search while offline -> polite message, not a crash', async () => {
     await ctx.setOffline(true);
     await typeQuery('zuri');   // a shard not loaded yet
@@ -500,7 +540,7 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     await ready(page);
     await page.waitForFunction(() => window.regionTracker.state.store);
     await page.evaluate(() => window.regionTracker.state.store.add({ cityId: 'gn:2988507', name: 'Paris', lat: 48.85341, lon: 2.3488, countryIso: 'FR', regionId: 'FR-IDF' }, { source: 'search' }));
-    await page.waitForSelector('#counter:not([hidden])');
+    await page.waitForSelector('#counter:not([hidden])', { state: 'attached' });   // on a desktop the left bar shows these counts
     assert.match(await page.textContent('#counter'), /^1 city · 1 country · 1 region$/);
     const canvas = await page.evaluateHandle(() => window.regionTracker.map.getCanvas());
     await page.click('.nav__link[data-section="stats"]');

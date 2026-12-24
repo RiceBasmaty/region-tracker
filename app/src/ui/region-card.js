@@ -78,9 +78,9 @@ export function createRegionCard(root, { onClose, onAdd, onRemove }) {
     const header = el('div', 'card__header');
     const titles = el('div', 'card__titles');
     // The country's page. A region named like its country (Monaco, Luxembourg) doesn't repeat the name.
-    const country = el('a', 'card__country', model.placeLine ?? 'See the whole country');
-    country.href = `/places/${model.countryIso}`;
-    country.dataset.route = '';
+    // An area across several countries has no single page to link to.
+    const country = el(model.countryIso ? 'a' : 'span', 'card__country', model.placeLine ?? 'See the whole country');
+    if (model.countryIso) { country.href = `/places/${model.countryIso}`; country.dataset.route = ''; }
     const eyebrow = el('p', 'card__eyebrow');
     eyebrow.append(country);
     if (model.isTerritory) eyebrow.append(el('span', 'tag', 'Territory'));
@@ -97,8 +97,12 @@ export function createRegionCard(root, { onClose, onAdd, onRemove }) {
     header.append(titles, close);
 
     const status = el('p', `card__status${model.visited ? ' is-visited' : ''}`);
-    status.dataset.heat = String(heatStep(model.cities.length));   // the swatch matches the map's shade
-    status.append(el('span', 'status-dot'), document.createTextNode(model.status));
+    const shade = model.shadeCities === undefined ? model.cities.length : model.shadeCities;
+    if (shade != null) {
+      status.dataset.heat = String(heatStep(shade));   // the swatch matches the map's shade
+      status.append(el('span', 'status-dot'));
+    }
+    status.append(document.createTextNode(model.status));
     root.append(header, status);
 
     if (model.cities.length) {
@@ -123,7 +127,9 @@ export function createRegionCard(root, { onClose, onAdd, onRemove }) {
     if (model.places == null) {
       add.append(el('p', 'card__hint', 'Loading cities…'));
     } else if (!model.places.length) {
-      add.append(el('p', 'card__hint', 'There are no cities in our list for this region yet.'));
+      add.append(el('p', 'card__hint', 'No city in our list lies here, so this region doesn’t count towards its country.'));
+    } else if (model.searchable === false) {
+      add.append(cityButtons(model.quickAdd));
     } else {
       const input = el('input', 'field field--block card__search');
       input.type = 'search';
@@ -151,6 +157,7 @@ export function createRegionCard(root, { onClose, onAdd, onRemove }) {
       showResults();
       if (searchFocused) { input.focus(); if (caret != null) input.setSelectionRange(caret, caret); }
     }
+    if (model.note) add.append(el('p', 'card__hint', model.note));
     root.append(add);
   }
 

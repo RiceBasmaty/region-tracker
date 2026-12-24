@@ -115,6 +115,7 @@ pipeline/run_all.sh            # everything: tools, download, build, tests
 pipeline/run_all.sh --clean    # same, after deleting previous output
 .venv/bin/python pipeline/build_outlines.py       # only the country drawings (20 seconds; reads the published map data)
 .venv/bin/python pipeline/build_satellite.py      # their satellite pictures (a few minutes; run after the drawings)
+.venv/bin/python pipeline/build_coverage.py       # regions without cities, largest cities per country (minutes; reads the published map data)
 pipeline/run_all.sh --sample   # small test dataset: 11 countries, ~1 minute (D63); output in dist-sample/
 ```
 

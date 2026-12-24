@@ -29,12 +29,12 @@ export function createCountryPage(ctx) {
 
   const map = createCountryMap({
     describe(rid) {
-      const r = detail && [...detail.visited, ...detail.unvisited].find((x) => x.regionId === rid);
+      const r = detail && [...detail.visited, ...detail.unvisited, ...detail.uncounted].find((x) => x.regionId === rid);
       if (!r) return { name: rid, text: '', flag: () => flagOf(rid, 'sm') };
       const names = r.cities.slice(0, 4).map((c) => c.name).join(', ');
       const more = r.cities.length > 4 ? ` and ${r.cities.length - 4} more` : '';
       return { name: r.name, flag: () => flagOf(rid, 'sm'),
-        text: r.cities.length ? `${citiesText(r)}: ${names}${more}` : 'Not visited yet' };
+        text: r.cities.length ? `${citiesText(r)}: ${names}${more}` : detail.uncounted.includes(r) ? 'No cities to add here' : 'Not visited yet' };
     },
     onSelect(rid) { markSelected(rid); },
     onOpen: (city) => ctx.showOnMap(city),
@@ -105,7 +105,7 @@ export function createCountryPage(ctx) {
     return el('li', {}, button);
   }
 
-  function regions({ visited, unvisited }) {
+  function regions({ visited, unvisited, uncounted }) {
     regionButtons.clear();
     const shown = allUnvisited ? unvisited : unvisited.slice(0, FIRST_UNVISITED);
     const group = (title, list, total) => (list.length ? [
@@ -115,7 +115,8 @@ export function createCountryPage(ctx) {
       el('h2', { className: 'country__title', id: 'country-regions', text: 'Regions' }),
       el('p', { className: 'country__note', text: 'Pick one to find it on the map' }),
       ...group('Explored', visited, visited.length), ...group('Not yet', shown, unvisited.length),
-      showAll(unvisited.length, FIRST_UNVISITED, allUnvisited, 'regions', () => { allUnvisited = !allUnvisited; draw(); }));
+      showAll(unvisited.length, FIRST_UNVISITED, allUnvisited, 'regions', () => { allUnvisited = !allUnvisited; draw(); }),
+      uncounted.length ? el('p', { className: 'country__note', text: `Not counted: ${plural(uncounted.length, 'region', 'regions')} with no cities to add.` }) : null);
   }
 
   /** "Show all 14" / "Show fewer" under a list that starts short; nothing if it all fits. */

@@ -32,6 +32,8 @@ Each phase ends at a gate. The data model comes first because everything builds 
 
 **Not in the MVP** (designed for in the data model, not built): iOS app, Sign in with Apple, trips, visit dates, routes, photos, friends, the scroll-driven stats story.
 
+**Backlog (Dmitry, 2026-12-24, from the persona check):** Stats opens on the traveller's own country, for people who stay in one, with a map at the top; after adding a city, show what it changed ("Sweden 5 of 21, new region").
+
 **After the MVP, in order of value:** trips (a 4th tab; dates come from trips), routes on the map, the iOS app (with photo-library import, D70), sharing with friends, the stats story.
 
 **Product structure and plans:** [`docs/product-structure.md`](docs/product-structure.md) (sections, Stats pages, where each insight lives) and [`docs/plan-fast-start-and-nature-places.md`](docs/plan-fast-start-and-nature-places.md).

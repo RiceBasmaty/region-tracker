@@ -45,7 +45,9 @@ A region page can come later at `/places/FR/IDF`.
 - **Stats `/stats`:** one page, no inner tabs. Headline (countries of 193; regions, cities, territories); % of Earth's land in visited regions; continents; records; "Almost there"; recently added (labelled "added", never "visited"); Share. Empty state sends the user to the map.
 - **Records (part of Stats):** Extremes (N/S/E/W-most, farthest from home), Size (largest and smallest city, country, region), Reach (hemispheres, time zones, farthest pair), Collection (country with most regions, region with most cities), and "In nature" (D84). Each shareable.
 
-Proposed in the persona check, not decided: Stats opens on the traveller's own country or the world, whichever fits, with a map at the top.
+In the backlog (ROADMAP.md): Stats opens on the traveller's own country or the world, whichever fits, with a map at the top.
+
+Totals count only regions that have a city to add (D89). Search also finds regions, countries and islands, which lead to their cities (D90).
 
 ## Continents
 
