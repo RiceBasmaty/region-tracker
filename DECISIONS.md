@@ -24,6 +24,37 @@ Scope chosen by Dmitry on 2026-12-24: publish the redesign, then the first half 
 - **Country outlines moved to part 2.** Nothing in part 1 shows them, and they need a full map-data rebuild, so they're built together with the Country page. Land areas were already in the map data.
 - **All numbers come from `shared/stats.ts`** and are calculated when a page opens, never stored. With 1,000 cities every page draws in under 300 ms, checked by a browser test.
 
+## Nature places: source and design (2026-12-24)
+
+Asked by Dmitry: add nature landmarks (Everest, Yellowstone), decide the technical source, and explore the design so it adds no clutter to the map or the stats. Clickable concept: [Utmark nature places](https://claude.ai/artifact/NN7hmXHeAWy987XQ8tarKr). Nothing is built in the app yet. D80 and D81 are the country page.
+
+### D82. Nature places come from two open sources, joined by one id
+- **Decision:** Wikidata (CC0) decides *which* places are in the list, with their type and names. Overture/OpenStreetMap (ODbL, already used and credited) gives the exact position, summit height and park outline. Overture carries each place's Wikidata id, so the two join without guessing by name. The pipeline builds the list once per map-data version, like the city list.
+- **Keeping it to well-known places:** a place gets in by the number of Wikipedia languages that describe it. The cut-off is set when the list is built.
+- **Tested (Overture 2026-12-16.0):** of 176 hand-picked famous places, 160 (91%) were found with the right type and a Wikidata id. The misses include Victoria Falls, Kilimanjaro, Glacier National Park and the Great Barrier Reef; some are only name mismatches. A small override file, like the one for regions, covers what stays missing.
+- **Not tested yet:** the fame ranking itself. Wikidata was blocked by the network settings where this was researched, so that host must be allowed before the build.
+- **Alternatives:** no ready-made library fits. WDPA, the official park database, forbids redistribution and restricts commercial use ([terms](https://www.protectedplanet.net/en/legal)), and has no mountains. Overture alone can't tell famous from obscure: an embassy garden has more translated names (82) than Yellowstone (12).
+
+### D83. A place on a country border asks which side you were on ✅ *Dmitry, 2026-12-24*
+- **Decision:** for places such as Everest, Mont Blanc, Niagara and Iguazu, the Add card asks "Which side were you on?" and fills that side's region. The choices are worked out at build time.
+- **Reason:** with one fixed point (D69), Everest lands about 0.6 km inside China, so someone who trekked in Nepal would get China.
+- **Cost:** one extra tap, only on these places. No data-model change: a visit already stores its region. A park spread over regions of one country still fills only its main region.
+
+### D84. How nature appears without clutter ✅ *Dmitry, 2026-12-24*
+- **Map:** one new shape and no new colour. A city is a dot, any nature place is a triangle. Your own places take priority; at world zoom, a triangle that would sit on another mark waits until you zoom in. Suggestions are hollow, appear only when zoomed in, the most famous first, only where there is free space, and can be switched off.
+- **Type icons** (mountain, tree, water, snowflake, stones) appear only in search, lists and cards.
+- **Shade:** a region's colour counts places, cities plus nature. This extends D73.
+- **Search:** cities first, nature below a line, with up to three rows kept for it.
+- **Stats:** no new tab. Overview gets a nature count once you have one, and a "Highest place" highlight; Records gets an "In nature" group; Cities becomes Places with a filter (D69). The number called "cities" never includes nature.
+- **Country page:** a Nature list, placed above Cities where you have more nature places than cities (Iceland), plus well-known places to add in one tap.
+- **Alternatives:** a separate icon per type on the map (five new shapes to learn, noisy next to cities); a Nature tab in Stats (empty for many people, splits one trip over two pages).
+
+### D85. Nature places are built right after Statistics, before accounts ✅ *Dmitry, 2026-12-24*
+- **Decision:** the feature moves from "after launch" (D69) to straight after MVP 3 is finished, as its own phase, "Nature places". The `kind` field on visits comes with it, so it is still in place before sync.
+- **Reason:** Records, Places and the country page are being built now, so they're designed once for both kinds of place.
+- **Cost:** accounts, sync and launch move back by the time this phase takes.
+- **Alternative:** launch with cities only and add nature as the first big update.
+
 ## Design glow-up: the Utmark design system (2026-12-08)
 
 Asked by Dmitry: "a design glow-up before statistics": migrate the app to the Utmark design system and UI example, adjust the map, rename the app to Utmark. The example's sections and content (Countries, a Norway page, trips) were only an illustration; the app keeps Map · Stats · Profile.

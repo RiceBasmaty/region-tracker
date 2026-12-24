@@ -83,5 +83,5 @@ Seven (D68): Africa, Antarctica, Asia, Europe, North America, Oceania, South Ame
 | Recently added | Overview | Cities | MVP 3 |
 | Extremes, size, reach, collection records | Records | Overview highlights, Country | MVP 3 |
 | Full list of places | Cities / Places | Country | built |
-| Nature places count and records | later, maybe its own Stats section | | after the MVP |
+| Nature places count and records | Overview, Records and Country (D84) | | after MVP 3 (D85) |
 | Timeline, year in places, first visit dates | Timeline | Overview, Trips | after the MVP |

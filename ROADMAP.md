@@ -28,9 +28,11 @@ Each phase ends at a gate. The data model comes first because everything builds 
 | 4. Accounts, sync and PWA | Supabase sign-in (Google, email link), sync, account deletion, row-level security; installable and offline; security headers, rate limits, error logging, analytics; `kind` field on visits before sync (D69); **fast start** (D70): Quick pick, Paste a list, Google Timeline, photos from a computer, review screen | The same cities on a phone and a laptop; a new user adds 20+ places in under 5 minutes | planned |
 | 6. Launch | Domain, privacy policy, credits, accessibility and speed audits, closed beta of 10–20 friends | Public launch | planned |
 
+**Nature places come right after phase 3, before phase 4** (D85, Dmitry 2026-12-24): a catalogue of well-known parks, mountains, lakes and waterfalls (D82), the `kind` field on visits, search, map markers, Places and nature records in Stats. Gate: Yellowstone fills Wyoming; a place can be added from search and from the map; the city count never includes nature. Design approved 2026-12-24 (D83, D84).
+
 **Not in the MVP** (designed for in the data model, not built): iOS app, Sign in with Apple, trips, visit dates, routes, photos, friends, the scroll-driven stats story.
 
-**After the MVP, in order of value:** nature places (catalogue, search, map markers, Places in Stats; D69), trips (a 4th tab; dates come from trips), routes on the map, the iOS app (with photo-library import, D70), sharing with friends, the stats story.
+**After the MVP, in order of value:** trips (a 4th tab; dates come from trips), routes on the map, the iOS app (with photo-library import, D70), sharing with friends, the stats story.
 
 **Product structure and plans:** [`docs/product-structure.md`](docs/product-structure.md) (sections, Stats pages, where each insight lives) and [`docs/plan-fast-start-and-nature-places.md`](docs/plan-fast-start-and-nature-places.md).
 
