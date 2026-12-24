@@ -47,7 +47,7 @@ Timeline file ┼─► Match to a place ─► Review screen ──────
 Photos ─► Photo checks ─┘
 ```
 
-## Nature places (data field in MVP 4, feature after launch)
+## Nature places (built right after Statistics, before accounts; D85)
 
 - **What:** national parks and large protected areas, mountains and volcanoes, lakes, glaciers, waterfalls, canyons, islands without towns, famous natural sites. Only well-known ones (ranked by the number of Wikipedia languages).
 - **Model:** a visit gains `kind: 'city' | 'nature'`. Ids: `gn:<geonames id>` for cities, `wd:<Wikidata QID>` for nature places. Identity stays user + place id (D53). Rule 1 reads "the place is the source of truth"; regions and countries stay derived.

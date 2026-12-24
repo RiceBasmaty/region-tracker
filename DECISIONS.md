@@ -49,6 +49,12 @@ Asked by Dmitry: add nature landmarks (Everest, Yellowstone), decide the technic
 - **Country page:** a Nature list, placed above Cities where you have more nature places than cities (Iceland), plus well-known places to add in one tap.
 - **Alternatives:** a separate icon per type on the map (five new shapes to learn, noisy next to cities); a Nature tab in Stats (empty for many people, splits one trip over two pages).
 
+### D85. Nature places are built right after Statistics, before accounts ✅ *Dmitry, 2026-12-24*
+- **Decision:** the feature moves from "after launch" (D69) to straight after MVP 3 is finished, as its own phase, "Nature places". The `kind` field on visits comes with it, so it is still in place before sync.
+- **Reason:** Records, Places and the country page are being built now, so they're designed once for both kinds of place.
+- **Cost:** accounts, sync and launch move back by the time this phase takes.
+- **Alternative:** launch with cities only and add nature as the first big update.
+
 ## Design glow-up: the Utmark design system (2026-12-08)
 
 Asked by Dmitry: "a design glow-up before statistics": migrate the app to the Utmark design system and UI example, adjust the map, rename the app to Utmark. The example's sections and content (Countries, a Norway page, trips) were only an illustration; the app keeps Map · Stats · Profile.
