@@ -34,6 +34,10 @@ describe('regions, countries and areas in the search (D90)', () => {
     assert.deepEqual(search('stockholm', [city('Stockholm', 'SE-AB', 1_500_000)]), ['city Stockholm', 'Stockholm County (Region · Sweden)']);
     assert.deepEqual(search('luxembourg', [city('Luxembourg', 'LU-LU', 76_000)]), ['city Luxembourg', 'Luxembourg (Country)']);
   });
+  test('a name that only matches without "County" or "Province" waits behind a sizeable city', () => {
+    assert.deepEqual(search('stockholm', [city('Stockholm', 'XX-1', 90_000)])[0], 'city Stockholm');
+    assert.deepEqual(search('stockholm', [city('Stockholm', 'XX-1', 900)])[0], 'Stockholm County (Region · Sweden)');
+  });
   test('a half-typed name keeps the first three cities on top', () => {
     const cities = ['Balikesir', 'Balikpapan', 'Balingen', 'Balintang'].map((n) => city(n, 'XX-1', 5000));
     assert.deepEqual(search('bal', cities), ['city Balikesir', 'city Balikpapan', 'city Balingen', 'Bali (Region · Indonesia)', 'city Balintang']);

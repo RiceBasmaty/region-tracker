@@ -29,15 +29,17 @@ export interface PlaceSuggestion {
   regionId: RegionId | null;
 }
 
-interface Entry { suggestion: PlaceSuggestion; keys: { key: string; spelling: string }[]; size: number }
+interface Entry { suggestion: PlaceSuggestion; keys: { key: string; spelling: string; short: boolean }[]; size: number }
 export type PlaceIndex = Entry[];
 
 /** "Phuket Province" is also found, as an exact match, as "phuket". */
 const KIND_WORDS = /^(?:the )?(.+?) (?:province|prefecture|region|county|state|governorate|district|department|oblast|islands?)$/;
 
 const MAX_PLACES = 3;
-/** A city this large comes before a region or country of the same name. */
+/** A city this large comes before a region or country of the same name... */
 const BIG_CITY = 500_000;
+/** ...and before one whose name only matches without its kind word (Gaza, before Mozambique's "Gaza Province"). */
+const BIG_CITY_SHORT = 50_000;
 
 export function buildPlaceIndex({ regions, countries, areas }: {
   regions: Record<RegionId, RegionMeta & { local?: string }>;
@@ -45,15 +47,15 @@ export function buildPlaceIndex({ regions, countries, areas }: {
   areas: readonly Area[];
 }): PlaceIndex {
   const entry = (suggestion: Omit<PlaceSuggestion, 'matchedName'>, spellings: (string | undefined)[], size: number): Entry => {
-    const keys = new Map<string, string>();
+    const keys = new Map<string, { spelling: string; short: boolean }>();
     for (const spelling of spellings) {
       const key = normalize(spelling);
       if (!key || !spelling) continue;
-      if (!keys.has(key)) keys.set(key, spelling);
+      if (!keys.has(key)) keys.set(key, { spelling, short: false });
       const short = KIND_WORDS.exec(key)?.[1];
-      if (short && !keys.has(short)) keys.set(short, spelling);
+      if (short && !keys.has(short)) keys.set(short, { spelling, short: true });
     }
-    return { suggestion: { ...suggestion, matchedName: null }, keys: [...keys].map(([key, spelling]) => ({ key, spelling })), size };
+    return { suggestion: { ...suggestion, matchedName: null }, keys: [...keys].map(([key, k]) => ({ key, ...k })), size };
   };
   const countryName = (cc: CountryIso) => countries[cc]?.name ?? cc;
   const out: Entry[] = [];
@@ -72,7 +74,8 @@ export function buildPlaceIndex({ regions, countries, areas }: {
   return out;
 }
 
-export interface PlaceMatch { suggestion: PlaceSuggestion; exact: boolean }
+/** `short`: the name matched without its kind word ("phuket" for Phuket Province). */
+export interface PlaceMatch { suggestion: PlaceSuggestion; exact: boolean; short: boolean }
 
 /** Places whose name (or another spelling) starts with the query: exact names first, then countries, areas and regions by size. */
 export function matchPlaces(index: PlaceIndex, query: string, minChars = 2): PlaceMatch[] {
@@ -84,10 +87,10 @@ export function matchPlaces(index: PlaceIndex, query: string, minChars = 2): Pla
     if (!hit) continue;
     const main = normalize(suggestion.name);
     const byMainName = main.startsWith(q) || normalize(hit.spelling) === main;
-    found.push({ exact: hit.key === q, size, byMainName, suggestion: byMainName ? suggestion : { ...suggestion, matchedName: hit.spelling } });
+    found.push({ exact: hit.key === q, short: hit.short, size, byMainName, suggestion: byMainName ? suggestion : { ...suggestion, matchedName: hit.spelling } });
   }
   return found.sort((a, b) => Number(b.exact) - Number(a.exact) || Number(b.byMainName) - Number(a.byMainName) || b.size - a.size || a.suggestion.name.localeCompare(b.suggestion.name))
-    .slice(0, MAX_PLACES).map(({ suggestion, exact }) => ({ suggestion, exact }));
+    .slice(0, MAX_PLACES).map(({ suggestion, exact, short }) => ({ suggestion, exact, short }));
 }
 
 /**
@@ -98,9 +101,9 @@ export function mergeSuggestions(cities: readonly Suggestion[], places: readonly
   const q = normalize(query);
   const lead: PlaceSuggestion[] = [], later: PlaceSuggestion[] = [];
   const namesake = cities.filter((c) => normalize(c.name) === q || normalize(c.matchedName) === q);
-  for (const { suggestion: p, exact } of places) {
+  for (const { suggestion: p, exact, short } of places) {
     const inside = (c: Suggestion) => (p.kind === 'country' ? c.countryIso === p.id : p.kind === 'region' && c.regionId === p.id);
-    const cityFirst = namesake.some((c) => c.population >= BIG_CITY || (inside(c) && normalize(c.name) === q));
+    const cityFirst = namesake.some((c) => c.population >= (short ? BIG_CITY_SHORT : BIG_CITY) || (inside(c) && normalize(c.name) === q));
     (exact && !cityFirst ? lead : later).push(p);
   }
   const first = Math.max(0, 3 - lead.length);
