@@ -2,7 +2,8 @@
 
 Reads ESA's WorldCover Sentinel-2 composites (cloud-free, 10 m a pixel, CC BY 4.0) straight from their
 public bucket and writes dist-fixtures/satellite-<CC>-<hash>.pmtiles: ordinary web-map tiles (Web
-Mercator, 512 px WebP), only where the country has land.
+Mercator, 512 px WebP), only where the country has land. Everything outside the country is transparent,
+cut along our map's finest borders, because the page's own outline is too coarse to cut at this zoom.
 
     .venv/bin/python pipeline/build_satellite_tiles.py LU        a small country: a minute
 
@@ -33,11 +34,12 @@ from pmtiles.tile import Compression, TileType, zxy_to_tileid
 from pmtiles.writer import Writer
 
 import config as C
-from build_outlines import GRID, OUT as OUTLINES, country_shapes, lonlat
+from build_outlines import GRID, OUT as OUTLINES, country_shapes, lonlat, read_shapes
 
 os.environ.update(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_MAX_RETRY="6", GDAL_HTTP_RETRY_DELAY="2",
                   GDAL_HTTP_MERGE_CONSECUTIVE_RANGES="YES", AWS_NO_SIGN_REQUEST="YES")
 import rasterio                                     # noqa: E402  (reads the settings above)
+import rasterio.features                            # noqa: E402
 from rasterio.enums import Resampling               # noqa: E402
 from rasterio.windows import Window                 # noqa: E402
 
@@ -178,18 +180,30 @@ def webp(pixels):
     return b.getvalue()
 
 
-LAND, LAST = None, None
+CC, LAND, LAST = None, None, None
 
 
-def start(land, last):
-    global LAND, LAST
-    LAND, LAST = shapely.from_wkb(land), last
+def start(cc, land, last):
+    global CC, LAND, LAST
+    CC, LAND, LAST = cc, shapely.from_wkb(land), last
     shapely.prepare(LAND)
 
 
 def touches(z, x, y):
     s = GRID / 2 ** z
     return LAND.intersects(shapely.box(x * s, y * s, (x + 1) * s, (y + 1) * s))
+
+
+def inside(west, south, east, north, x, y, s, px):
+    """How much of every pixel lies in the country, 0-255, from the most detailed borders we have."""
+    shapes = read_shapes([west, south, east, north], 1 << 30, lambda _, c: c == CC, "countries")
+    world = GRID * (x // (GRID // s))                # a block past the 180th meridian
+    window = rasterio.transform.from_origin(x * s - world, -y * s, s / px / 2, s / px / 2)
+    geoms = [shapely.transform(g, lambda p: p * [1, -1]) for g in shapes.values()]
+    if not geoms:
+        return np.zeros((px, px), np.uint8)
+    fine = rasterio.features.rasterize(geoms, out_shape=(px * 2, px * 2), transform=window, default_value=255, dtype=np.uint8)
+    return np.rint(fine.reshape(px, 2, px, 2).mean(axis=(1, 3))).astype(np.uint8)
 
 
 def block(job):
@@ -208,13 +222,17 @@ def block(job):
     ys = np.pi * (1 - 2 * (y + (np.arange(px) + 0.5) / px) / world)
     lats = np.degrees(np.arctan(np.sinh(ys)))
     image = tone(sample(a, (lat0 - lats) / d - 0.5, (lons - lon0) / d - 0.5)).transpose(1, 2, 0)
+    wrap = 360 * (x // world)
+    alpha = inside(west - wrap, south, east - wrap, north, x, y, GRID // world, px)
+    image = np.dstack([image, alpha])
     tiles = []
     for zoom in range(LAST, z - 1, -1):
         k = 2 ** (zoom - z)
         for i in range(k):
             for j in range(k):
-                if touches(zoom, x * k + i, y * k + j):
-                    tiles.append((zoom, x * k + i, y * k + j, webp(image[j * TILE:(j + 1) * TILE, i * TILE:(i + 1) * TILE])))
+                piece = image[j * TILE:(j + 1) * TILE, i * TILE:(i + 1) * TILE]
+                if piece[..., 3].any():
+                    tiles.append((zoom, x * k + i, y * k + j, webp(piece)))
         if zoom > z:
             image = halve(image)
     return job, tiles, image
@@ -222,7 +240,7 @@ def block(job):
 
 def halve(image):
     h, w = image.shape[:2]
-    return np.rint(image.reshape(h // 2, 2, w // 2, 2, 3).mean(axis=(1, 3))).astype(np.uint8)
+    return np.rint(image.reshape(h // 2, 2, w // 2, 2, 4).mean(axis=(1, 3))).astype(np.uint8)
 
 
 def build(cc):
@@ -230,7 +248,7 @@ def build(cc):
     last = last_zoom(land)
     top = last - BLOCK_LEVELS
     s = GRID / 2 ** top
-    start(land.wkb, last)
+    start(cc, land.wkb, last)
     x0, y0, x1, y1 = (int(v // s) for v in land.bounds)
     jobs = [(top, x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1) if touches(top, x, y)]
     print(f"{cc}: zoom {FIRST_ZOOM} to {last}, {len(jobs)} blocks", flush=True)
@@ -243,7 +261,7 @@ def build(cc):
             db.execute("insert into tiles values (?, ?)", (zxy_to_tileid(z, x % 2 ** z, y), data))
 
         level = {}
-        with Pool(initializer=start, initargs=(land.wkb, last)) as pool:
+        with Pool(initializer=start, initargs=(cc, land.wkb, last)) as pool:
             for n, ((_, x, y), tiles, image) in enumerate(pool.imap_unordered(block, jobs), 1):
                 for t in tiles:
                     keep(*t)
@@ -253,7 +271,7 @@ def build(cc):
         for z in range(top - 1, FIRST_ZOOM - 1, -1):
             above = {}
             for (x, y), image in level.items():
-                big = above.setdefault((x // 2, y // 2), np.zeros((TILE * 2, TILE * 2, 3), np.uint8))
+                big = above.setdefault((x // 2, y // 2), np.zeros((TILE * 2, TILE * 2, 4), np.uint8))
                 big[y % 2 * TILE:(y % 2 + 1) * TILE, x % 2 * TILE:(x % 2 + 1) * TILE] = image
             level = {k: halve(v) for k, v in above.items()}
             for (x, y), image in level.items():
