@@ -35,6 +35,13 @@ Asked by Dmitry: a quality check with traveller personas, with an invitation to 
 - **Decision:** with the left bar open, the box at the bottom left shows only the shade legend, since the bar already shows your counts. With the bar folded, the counts come back. Where the legend and the credits don't fit side by side, the legend moves up above the credits. Phones are unchanged.
 - **Reason:** the credits covered part of the legend on windows up to 1440 px wide, and the licences require them to stay visible.
 
+### D92. The world view shows visited regions in one strong colour ✅ *Dmitry, 2026-12-24*
+- **Decision:** zoomed out, every visited region has one strong colour (blue; violet at night) and the city dots shrink to points. Zooming in turns that colour into the five shades by number of cities (D73). The legend follows: "Visited" from afar, the shades up close.
+- **The five shades are deeper too**, everywhere they're used: map, legend, region card, Places and the country page. One city was only slightly darker than unvisited land (contrast 1.3 to 1); it's now 1.8 to 1, and 2.4 at night.
+- **Reason:** on a globe most regions are a few pixels wide. Five pale shades under black dots hid where you've been. Chosen from [four options side by side](https://claude.ai/artifact/SWynHJ7aym3JouEtbMrpht).
+- **How:** colours are in `tokens.css` (`--palette-heat-*`, `--palette-heat-far`); the zoom range is `FAR` in `app/src/map/style.js`. Shade 3 differs a little from the artifact, so that text on it stays readable.
+- **Alternatives:** deeper shades alone (dots still hide small regions); deeper shades and smaller dots (Dmitry preferred the clearer world view).
+
 ## Statistics, part 2: the country page (2026-12-24)
 
 Asked by Dmitry: a country view opened from the Atlas, like the Norway page in his design example, without visit dates and trips, with region flags instead of coats of arms.

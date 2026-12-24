@@ -4,7 +4,7 @@ export const MAP_TOKENS = [
   'water', 'space', 'atmosphere', 'land', 'region-line', 'country-line',
   'hover-line', 'hover-opacity', 'selected-line',
   'visited-line', 'visited-line-opacity', 'visited-country-line', 'visited-country-opacity',
-  'heat-1', 'heat-2', 'heat-3', 'heat-4', 'heat-5', 'visited-opacity',
+  'heat-1', 'heat-2', 'heat-3', 'heat-4', 'heat-5', 'heat-far', 'visited-opacity',
   'city-dot', 'city-dot-stroke', 'place-dot', 'place-dot-stroke', 'place-label', 'visited-label',
   'label', 'label-strong', 'label-halo', 'label-city', 'label-region', 'river', 'water-label',
   'font-regular', 'font-medium', 'font-bold',

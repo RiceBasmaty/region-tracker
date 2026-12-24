@@ -27,6 +27,7 @@ import { fillIcons } from './ui/icons.js';
 import { dataUrl, DATA_VERSION, APP_VERSION } from './config.js';
 
 const $ = (sel) => document.querySelector(sel);
+const LEGEND_LABEL = $('#legend').getAttribute('aria-label');
 applyTheme(themeHint()); // before the map reads its colours
 fillIcons();
 const nav = createNav($('.nav'));
@@ -100,6 +101,11 @@ function start() {
       tooltip.textContent = m.placeLine ? `${m.name} · ${m.placeLine}` : m.name;
       tooltip.style.transform = `translate(${point.x + 14}px, ${point.y + 14}px)`;
       tooltip.hidden = false;
+    },
+    onFar(far) {
+      const legend = $('#legend');
+      legend.dataset.far = String(far);
+      legend.setAttribute('aria-label', far ? 'Coloured regions are the ones you’ve visited. Zoom in to see how many of your cities are in each.' : LEGEND_LABEL);
     },
     onError({ kind, error }) {
       console.warn('[map]', kind, error);

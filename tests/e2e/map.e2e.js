@@ -298,6 +298,13 @@ const GERMANY = [10.4, 51.1];
     await page.waitForFunction((n) => window.regionTracker.state.store.visits.length === n, before);
     await page.keyboard.press('Escape');
   });
+  await check('the legend follows the zoom: one colour on the world view, five shades up close (D92)', async () => {
+    const legend = () => page.innerText('#legend');
+    await page.evaluate(() => { document.querySelector('#counter').hidden = false; window.regionTracker.map.jumpTo({ center: [10, 40], zoom: 2 }); });
+    assert.match(await legend(), /^\s*Visited\s*$/);
+    await page.evaluate(() => window.regionTracker.map.jumpTo({ zoom: 5 }));
+    assert.match(await legend(), /Cities in region[\s\S]*10\+/);
+  });
   await check('the credits never cover the legend, at any desktop width, menu open or folded', async () => {
     const size = page.viewportSize();
     for (const folded of [false, true]) {

@@ -5,7 +5,7 @@ import { Map as MapLibreMap, AttributionControl, addProtocol, setWorkerUrl } fro
 // importing it with ?url makes Vite ship the file (hashed, cacheable) and gives us its address.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Protocol } from 'pmtiles';
-import { buildStyle, themedPaint, sky, labelFeatures, LABEL_LAYERS, PLACE_LAYERS } from './style.js';
+import { buildStyle, themedPaint, sky, labelFeatures, LABEL_LAYERS, PLACE_LAYERS, isFar } from './style.js';
 import { ZoomControl } from '../ui/zoom-control.js';
 import { ATTRIBUTION, GLYPHS_URL, INITIAL_CENTER, initialZoom, dataUrl, DATA_VERSION } from '../config.js';
 
@@ -24,7 +24,7 @@ export function webglSupported() {
   } catch { return false; }
 }
 
-export function createRegionMap({ container, tokens, projection, showPlaces = true, showLabels = true, onSelect, onCityClick, onHover, onError }) {
+export function createRegionMap({ container, tokens, projection, showPlaces = true, showLabels = true, onSelect, onCityClick, onHover, onError, onFar }) {
   if (!protocolAdded) {
     setWorkerUrl(new URL(workerUrl, location.href).href);
     // metadata:false - the attribution is shown once by our own AttributionControl text.
@@ -123,6 +123,12 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
     select(id);
     onSelect?.(id, e.lngLat);
   });
+
+  // ---- the world view shows one colour, closer views five shades: the legend follows (D92) ----
+  let far = null;
+  const checkFar = () => { const next = isFar(map.getZoom()); if (next !== far) onFar?.(far = next); };
+  map.on('zoom', checkFar);
+  checkFar();
 
   // ---- errors: tell the app, which shows a polite message ----
   map.on('error', (e) => {

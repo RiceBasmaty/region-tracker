@@ -324,6 +324,11 @@
 .legend__step--3 i { background: var(--color-heat-3); }
 .legend__step--4 i { background: var(--color-heat-4); }
 .legend__step--5 i { background: var(--color-heat-5); }
+/* The world view has one colour for every visited region (D92). */
+.legend__far { display: none; align-items: center; gap: var(--space-2); }
+.legend__far i { width: var(--legend-swatch-width); height: var(--legend-swatch-height); border-radius: var(--radius-xs); background: var(--color-heat-far); }
+.legend[data-far="true"] .legend__far { display: inline-flex; }
+.legend[data-far="true"] :is(.legend__title, .legend__steps) { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .card, .toast { animation: none; }
