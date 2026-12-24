@@ -21,14 +21,14 @@ Asked by Dmitry: a country view opened from the Atlas, like the Norway page in h
 - **Cities are listed largest first (Dmitry).** Saved cities don't hold their population, so the page reads it from the map data's small per-region files; a city it can't find there comes last.
 - **Picking a region** highlights it on the drawing and names its cities. "Open on the map" goes to the main map; "Add a city" opens the search there.
 
-### D86. The country map has three layers: Heat, Regions, Satellite
-- **Decision (Dmitry):** as in his example. Heat comes first and is the default, as there; the choice is remembered on the device.
+### D87. The country map has three layers: Heat, Regions, Satellite
+- **Decision (Dmitry):** as in his example. The page opens on Regions (Dmitry, after the review with traveller personas; it was Heat before); whichever layer you pick is remembered on the device.
 - **Heat** draws soft blobs around your cities, darker where several lie close together. The example measured days spent, which we don't record, so the shade counts **cities nearby**, in the same five steps as the regions (1, 2–3, 4–5, 6–9, 10+). "Nearby" is relative to the country's size on screen, not a fixed distance.
 - **Satellite** is NASA's Blue Marble (public domain, credited on the map and in Profile), cut out along the country's outline. One picture per country, made by `pipeline/build_satellite.py` and shipped with the app; it's downloaded only when someone picks Satellite.
 - **Limits:** a pixel is about 500 m, so it shows terrain, not streets, and gets soft when zoomed in. Countries under 60 km across (51 of 272, e.g. Monaco, Malta, Singapore) have no Satellite button.
 - **Cost:** 12 MB more in the repository.
 - **Alternatives:** live satellite tiles from a commercial provider (sharp, but paid, with a key, and it sends users' views to a third party); Sentinel-2 mosaics (sharper, but far heavier files, and only the older ones are free for commercial use).
-- (D82–D85 are used by the nature places proposal.)
+- (D82–D86 are the nature places. This entry was briefly numbered D86 too.)
 
 ## Statistics, part 1: Overview and World (2026-12-24)
 

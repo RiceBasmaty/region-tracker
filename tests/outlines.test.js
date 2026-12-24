@@ -29,7 +29,7 @@ describe('country outlines', () => {
       }
     }
   });
-  test('satellite pictures: one for every country whose file asks for it, small, and no strays (D86)', () => {
+  test('satellite pictures: one for every country whose file asks for it, small, and no strays (D87)', () => {
     const pictures = new URL(`../app/public/satellite/v${DATA_VERSION}/`, import.meta.url);
     const wanted = readdirSync(DIR).map((f) => f.replace('.json', '')).filter((cc) => read(cc).satellite).sort();
     assert.deepEqual(readdirSync(pictures).map((f) => f.replace('.webp', '')).sort(), wanted, 'run: .venv/bin/python pipeline/build_satellite.py');

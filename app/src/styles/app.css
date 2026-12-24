@@ -493,6 +493,11 @@ body[data-route]:not([data-route="map"]) .map-area { visibility: hidden; }
 .country-map[data-layer="satellite"] .country-map__region { stroke: var(--map-satellite-line); }
 .country-map[data-layer="satellite"] .country-map__rest { fill: transparent; }
 .country-map[data-layer="heat"] circle.country-map__region { fill: var(--map-land); }
+.country-map__tiles { pointer-events: none; }
+.country-map__tiles .is-under { visibility: hidden; }
+.country-map[data-layer="satellite"].is-sharp :is(.country-map__base, .country-map__layer--satellite) { opacity: 0; }
+.country-map__region, .country-map__edge { transition: stroke-opacity var(--duration-fast) var(--easing); }
+.country-map[data-layer="satellite"].is-close :is(.country-map__region, .country-map__edge) { stroke-opacity: 0; }
 .country-map__edge { fill: none; stroke: var(--map-hover-line); stroke-width: 1.2; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
 .country-map__edge--selected { stroke: var(--map-selected-line); stroke-width: 1.6; }
 .country-map__city { fill: var(--map-city-dot); stroke: var(--map-city-dot-stroke); stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: pointer; }

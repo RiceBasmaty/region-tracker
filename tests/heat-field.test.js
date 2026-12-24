@@ -1,4 +1,4 @@
-// The Heat layer of a country map (D86): the shade must match the number of cities nearby.
+// The Heat layer of a country map (D87): the shade must match the number of cities nearby.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { heatField, heatStepAt } from '../app/src/ui/heat-field.js';

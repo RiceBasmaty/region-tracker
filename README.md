@@ -15,7 +15,7 @@ Product brief and rules: [`CLAUDE.md`](CLAUDE.md). The plan for the remaining ph
 - MVP phase 2 (flags): done. Country and region flags, with the source and licence of each in Profile → Credits.
 - MVP phase 5 (design glow-up, done ahead of statistics): the Utmark design system everywhere. Left bar that folds to a rail (`[`), paper sheet, glass map controls, Utmark map style, regions shaded by how many of your cities are in them (D72–D76).
 - MVP phase 3 (statistics), part 1: built. Overview (`/stats`), World grid and table (`/stats/world`), cities list (`/stats/cities`) (D77–D79).
-- Country page (`/stats/NO`): built. A drawn map with Heat, Regions and Satellite layers, regions with their flags or outlines, and cities (D80, D81, D86).
+- Country page (`/stats/NO`): built. A drawn map with Heat, Regions and Satellite layers, regions with their flags or outlines, and cities (D80, D81, D87).
 - Next: statistics part 2 (Continent pages, Records, share images). See [`ROADMAP.md`](ROADMAP.md).
 
 ## What Phase 0 produces

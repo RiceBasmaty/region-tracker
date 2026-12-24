@@ -44,6 +44,16 @@ export function placeOnOutline({ lon, lat }: { lon: number; lat: number }, { cen
   return [(x - origin[0]) / unit, (y - origin[1]) / unit];
 }
 
+/** The other way round: which place lies at a point of the drawing. */
+export function placeFromOutline([px, py]: readonly [number, number], { center, unit, origin }: Pick<CountryOutline, 'center' | 'unit' | 'origin'>): { lon: number; lat: number } {
+  const x = px * unit + origin[0], y = -(py * unit + origin[1]), phi0 = center[1] * RAD;
+  const rho = Math.max(1e-9, Math.hypot(x, y));
+  const c = 2 * Math.asin(Math.min(1, rho / (2 * EARTH)));
+  const lat = Math.asin(Math.max(-1, Math.min(1, Math.cos(c) * Math.sin(phi0) + (y * Math.sin(c) * Math.cos(phi0)) / rho)));
+  const lon = center[0] + Math.atan2(x * Math.sin(c), rho * Math.cos(phi0) * Math.cos(c) - y * Math.sin(phi0) * Math.sin(c)) / RAD;
+  return { lon: lon - 360 * Math.round(lon / 360), lat: lat / RAD };
+}
+
 /** The smallest box holding all the given boxes. */
 export function joinBoxes(boxes: readonly Box[]): Box {
   const x = Math.min(...boxes.map((b) => b[0])), y = Math.min(...boxes.map((b) => b[1]));

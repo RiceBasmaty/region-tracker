@@ -567,8 +567,10 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     const overflow = await page.evaluate(() => Math.max(...['#view-stats', '.view__inner'].map((q) => { const e = document.querySelector(`#view-stats${q === '#view-stats' ? '' : ` ${q}`}`); return e.scrollWidth - e.clientWidth; })));
     assert.ok(overflow <= 0, `the page scrolls sideways by ${overflow}px`);
 
-    // Three layers; the choice survives a reload.
+    // Three layers. Regions comes first (Dmitry), until you pick another.
     const layer = () => page.getAttribute('.country-map', 'data-layer');
+    assert.equal(await layer(), 'regions');
+    await page.click('.country-map__bar >> text=Heat');
     assert.equal(await layer(), 'heat');
     await page.waitForSelector('.country-map__layer--heat[href^="blob:"]', { state: 'attached' });
     assert.equal(await page.locator('.country-map__layer--satellite[href]').count(), 0, 'the satellite picture loads only when asked for');
