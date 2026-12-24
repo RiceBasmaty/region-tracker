@@ -1,0 +1,294 @@
+"""Sharp satellite tiles of one country, for zooming in on the Stats > Country page (DECISIONS D87).
+
+Reads ESA's WorldCover Sentinel-2 composites (cloud-free, 10 m a pixel, CC BY 4.0) straight from their
+public bucket and writes dist-fixtures/satellite-<CC>-<hash>.pmtiles: ordinary web-map tiles (Web
+Mercator, 512 px WebP), only where the country has land.
+
+    .venv/bin/python pipeline/build_satellite_tiles.py LU        a small country: a minute
+
+Large countries read many gigabytes, so .github/workflows/satellite-tiles.yml runs this on GitHub for
+the countries in data/satellite-build.json and uploads the result to the CDN. After that, put the line
+it prints into data/satellite-tiles.json and run build_satellite.py for those countries, which redraws
+their still picture from the same imagery.
+"""
+import hashlib
+import io
+import json
+import math
+import os
+import re
+import sqlite3
+import sys
+import tempfile
+import time
+import urllib.parse
+import urllib.request
+from functools import lru_cache
+from multiprocessing import Pool
+
+import numpy as np
+import shapely
+from PIL import Image
+from pmtiles.tile import Compression, TileType, zxy_to_tileid
+from pmtiles.writer import Writer
+
+import config as C
+from build_outlines import GRID, OUT as OUTLINES, country_shapes, lonlat
+
+os.environ.update(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_MAX_RETRY="6", GDAL_HTTP_RETRY_DELAY="2",
+                  GDAL_HTTP_MERGE_CONSECUTIVE_RANGES="YES", AWS_NO_SIGN_REQUEST="YES")
+import rasterio                                     # noqa: E402  (reads the settings above)
+from rasterio.enums import Resampling               # noqa: E402
+from rasterio.windows import Window                 # noqa: E402
+
+BUCKET = "https://esa-worldcover-s2.s3.eu-central-1.amazonaws.com"
+YEARS = ("2021", "2020")        # the second fills holes in the first
+CELL = 12000                    # source pixels per degree
+TILE = 512
+GROUND = 20                     # metres a pixel at the last zoom, or finer
+FIRST_ZOOM = 5
+BLOCK_LEVELS = 3                # one job = one tile this many zooms above the last (4096 px a side)
+QUALITY = 76
+SHORE = 60                      # world units (about 10 m) of sea kept around the land
+CREDIT = '<a href="https://esa-worldcover.org">ESA WorldCover</a> 2021, contains modified Copernicus Sentinel data'
+
+
+@lru_cache(maxsize=1)
+def cells():
+    """{year: {"N60E005": key}} from the bucket's own listing."""
+    cached = C.PIPELINE / "cache" / "worldcover-s2.json"
+    if cached.exists():
+        return json.loads(cached.read_text())
+    out = {}
+    for year in YEARS:
+        out[year], token = {}, None
+        while True:
+            more = "&continuation-token=" + urllib.parse.quote(token, safe="") if token else ""
+            with urllib.request.urlopen(f"{BUCKET}/?list-type=2&prefix=rgbnir/{year}/{more}", timeout=60) as res:
+                xml = res.read().decode()
+            for key, name in re.findall(r"<Key>([^<]*_([NS]\d\d[EW]\d\d\d)_S2RGBNIR\.tif)</Key>", xml):
+                out[year][name] = key
+            found = re.search(r"<NextContinuationToken>(.*?)<", xml)
+            if not found:
+                break
+            token = found[1]
+    cached.parent.mkdir(parents=True, exist_ok=True)
+    cached.write_text(json.dumps(out))
+    return out
+
+
+def cell_name(lon, lat):
+    lon = (lon + 180) % 360 - 180
+    return f"{'N' if lat >= 0 else 'S'}{abs(lat):02d}{'E' if lon >= 0 else 'W'}{abs(lon):03d}"
+
+
+def read(west, south, east, north, step):
+    """Reflectance of a box as (3, rows, cols) at `step` source pixels per value, 0 where there's none.
+    Returns it with the exact lon, lat of the first value's corner and the size of a value in degrees."""
+    size = CELL // step
+    x0, x1 = math.floor(west * size), math.ceil(east * size)
+    y0, y1 = math.floor(-north * size), math.ceil(-south * size)         # rows count down from the equator
+    out = np.zeros((3, y1 - y0, x1 - x0), np.uint16)
+    for year in YEARS:
+        for lat in range(math.floor(south), math.ceil(north)):
+            for lon in range(math.floor(west), math.ceil(east)):
+                key = cells()[year].get(cell_name(lon, lat))
+                left, top = lon * size, -(lat + 1) * size
+                a, b = max(x0, left), min(x1, left + size)
+                c, d = max(y0, top), min(y1, top + size)
+                if not key or a >= b or c >= d:
+                    continue
+                part = out[:, c - y0:d - y0, a - x0:b - x0]
+                hole = (part == 0).all(axis=0)
+                if year != YEARS[0] and not hole.any():
+                    continue
+                for attempt in range(4):
+                    try:
+                        with rasterio.open(f"/vsicurl/{BUCKET}/{key}") as src:
+                            got = src.read([1, 2, 3], window=Window((a - left) * step, (c - top) * step, (b - a) * step, (d - c) * step),
+                                           out_shape=(3, d - c, b - a), resampling=Resampling.average if step > 1 else Resampling.nearest)
+                        break
+                    except rasterio.errors.RasterioIOError:
+                        if attempt == 3:
+                            raise
+                        time.sleep(3 ** attempt)
+                part[:, hole] = got[:, hole]
+    return fill(out), x0 / size, -y0 / size, 1 / size
+
+
+def fill(a):
+    """Small holes take the average of what's around them; holes with nothing near stay 0."""
+    hole = (a == 0).all(axis=0)
+    if not hole.any() or hole.all():
+        return a
+    levels = [(a.astype(np.float32), (~hole).astype(np.float32))]
+    while min(levels[-1][1].shape) > 2 and len(levels) < 7:      # up to 128 values wide
+        v, w = levels[-1]
+        h, k = v.shape[1] + v.shape[1] % 2, v.shape[2] + v.shape[2] % 2
+        v = np.pad(v * w, ((0, 0), (0, h - v.shape[1]), (0, k - v.shape[2])))
+        w = np.pad(w, ((0, h - w.shape[0]), (0, k - w.shape[1])))
+        ws = w[::2, ::2] + w[1::2, ::2] + w[::2, 1::2] + w[1::2, 1::2]
+        vs = v[:, ::2, ::2] + v[:, 1::2, ::2] + v[:, ::2, 1::2] + v[:, 1::2, 1::2]
+        levels.append((vs / np.maximum(ws, 1e-6), (ws > 0).astype(np.float32)))
+    for i in range(len(levels) - 2, -1, -1):
+        v, w = levels[i]
+        up, uw = levels[i + 1]
+        up = up.repeat(2, axis=1).repeat(2, axis=2)[:, :v.shape[1], :v.shape[2]]
+        uw = uw.repeat(2, axis=0).repeat(2, axis=1)[:v.shape[1], :v.shape[2]]
+        levels[i] = (np.where(w > 0, v, up), np.maximum(w, uw))
+    out = a.copy()
+    out[:, hole] = levels[0][0][:, hole]
+    return out
+
+
+def tone(a):
+    """Reflectance to screen colour: brighter midtones, a touch more colour, soft highlights."""
+    r = np.clip((a.astype(np.float32) / 10000 - 0.01) / 0.36, 0, None)
+    r = (r / (1 + r * r * 0.55) ** 0.5) * 1.12
+    r = np.clip(r, 0, 1) ** (1 / 1.7)
+    grey = r.mean(axis=0, keepdims=True)
+    return np.clip(np.rint((grey + (r - grey) * 1.22) * 255), 0, 255).astype(np.uint8)
+
+
+def sample(a, rows, cols):
+    """Bilinear: values of (3, h, w) at every row position x column position."""
+    def split(p, n):
+        p = np.clip(p, 0, n - 1.001)
+        i = p.astype(int)
+        return i, (p - i).astype(np.float32)
+    r, fr = split(rows, a.shape[1])
+    c, fc = split(cols, a.shape[2])
+    v = a[:, :, c] * (1 - fc) + a[:, :, c + 1] * fc
+    return v[:, r] * (1 - fr)[:, None] + v[:, r + 1] * fr[:, None]
+
+
+def mercator_lat(y):
+    return math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y))))
+
+
+def last_zoom(land):
+    """The first zoom whose pixels are at most GROUND metres, half-way up the country."""
+    y = (land.bounds[1] + land.bounds[3]) / 2 / GRID
+    return math.ceil(math.log2(40_075_017 / TILE * math.cos(math.radians(mercator_lat(y))) / GROUND))
+
+
+def webp(pixels):
+    b = io.BytesIO()
+    Image.fromarray(pixels).save(b, "WEBP", quality=QUALITY, method=4)
+    return b.getvalue()
+
+
+LAND, LAST = None, None
+
+
+def start(land, last):
+    global LAND, LAST
+    LAND, LAST = shapely.from_wkb(land), last
+    shapely.prepare(LAND)
+
+
+def touches(z, x, y):
+    s = GRID / 2 ** z
+    return LAND.intersects(shapely.box(x * s, y * s, (x + 1) * s, (y + 1) * s))
+
+
+def block(job):
+    """All tiles below one block, finest first, and the block itself as pixels for the zooms above."""
+    z, x, y = job
+    n = 2 ** (LAST - z)
+    px, world = n * TILE, 2 ** z
+    west, east = x / world * 360 - 180, (x + 1) / world * 360 - 180
+    north, south = mercator_lat(y / world), mercator_lat((y + 1) / world)
+    # The coarsest source level that's still finer than the tiles; ESA's files hold steps of 2, 4, 8, 16.
+    step = 1
+    while step < 16 and CELL / (step * 2) >= px / (north - south) * 0.85:
+        step *= 2
+    a, lon0, lat0, d = read(west, south, east, north, step)
+    lons = west + (np.arange(px) + 0.5) * (east - west) / px
+    ys = np.pi * (1 - 2 * (y + (np.arange(px) + 0.5) / px) / world)
+    lats = np.degrees(np.arctan(np.sinh(ys)))
+    image = tone(sample(a, (lat0 - lats) / d - 0.5, (lons - lon0) / d - 0.5)).transpose(1, 2, 0)
+    tiles = []
+    for zoom in range(LAST, z - 1, -1):
+        k = 2 ** (zoom - z)
+        for i in range(k):
+            for j in range(k):
+                if touches(zoom, x * k + i, y * k + j):
+                    tiles.append((zoom, x * k + i, y * k + j, webp(image[j * TILE:(j + 1) * TILE, i * TILE:(i + 1) * TILE])))
+        if zoom > z:
+            image = halve(image)
+    return job, tiles, image
+
+
+def halve(image):
+    h, w = image.shape[:2]
+    return np.rint(image.reshape(h // 2, 2, w // 2, 2, 3).mean(axis=(1, 3))).astype(np.uint8)
+
+
+def build(cc):
+    land = country_shapes(cc, {cc}, 20_000, "countries")[cc].buffer(SHORE)
+    last = last_zoom(land)
+    top = last - BLOCK_LEVELS
+    s = GRID / 2 ** top
+    start(land.wkb, last)
+    x0, y0, x1, y1 = (int(v // s) for v in land.bounds)
+    jobs = [(top, x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1) if touches(top, x, y)]
+    print(f"{cc}: zoom {FIRST_ZOOM} to {last}, {len(jobs)} blocks", flush=True)
+    began = time.time()
+    with tempfile.TemporaryDirectory(dir=C.ROOT) as tmp:
+        db = sqlite3.connect(f"{tmp}/tiles.db")
+        db.execute("create table tiles (id integer primary key, data blob)")
+
+        def keep(z, x, y, data):
+            db.execute("insert into tiles values (?, ?)", (zxy_to_tileid(z, x % 2 ** z, y), data))
+
+        level = {}
+        with Pool(initializer=start, initargs=(land.wkb, last)) as pool:
+            for n, ((_, x, y), tiles, image) in enumerate(pool.imap_unordered(block, jobs), 1):
+                for t in tiles:
+                    keep(*t)
+                level[x, y] = image
+                if n % 25 == 0:
+                    print(f"  {n}/{len(jobs)} blocks, {time.time() - began:.0f} s", flush=True)
+        for z in range(top - 1, FIRST_ZOOM - 1, -1):
+            above = {}
+            for (x, y), image in level.items():
+                big = above.setdefault((x // 2, y // 2), np.zeros((TILE * 2, TILE * 2, 3), np.uint8))
+                big[y % 2 * TILE:(y % 2 + 1) * TILE, x % 2 * TILE:(x % 2 + 1) * TILE] = image
+            level = {k: halve(v) for k, v in above.items()}
+            for (x, y), image in level.items():
+                keep(z, x, y, webp(image))
+        db.commit()
+        path = C.ROOT / "dist-fixtures" / f"satellite-{cc}.part"
+        path.parent.mkdir(exist_ok=True)
+        corners = lonlat(np.array([[land.bounds[0], land.bounds[3]], [land.bounds[2], land.bounds[1]]]))
+        west, south, east, north = (int(v * 1e7) for v in corners.ravel())
+        with open(path, "wb") as f:
+            w = Writer(f)
+            for tile_id, data in db.execute("select id, data from tiles order by id"):
+                w.write_tile(tile_id, data)
+            w.finalize({"tile_type": TileType.WEBP, "tile_compression": Compression.NONE,
+                        "min_lon_e7": west, "min_lat_e7": south, "max_lon_e7": min(east, 1_800_000_000), "max_lat_e7": north,
+                        "center_zoom": FIRST_ZOOM, "center_lon_e7": west, "center_lat_e7": south},
+                       {"name": f"Utmark satellite, {cc}", "attribution": CREDIT})
+        count = db.execute("select count(*) from tiles").fetchone()[0]
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        while chunk := f.read(1 << 24):
+            digest.update(chunk)
+    done = path.with_name(f"satellite-{cc}-{digest.hexdigest()[:12]}.pmtiles")
+    path.rename(done)
+    print(f"{done.relative_to(C.ROOT)}: {count} tiles, {done.stat().st_size / 1e6:.1f} MB, {time.time() - began:.0f} s")
+    print(f'data/satellite-tiles.json: "{cc}": {{"file": "{done.name}", "zoom": [{FIRST_ZOOM}, {last}]}}')
+
+
+def main():
+    args = sys.argv[1:]
+    if not args or any(not (OUTLINES / f"{cc}.json").exists() for cc in args):
+        sys.exit("Name one or more countries that have an outline, e.g. NO")
+    for cc in args:
+        build(cc)
+
+
+if __name__ == "__main__":
+    main()
