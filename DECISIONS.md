@@ -83,6 +83,18 @@ Asked by Dmitry: add nature landmarks (Everest, Yellowstone), decide the technic
 - **Cost:** accounts, sync and launch move back by the time this phase takes.
 - **Alternative:** launch with cities only and add nature as the first big update.
 
+### D86. The list of nature places: broad, from a saved snapshot, shipped with the app
+- **Broad (Dmitry, 2026-12-24: "explore if it can be expanded"):** about 11,200 places instead of a few hundred famous ones. Clutter doesn't grow with it: the map only suggests places when zoomed in, most famous first, where there's room (D84).
+- **What gets in:** each type has its own bar, counted in Wikimedia sites with a page about the place: 3 for national parks (nearly all of them), 5 for waterfalls and canyons, 12 for mountains, 15 for lakes. One bar for everything would give either few waterfalls or 1,500 peaks in Switzerland. Countries that would have fewer than 10 places get their next best ones.
+- **Left out:** the Sahara (one point can't stand for eleven countries), mountain ranges such as the Alps, for the same reason, and islands, which mostly have towns (Stromboli, Surtsey and K'gari are in as exceptions).
+- **A committed snapshot** (`data/nature/wikidata.csv`): Wikidata changes every minute and has no releases, so the saved file is the pin. Any build gives the same list, and a refresh is a reviewable change. Exceptions go in `data/nature-overrides.csv`, each with a reason.
+- **Clean-up:** Wikidata also files towns, seas, ports and temples as bays, valleys or reserves. `data/nature/not-nature.csv` lists the types to leave out. Some borderline entries will remain; the overrides file is where to remove them.
+- **Check:** 175 of the 176 hand-picked famous places are in the list (the missing one, Lyngstindan, is a group of peaks).
+- **Position and height come from Wikidata too** (changes D82). I compared them with OpenStreetMap for 13,000 peaks: half are within 40 m, 95% within 1.7 km, and heights agree within 14 m for nine out of ten. So Overture's nature files (several GB, deleted after about two months) aren't needed.
+- **Borders:** a place is offered for each country Wikidata lists, if that country's nearest region is within 3 km of a summit or waterfall, or further for big lakes and parks. About 590 places ask. A summit in disputed land counts only for that territory (D8).
+- **Shipped with the app**, like the country drawings (D80), so no manual upload: one file for the map, one with other spellings, loaded only when someone searches (303 KB and 465 KB compressed).
+- **Alternatives:** up to about 19,000 places (mostly minor peaks and small lakes); asking Wikidata live from the browser (slow, limited, and a second service that can fail).
+
 ## Design glow-up: the Utmark design system (2026-12-08)
 
 Asked by Dmitry: "a design glow-up before statistics": migrate the app to the Utmark design system and UI example, adjust the map, rename the app to Utmark. The example's sections and content (Countries, a Norway page, trips) were only an illustration; the app keeps Map · Stats · Profile.

@@ -130,6 +130,16 @@ The sample is cut from a full download with `cd pipeline && ../.venv/bin/python 
 Run single steps from `pipeline/` with `../.venv/bin/python <step>.py`, in this order:
 `download`, `build_regions`, `build_cities`, `build_tiles`, `build_water`, `fetch_region_flags`, `build_flags`, `publish`.
 
+Nature places (parks, mountains, lakes…; DECISIONS D82–D86) are built apart from the steps above, because they need no full build:
+
+```bash
+cd pipeline
+../.venv/bin/python build_nature.py    # ~1 minute: after a change in data/nature-overrides.csv or a new map-data version
+../.venv/bin/python fetch_nature.py    # ~15 minutes: only to refresh the list from Wikidata; then run build_nature.py
+```
+
+To remove, rename or move one place, add a row to `data/nature-overrides.csv`. How famous a place must be is set per type in `FAME` in `build_nature.py`.
+
 Tests only:
 
 ```bash

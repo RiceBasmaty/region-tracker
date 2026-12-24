@@ -78,7 +78,7 @@ The MVP (decided 2026-12-05, D45–D53; full plan and task list in the shared do
 - **MVP 1. Foundations:** sync-ready data model, typed shared core, navigation (Map · Stats · Profile), Profile, cities list, export/import, tokens and shared components, CI, preview deploys.
 - **MVP 2. Flags:** country flags and licensed region flags.
 - **MVP 3. Statistics v1:** Stats hub (D66): Overview, Atlas (world grid, countries table, 7 continent pages, country pages), Records, Cities list, share images. Built only from saved cities; no visit dates. Structure: `docs/product-structure.md`.
-- **Nature places (moved ahead, D85), right after MVP 3:** catalogue from Wikidata + Overture (D82), `kind` field on visits, search, map, Stats. Design approved (D83–D84).
+- **Nature places (moved ahead, D85), right after MVP 3:** catalogue from a committed Wikidata snapshot, about 11,200 places (D82, D86; built), `kind` field on visits, search, map, Stats. Design approved (D83–D84).
 - **MVP 4. Accounts, sync and PWA:** Supabase, sync, offline, security headers, rate limits, error logging; fast start imports (D70). Plan: `docs/plan-fast-start-and-nature-places.md`.
 - **MVP 5. Design glow-up:** ✅ the Utmark design system applied everywhere (done before MVP 3, D72–D76).
 - **MVP 6. Launch:** domain, privacy policy, audits, closed beta, public.
