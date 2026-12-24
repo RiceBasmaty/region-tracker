@@ -80,17 +80,7 @@ def draw_sharp(cc):
         if data:
             here = key == t
             out[here] = np.asarray(Image.open(io.BytesIO(data)).convert("RGBA"))[y[here] % TILE, x[here] % TILE]
-    # The tiles are see-through at sea, along a finer coast than the drawing's: spread the land's colours outwards.
-    image, known = out[..., :3].copy(), out[..., 3] > 127
-    average = image[known].mean(axis=0).astype(np.uint8)
-    for _ in range(12):
-        for axis, step in ((0, 1), (0, -1), (1, 1), (1, -1)):
-            near = np.roll(known, step, axis)
-            take = near & ~known
-            image[take] = np.roll(image, step, axis)[take]
-            known |= take
-    image[~known] = average
-    return save(cc, image)
+    return save(cc, out)           # see-through where the tiles are, so the page doesn't cut this one out
 
 
 def save(cc, image):

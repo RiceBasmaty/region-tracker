@@ -25,6 +25,7 @@ const SPECK = 7;          // a region smaller than this on screen gets a round m
 const SHORT = 480;        // a map panel lower than this has no room for the region card beside the region
 const MAX_ZOOM_IN = 14;
 const COARSE = 5;         // pixels per drawing unit from which the simplified borders look rough: they fade out
+const COARSE_ON_TILES = 2.2;      // the same, over sharp satellite tiles, where the true coast shows beside them
 const GLIDE = 520;        // ms
 const LAYERS = [['heat', 'Heat'], ['regions', 'Regions'], ['satellite', 'Satellite']];
 const KEY = 'utmark:country-map';      // the chosen layer, remembered on this device
@@ -131,7 +132,7 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
     zoomOut.disabled = view[2] >= world[2] * 0.99;
     // At the first view a finger scrolls the page past the map; zoomed in, it moves the map.
     svg.style.touchAction = view[2] < home[2] * 0.97 ? 'none' : 'pan-y';
-    root.classList.toggle('is-close', 1 / k > COARSE);
+    root.classList.toggle('is-close', 1 / k > (tiles.available ? COARSE_ON_TILES : COARSE));
     if (layer === 'satellite' && outline) tiles.show(view, (k * outline.unit) / Math.min(2, devicePixelRatio || 1));
     placePopover();
   }
@@ -368,6 +369,8 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
       root.classList.remove('is-sharp');
       setCredit('');
       picture = next?.satellite ? satellite : null;
+      // The picture made from sharp tiles has its own coast, fjords included; the older one is cut to the drawing's.
+      if (sharp) satelliteImage.removeAttribute('clip-path'); else satelliteImage.setAttribute('clip-path', `url(#${shapeId}-cut)`);
       if (picture) place(satelliteImage, next.satellite);
       showLayer();
       const entries = Object.entries(next?.regions ?? {});

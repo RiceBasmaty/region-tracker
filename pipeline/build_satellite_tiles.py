@@ -2,8 +2,8 @@
 
 Reads ESA's WorldCover Sentinel-2 composites (cloud-free, 10 m a pixel, CC BY 4.0) straight from their
 public bucket and writes dist-fixtures/satellite-<CC>-<hash>.pmtiles: ordinary web-map tiles (Web
-Mercator, 512 px WebP), only where the country has land. Everything outside the country is transparent,
-cut along our map's finest borders, because the page's own outline is too coarse to cut at this zoom.
+Mercator, 512 px WebP), only where the country has land. Neighbours and open sea are transparent; fjords,
+straits and a strip along the coast stay, so the shoreline is the photographed one, not a drawn one.
 
     .venv/bin/python pipeline/build_satellite_tiles.py LU        a small country: a minute
 
@@ -52,7 +52,9 @@ FIRST_ZOOM = 5
 BLOCK_LEVELS = 2                # one job = one tile this many zooms above the last (2048 px a side, under 1 GB of memory)
 WORKERS = 8                     # mostly waiting for downloads, so more than there are processors
 QUALITY = 76
-SHORE = 60                      # world units (about 10 m) of sea kept around the land
+UNIT = 40_075_017 / GRID        # metres in a world unit at the equator
+NARROW = 6000                   # metres: water up to twice this wide between two shores is shown
+STRIP = 300                     # metres of sea shown along an open coast
 CREDIT = '<a href="https://esa-worldcover.org">ESA WorldCover</a> 2021, contains modified Copernicus Sentinel data'
 
 
@@ -196,14 +198,27 @@ def touches(z, x, y):
 
 
 def inside(west, south, east, north, x, y, s, px):
-    """How much of every pixel lies in the country, 0-255, from the most detailed borders we have."""
-    shapes = read_shapes([west, south, east, north], 1 << 30, lambda _, c: c == CC, "countries")
+    """How much of every pixel to show, 0-255: the country's land, its narrow waters, and a strip along the coast."""
+    unit = UNIT * math.cos(math.radians((south + north) / 2))        # metres in a world unit here
+    reach, strip = NARROW / unit, STRIP / unit
+    dlon = reach * 1.1 / GRID * 360
+    dlat = dlon * math.cos(math.radians(min(abs(south), abs(north))))
+    shapes = read_shapes([max(west - dlon, -180), max(south - dlat, -85), min(east + dlon, 180), min(north + dlat, 85)],
+                         1 << 30, lambda *_: True, "countries")
+    if CC not in shapes:
+        return np.zeros((px, px), np.uint8)
+    ours = shapes.pop(CC)
+    # Our borders are too coarse to draw a coast at this zoom, so the picture does: grow the land over
+    # its fjords, straits and bays, shrink it back to just outside the coast, and leave the neighbours out.
+    shape = ours.buffer(reach, quad_segs=6).buffer(strip - reach, quad_segs=6).union(ours)
+    if shapes:
+        shape = shape.difference(shapely.union_all(list(shapes.values())))
+    if shape.is_empty:
+        return np.zeros((px, px), np.uint8)
     world = GRID * (x // (GRID // s))                # a block past the 180th meridian
     window = rasterio.transform.from_origin(x * s - world, -y * s, s / px / 2, s / px / 2)
-    geoms = [shapely.transform(g, lambda p: p * [1, -1]) for g in shapes.values()]
-    if not geoms:
-        return np.zeros((px, px), np.uint8)
-    fine = rasterio.features.rasterize(geoms, out_shape=(px * 2, px * 2), transform=window, default_value=255, dtype=np.uint8)
+    fine = rasterio.features.rasterize([shapely.transform(shape, lambda p: p * [1, -1])], out_shape=(px * 2, px * 2),
+                                       transform=window, default_value=255, dtype=np.uint8)
     return np.rint(fine.reshape(px, 2, px, 2).mean(axis=(1, 3))).astype(np.uint8)
 
 
@@ -222,9 +237,14 @@ def block(job):
     lons = west + (np.arange(px) + 0.5) * (east - west) / px
     ys = np.pi * (1 - 2 * (y + (np.arange(px) + 0.5) / px) / world)
     lats = np.degrees(np.arctan(np.sinh(ys)))
-    image = tone(sample(a, (lat0 - lats) / d - 0.5, (lons - lon0) / d - 0.5)).transpose(1, 2, 0)
+    rows, cols = (lat0 - lats) / d - 0.5, (lons - lon0) / d - 0.5
+    image = tone(sample(a, rows, cols)).transpose(1, 2, 0)
+    nothing = (a == 0).all(axis=0)                    # ESA has no picture far out at sea
     wrap = 360 * (x // world)
     alpha = inside(west - wrap, south, east - wrap, north, x, y, GRID // world, px)
+    if nothing.any():
+        near = lambda p, n: np.clip(np.rint(p).astype(int), 0, n - 1)
+        alpha[nothing[np.ix_(near(rows, a.shape[1]), near(cols, a.shape[2]))]] = 0
     image = np.dstack([image, alpha])
     tiles = []
     for zoom in range(LAST, z - 1, -1):
@@ -245,8 +265,9 @@ def halve(image):
 
 
 def build(cc):
-    land = country_shapes(cc, {cc}, 20_000, "countries")[cc].buffer(SHORE)
+    land = country_shapes(cc, {cc}, 20_000, "countries")[cc]
     last = last_zoom(land)
+    land = land.buffer(NARROW / UNIT)                 # blocks with only narrow water in them count too
     top = last - BLOCK_LEVELS
     s = GRID / 2 ** top
     start(cc, land.wkb, last)
