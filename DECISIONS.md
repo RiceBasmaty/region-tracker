@@ -2,6 +2,19 @@
 
 Newest first within each phase. Format: decision, reason, alternatives considered.
 
+## Sections after the persona check (2026-12-24)
+
+Asked by Dmitry: a quality check with traveller personas, with an invitation to challenge the sections. Findings: [Utmark persona check](https://claude.ai/artifact/4KT5jmY8TVfLTsMWr2nvD9).
+
+### D88. A Places tab; Stats becomes one page ✅ *Dmitry, 2026-12-24*
+- **Decision:** the tabs are Map · Places · Stats · Profile, with Trips joining after the MVP. Places holds World → Continent → Country and the full list of cities. Stats is one page without inner tabs, and Records will be a part of it. This replaces the Stats hub of D66.
+- **Reason:** looking up a country or tidying the list is a tool, while enjoying your results is a reward, and they need different designs. Opening France from the map should lead to a place, not into statistics. Nature places fit here without a rename.
+- **Names:** "Atlas" goes, because its page was titled "World", which gave one place two names. The list is labelled "Cities" until nature places join it.
+- **The region card's country name is now a link** to that country's page.
+- **Addresses:** `/places`, `/places/europe`, `/places/FR`, `/places/list`. The old `/stats/…` addresses open the new ones, so shared links keep working.
+- **Cost:** pages, addresses and documents move. It is cheapest now, before Continent pages and Records exist and before launch.
+- **Alternatives:** keep everything inside Stats (up to five inner tabs once Records and Timeline arrive).
+
 ## Statistics, part 2: the country page (2026-12-24)
 
 Asked by Dmitry: a country view opened from the Atlas, like the Norway page in his design example, without visit dates and trips, with region flags instead of coats of arms.

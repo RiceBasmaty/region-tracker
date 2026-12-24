@@ -26,10 +26,13 @@
         <a class="nav__link nav__row" href="/" data-route data-section="map" style="--d: 1">
           <span class="nav__icon" data-icon="map"></span><span class="nav__label">Map</span>
         </a>
-        <a class="nav__link nav__row" href="/stats" data-route data-section="stats" style="--d: 2">
+        <a class="nav__link nav__row" href="/places" data-route data-section="places" style="--d: 2">
+          <span class="nav__icon" data-icon="place"></span><span class="nav__label">Places</span>
+        </a>
+        <a class="nav__link nav__row" href="/stats" data-route data-section="stats" style="--d: 3">
           <span class="nav__icon" data-icon="stats"></span><span class="nav__label">Stats</span>
         </a>
-        <a class="nav__link nav__row" href="/profile" data-route data-section="profile" style="--d: 3">
+        <a class="nav__link nav__row" href="/profile" data-route data-section="profile" style="--d: 4">
           <span class="nav__icon" data-icon="profile"></span><span class="nav__label">Profile</span>
         </a>
       </div>
@@ -39,7 +42,7 @@
         <dl></dl>
       </div>
       <div class="nav__foot">
-        <button class="nav__fold nav__row" type="button" aria-expanded="true" aria-keyshortcuts="[" style="--d: 4">
+        <button class="nav__fold nav__row" type="button" aria-expanded="true" aria-keyshortcuts="[" style="--d: 5">
           <span class="nav__icon" data-icon="sidebar"></span><span class="nav__label">Fold menu</span><kbd class="nav__label">[</kbd>
         </button>
       </div>
@@ -82,6 +85,7 @@
           </div>
         </div>
       </div>
+      <section id="view-places" class="view" aria-labelledby="places-title" hidden></section>
       <section id="view-stats" class="view" aria-labelledby="stats-title" hidden></section>
       <section id="view-profile" class="view" aria-labelledby="profile-title" hidden></section>
       <div id="notices" class="notices"></div>

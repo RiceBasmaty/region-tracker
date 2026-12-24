@@ -1,7 +1,7 @@
-// Small building blocks shared by the Stats pages.
-import { flagFor } from '../../ui/region-model.js';
-import { flagImage, outlineFlag } from '../../ui/region-card.js';
-import { el } from '../../ui/format.js';
+// Small building blocks shared by the Places and Stats pages.
+import { flagFor } from '../ui/region-model.js';
+import { flagImage, outlineFlag } from '../ui/region-card.js';
+import { el } from '../ui/format.js';
 
 /** A figure in the display face with a label under it. */
 export function statTile(value, label, hint) {
@@ -42,4 +42,5 @@ export function regionFlag(rid, cc, { flags, flagsDone, outline }, size = 'md') 
 export const panel = (id, heading, ...children) =>
   el('section', { className: 'panel', 'aria-labelledby': id }, el('h2', { className: 'panel__title', id, text: heading }), ...children);
 
-export const statsLink = (path, props, ...children) => el('a', { href: `/stats${path}`, dataset: { route: '' }, ...props }, ...children);
+/** A link inside Places: '' is World, '/FR' a country, '/europe' a continent, '/list' the cities. */
+export const placesLink = (path, props, ...children) => el('a', { href: `/places${path}`, dataset: { route: '' }, ...props }, ...children);

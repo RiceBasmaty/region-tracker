@@ -77,11 +77,14 @@ export function createRegionCard(root, { onClose, onAdd, onRemove }) {
 
     const header = el('div', 'card__header');
     const titles = el('div', 'card__titles');
-    if (model.placeLine || model.isTerritory) {
-      const eyebrow = el('p', 'card__eyebrow', model.placeLine ?? '');
-      if (model.isTerritory) eyebrow.append(el('span', 'tag', 'Territory'));
-      titles.append(eyebrow);
-    }
+    // The country's page. A region named like its country (Monaco, Luxembourg) doesn't repeat the name.
+    const country = el('a', 'card__country', model.placeLine ?? 'See the whole country');
+    country.href = `/places/${model.countryIso}`;
+    country.dataset.route = '';
+    const eyebrow = el('p', 'card__eyebrow');
+    eyebrow.append(country);
+    if (model.isTerritory) eyebrow.append(el('span', 'tag', 'Territory'));
+    titles.append(eyebrow);
     const h = el('h2', 'card__title', model.name);
     h.id = 'region-card-title';
     h.tabIndex = -1;

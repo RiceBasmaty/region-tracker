@@ -265,7 +265,7 @@ function start() {
     else if (card.open) closeCard();
   });
 
-  // ---------- sections: Map · Stats · Profile (D49) ----------
+  // ---------- sections: Map · Places · Stats · Profile (D49, D88) ----------
   let mapLoaded = false;
   rm.map.once('load', () => { mapLoaded = true; });
   const selectRegion = (rid) => { rm.select(rid); state.selected = rid; openCard(rid); };
@@ -276,9 +276,12 @@ function start() {
     if (mapLoaded) show(); else rm.map.once('load', show);
   }
   const views = {};
-  const viewRoots = { stats: $('#view-stats'), profile: $('#view-profile') };
+  const viewRoots = { places: $('#view-places'), stats: $('#view-stats'), profile: $('#view-profile') };
   const loaders = {
     stats: () => import('./views/stats-view.js').then(({ createStatsView }) => createStatsView(viewRoots.stats, {
+      store: state.store, getMeta: () => state.meta, metaReady: ensureMeta, getFlags: () => state.flags, flagsReady: ensureFlags,
+    })),
+    places: () => import('./views/places-view.js').then(({ createPlacesView }) => createPlacesView(viewRoots.places, {
       store: state.store, getMeta: () => state.meta, metaReady: ensureMeta, getFlags: () => state.flags, flagsReady: ensureFlags, toast,
       getUnits: () => state.profile?.profile.units ?? 'km',
       showOnMap(v) { onMap(() => { rm.flyTo(v); selectRegion(v.regionId); }); },

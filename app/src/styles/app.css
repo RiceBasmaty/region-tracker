@@ -250,6 +250,8 @@ body[data-route]:not([data-route="map"]) .map-area { visibility: hidden; }
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-1);
   color: var(--color-text-muted); font-size: var(--font-size-sm);
 }
+.card__country { color: inherit; text-underline-offset: var(--space-1); }
+.card__country:hover { color: var(--color-text); }
 .card__title {
   margin: 0; font-family: var(--font-display); font-size: var(--font-size-2xl); font-weight: var(--font-weight-regular);
   line-height: var(--line-height-tight); letter-spacing: var(--letter-spacing-tight); overflow-wrap: anywhere;

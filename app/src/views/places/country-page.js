@@ -1,4 +1,4 @@
-// One country (/stats/NO): how much of it you've seen, its drawn map, every region with its flag,
+// One country (/places/NO): how much of it you've seen, its drawn map, every region with its flag,
 // and your cities there. All numbers come from shared/stats.ts countryDetail.
 import { citiesBySize, countryDetail, displayPercent } from '../../../../shared/stats.ts';
 import { loadOutline, satelliteUrl } from '../../data/meta.js';
@@ -6,7 +6,7 @@ import { loadRegionPlaces } from '../../data/region-places.js';
 import { createCountryMap } from '../../ui/country-map.js';
 import { distance, el, formatArea, formatNumber, plural } from '../../ui/format.js';
 import { icon } from '../../ui/icons.js';
-import { regionBar, regionFlag, statsLink } from './parts.js';
+import { regionBar, regionFlag, placesLink } from '../parts.js';
 
 const FIRST_CITIES = 8;
 const FIRST_UNVISITED = 6;
@@ -61,7 +61,7 @@ export function createCountryPage(ctx) {
   function intro({ row }, country) {
     return el('div', { className: 'country__intro' },
       el('p', { className: 'country__subtitle' },
-        row.continent ? statsLink(`/${row.continent.slug}`, { text: row.continent.name }) : null,
+        row.continent ? placesLink(`/${row.continent.slug}`, { text: row.continent.name }) : null,
         row.continent && country.area ? ' · ' : null,
         country.area ? formatArea(country.area, ctx.getUnits()) : null,
         row.isUnMember ? null : el('span', { className: 'tag', text: 'Territory' })),
@@ -181,7 +181,7 @@ export function createCountryPage(ctx) {
       map.setOutline(null, { text: '' });
       content.replaceChildren(el('div', { className: 'empty' },
         el('p', { className: 'empty__title', text: 'No country at this address' }),
-        statsLink('/world', { className: 'button button--quiet', text: 'See all countries' })));
+        placesLink('', { className: 'button button--quiet', text: 'See all countries' })));
       return;
     }
     // Keep the keyboard where it was when the page redraws after a change.

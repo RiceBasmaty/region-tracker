@@ -492,7 +492,7 @@ const GERMANY = [10.4, 51.1];
   await ctx.close();
 }
 
-// ---------- sections: Map · Stats · Profile (D49) ----------
+// ---------- sections: Map · Places · Stats · Profile (D49, D88) ----------
 for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13']]]) {
   const { ctx, page } = await open(ctxOptions);
   await check(`${label}: switching sections keeps the map loaded; counter, cities list, back button, deep link`, async () => {
@@ -507,10 +507,14 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     await page.waitForSelector('#view-stats .headline');
     assert.equal(new URL(page.url()).pathname, '/stats');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'stats-title');
-    await page.click('.page-tabs__link[href="/stats/cities"]');
-    await page.waitForSelector('#view-stats .city-row');
-    assert.match(await page.textContent('#view-stats .city-row'), /Paris.*Île-de-France · France/);
-    await page.screenshot({ path: `${SHOTS}${label}-stats-cities.png` });
+    await page.click('.nav__link[data-section="places"]');
+    await page.waitForSelector('#view-places .square');
+    assert.equal(new URL(page.url()).pathname, '/places');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'places-title');
+    await page.click('.page-tabs__link[href="/places/list"]');
+    await page.waitForSelector('#view-places .city-row');
+    assert.match(await page.textContent('#view-places .city-row'), /Paris.*Île-de-France · France/);
+    await page.screenshot({ path: `${SHOTS}${label}-places-list.png` });
     await page.click('.nav__link[data-section="profile"]');
     await page.waitForSelector('#view-profile:not([hidden]) .panel');
     // Every flag shown is credited (D64): the sources, and a list of region flags with author and licence.
@@ -518,24 +522,28 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     assert.match(await page.textContent('#view-profile'), /flag-icons/);
     await page.screenshot({ path: `${SHOTS}${label}-profile.png` });
     await page.goBack();
-    await page.waitForSelector('#view-stats:not([hidden])');
-    await page.click('#view-stats .city-row .button');          // Show on map
+    await page.waitForSelector('#view-places:not([hidden])');
+    await page.click('#view-places .city-row .button');          // Show on map
     await page.waitForSelector('#region-card:not([hidden])');
     assert.equal(new URL(page.url()).pathname, '/');
     assert.equal(await page.textContent('#region-card .card__title'), 'Île-de-France');
     assert.equal(await page.evaluate((c) => window.regionTracker.map.getCanvas() === c, canvas), true, 'the map was rebuilt');
-    await page.goto(`${url}stats/fr`);
-    await page.waitForSelector('#view-stats .city-line');
-    assert.equal(await page.textContent('#stats-title'), 'France');
+    await page.click('#region-card .card__country');            // the region card leads to its country
+    await page.waitForSelector('#view-places .city-line');
+    assert.equal(new URL(page.url()).pathname, '/places/FR');
+    await page.goto(`${url}stats/fr`);                          // an address from before D88
+    await page.waitForSelector('#view-places .city-line');
+    assert.equal(await page.textContent('#places-title'), 'France');
+    assert.equal(new URL(page.url()).pathname, '/places/FR');
     assert.deepEqual(page.errors, []);
   });
   await ctx.close();
 }
-// ---------- Stats: a country (D80, D81) ----------
+// ---------- Places: a country (D80, D81) ----------
 for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13']], ['dark', { colorScheme: 'dark' }]]) {
   const { ctx, page } = await open(ctxOptions);
   await check(`${label}: country page: numbers, drawn map, region flags or outlines, cities, and back to the map`, async () => {
-    await page.goto(`${url}stats/no`);
+    await page.goto(`${url}places/no`);
     await metaLoaded(page);
     await page.waitForFunction(() => window.regionTracker.state.store);
     await page.evaluate(async () => {
@@ -545,11 +553,11 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
       }
     });
     await page.waitForSelector('.country-map__region[data-region="NO-46"][data-heat="2"]');
-    assert.equal(await page.textContent('#stats-title'), 'Norway');
+    assert.equal(await page.textContent('#places-title'), 'Norway');
     assert.match(await page.textContent('.country__count'), /^2of 15 regions explored13%$/);
     assert.match(await page.textContent('.country__note'), /^Next closest: [^,]+$/);
     assert.match(await page.textContent('.figures'), /cities3.*of the land.*Oslo|Bergen/);
-    assert.doesNotMatch(await page.textContent('#view-stats'), /next to/i);
+    assert.doesNotMatch(await page.textContent('#view-places'), /next to/i);
     assert.equal(await page.locator('.region-row').count(), 2 + 6);
     await page.click('[data-toggle="regions"]');
     assert.equal(await page.locator('.region-row').count(), 15);
@@ -564,7 +572,7 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     assert.equal(await page.locator('.region-row img[data-flag="NO"]').count(), 0);
     assert.ok(await page.locator('.region-row img.flag').count() > 0);
     await page.screenshot({ path: `${SHOTS}${label}-stats-country.png` });
-    const overflow = await page.evaluate(() => Math.max(...['#view-stats', '.view__inner'].map((q) => { const e = document.querySelector(`#view-stats${q === '#view-stats' ? '' : ` ${q}`}`); return e.scrollWidth - e.clientWidth; })));
+    const overflow = await page.evaluate(() => Math.max(...['#view-places', '.view__inner'].map((q) => { const e = document.querySelector(`#view-places${q === '#view-places' ? '' : ` ${q}`}`); return e.scrollWidth - e.clientWidth; })));
     assert.ok(overflow <= 0, `the page scrolls sideways by ${overflow}px`);
 
     // Three layers; the choice survives a reload.
@@ -598,7 +606,7 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     await page.waitForFunction(() => document.querySelector('.country__figure')?.textContent === '1');
     await page.click('#toast .toast__action');
     await page.waitForFunction(() => document.querySelector('.country__figure')?.textContent === '2');
-    await page.click('#view-stats button:has-text("Add a city")');
+    await page.click('#view-places button:has-text("Add a city")');
     await page.waitForFunction(() => document.activeElement?.id === 'search-input' && location.pathname === '/');
     assert.deepEqual(page.errors, []);
   });
@@ -607,11 +615,11 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
 {
   const { ctx, page } = await open();
   await check('country map: click, drag, zoom; not visited, unknown address, drawing fails to load', async () => {
-    await page.goto(`${url}stats/PT`);
+    await page.goto(`${url}places/PT`);
     await page.waitForSelector('.country-map__region');
     await metaLoaded(page);
     await page.waitForSelector('.region-row');
-    assert.match(await page.textContent('#view-stats'), /You haven’t been here yet/);
+    assert.match(await page.textContent('#view-places'), /You haven’t been here yet/);
     const box = () => page.getAttribute('.country-map__drawing', 'viewBox').then((v) => v.split(' ').map(Number));
     const r = await page.$eval('.country-map__region[data-region="PT-11"], .country-map__region', (e) => { const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
     const first = await box();
@@ -636,20 +644,20 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     });
     await page.waitForFunction(() => [...document.querySelectorAll('.city-line__name')].map((n) => n.textContent).join() === 'Lisbon,Porto,Aaa');
 
-    await page.goto(`${url}stats/MC`);                          // too small for the satellite picture
+    await page.goto(`${url}places/MC`);                          // too small for the satellite picture
     await page.waitForSelector('.country-map__region');
     assert.equal(await page.isVisible('.country-map__bar >> text=Satellite'), false);
-    await page.goto(`${url}stats/ZZ`);
+    await page.goto(`${url}places/ZZ`);
     await page.waitForSelector('text=No country at this address');
     await page.route('**/outlines/**', (route) => route.fulfill({ status: 404, body: '' }));
-    await page.goto(`${url}stats/SE`);
+    await page.goto(`${url}places/SE`);
     await page.waitForSelector('.country-map__message >> text=didn’t load');
     assert.ok(await page.locator('.region-row').count() === 6, 'the page works without the drawing');
     assert.deepEqual(page.errors, []);
   });
   await ctx.close();
 }
-// ---------- Stats: Overview and World (MVP 3, D66) ----------
+// ---------- Stats and Places: World (MVP 3, D88) ----------
 // [name, region key, country, lat, lon]
 const TRAVELS = [
   ['Paris', 'FR-IDF', 'FR', 48.85, 2.35], ['Versailles', 'FR-IDF', 'FR', 48.8, 2.13], ['Nice', 'FR-PAC', 'FR', 43.7, 7.27],
@@ -657,7 +665,7 @@ const TRAVELS = [
 ];
 for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13']]]) {
   const { ctx, page } = await open(ctxOptions);
-  await check(`${label}: Overview and World show the saved cities; grid by keyboard, table sorts, continent address`, async () => {
+  await check(`${label}: Stats and World show the saved cities; grid by keyboard, table sorts, continent address`, async () => {
     await page.goto(`${url}stats`);
     await page.waitForSelector('#view-stats .empty');                        // nothing saved yet
     await metaLoaded(page);
@@ -667,23 +675,23 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     }, TRAVELS);
     await page.waitForFunction(() => document.querySelector('.headline__figure')?.textContent === '3');
     assert.match(await page.textContent('.headline'), /of 193 countries/);
-    assert.deepEqual(await page.locator('.page-tabs__link').allTextContents(), ['Overview', 'Atlas', 'Cities']);
+    assert.equal(await page.locator('#view-stats .page-tabs').count(), 0, 'Stats has no inner tabs');
     const text = await page.textContent('#view-stats');
     for (const s of [/6cities/, /1territory/, /Furthest northStockholmSweden/, /Most cities in one regionÎle-de-France2 cities/, /Europe2 of 43 · 1 territory/]) assert.match(text, s);
     await page.screenshot({ path: `${SHOTS}${label}-stats.png` });
 
-    await page.click('.continents__link[href="/stats/europe"]');            // a continent opens World at its section
+    await page.click('.continents__link[href="/places/europe"]');            // a continent opens World at its section
     await page.waitForSelector('.world');
-    assert.equal(new URL(page.url()).pathname, '/stats/europe');
+    assert.equal(new URL(page.url()).pathname, '/places/europe');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'world-europe');
     assert.equal(await page.locator('.square').count(), 193);
     assert.equal(await page.locator('.square:not([data-step="0"])').count(), 3);
-    await page.screenshot({ path: `${SHOTS}${label}-stats-world.png` });
+    await page.screenshot({ path: `${SHOTS}${label}-places-world.png` });
     await page.focus('[aria-labelledby="world-europe"] .square');
     await page.keyboard.press('ArrowRight');
     assert.match(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), /^Andorra, not visited yet$/);
 
-    await page.click('#view-stats .segmented__option[data-value="table"]');
+    await page.click('#view-places .segmented__option[data-value="table"]');
     assert.equal(await page.locator('.table tbody tr').count(), 3);
     await page.click('.table__sort >> text=Cities');
     assert.match(await page.textContent('.table tbody tr:first-child'), /^France2 \/ 22/);
@@ -691,21 +699,21 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     await page.uncheck('#world-visited-only');
     assert.equal(await page.locator('.table tbody tr').count(), 193);
     await page.check('#world-visited-only');
-    await page.screenshot({ path: `${SHOTS}${label}-stats-table.png` });
-    const overflow = await page.$eval('#view-stats', (e) => e.scrollWidth - e.clientWidth);
+    await page.screenshot({ path: `${SHOTS}${label}-places-table.png` });
+    const overflow = await page.$eval('#view-places', (e) => e.scrollWidth - e.clientWidth);
     assert.ok(overflow <= 0, `the page scrolls sideways by ${overflow}px`);
 
     await page.click('.table__country >> text=France');
-    await page.waitForFunction(() => document.querySelector('#stats-title').textContent === 'France');
+    await page.waitForFunction(() => document.querySelector('#places-title').textContent === 'France');
     await page.click('.view__back');
-    await page.waitForFunction(() => document.querySelector('#stats-title').textContent === 'World');
+    await page.waitForFunction(() => document.querySelector('#places-title').textContent === 'World');
     assert.deepEqual(page.errors, []);
   });
   await ctx.close();
 }
 {
   const { ctx, page } = await open();
-  await check('every Stats page draws in under 300 ms with 1,000 cities', async () => {
+  await check('every Places page and Stats draw in under 300 ms with 1,000 cities', async () => {
     await page.goto(`${url}profile`);
     await metaLoaded(page);
     await page.waitForFunction(() => window.regionTracker.state.store);
@@ -726,18 +734,18 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     await page.waitForSelector('.headline');
     const times = await page.evaluate(async () => {
       const out = {};
-      for (const path of ['/stats/world', '/stats/cities', '/stats/GB', '/stats']) {
+      for (const path of ['/places', '/places/list', '/places/GB', '/stats']) {
         const t = performance.now();
         window.regionTracker.router.go(path);
         await new Promise((r) => setTimeout(r));                              // the view switches after a microtask
-        document.querySelector('#view-stats').getBoundingClientRect();        // include layout
+        document.querySelector('.view:not([hidden])').getBoundingClientRect(); // include layout
         out[path] = Math.round(performance.now() - t);
       }
       return out;
     });
     // Leaving a country page while its files are still arriving must not leave work behind for the next page.
     times['/stats, just after a country'] = await page.evaluate(async () => {
-      window.regionTracker.router.go('/stats/FR');
+      window.regionTracker.router.go('/places/FR');
       await new Promise((r) => setTimeout(r));
       window.regionTracker.router.go('/stats');
       let longest = 0;

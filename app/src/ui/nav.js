@@ -1,4 +1,4 @@
-// The left bar (D72, Utmark AppShell): logo, Map · Stats · Profile on a sliding pill, your totals,
+// The left bar (D72, Utmark AppShell): logo, Map · Places · Stats · Profile on a sliding pill, your totals,
 // and "Fold menu" at its foot. It folds to a 76px rail with the "[" key or that row, and the
 // choice is remembered on this device. Under 760px the same links become a bottom tab bar (CSS).
 import { fillIcons } from './icons.js';

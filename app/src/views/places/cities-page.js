@@ -1,5 +1,5 @@
 // The cities list: every saved city with search, sort, filters, show on map, and remove with undo
-// (/stats/cities). One country's cities are on its own page (country-page.js).
+// (/places/list). One country's cities are on its own page (country-page.js).
 import { CONTINENTS, continentOf } from '../../../../shared/continents.ts';
 import { normalize } from '../../../../shared/normalize.ts';
 import { el, plural, formatNumber, formatDate } from '../../ui/format.js';

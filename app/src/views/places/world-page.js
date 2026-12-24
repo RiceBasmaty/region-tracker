@@ -1,10 +1,10 @@
-// World (/stats/world): "Where exactly have I been?" All 193 UN member states, as a grid of
+// World (/places): "Where exactly have I been?" All 193 UN member states, as a grid of
 // squares by continent or as a sortable table. Territories sit apart (D16).
 import { CONTINENTS } from '../../../../shared/continents.ts';
 import { continentProgress, countryRows, EXPLORED_STEPS } from '../../../../shared/stats.ts';
 import { createSegmented } from '../../ui/segmented.js';
 import { el, formatNumber, plural } from '../../ui/format.js';
-import { countryFlag, panel, progressBar, statsLink } from './parts.js';
+import { countryFlag, panel, progressBar, placesLink } from '../parts.js';
 
 const regionsText = (r) => (r.cities ? `${r.visitedRegions} of ${plural(r.totalRegions, 'region', 'regions')}` : 'not visited yet');
 
@@ -47,7 +47,7 @@ export function createWorldPage(ctx) {
 
   function square(r, i) {
     const label = `${r.name}, ${regionsText(r)}`;
-    return el('li', {}, statsLink(`/${r.countryIso}`, { className: 'square', title: label, 'aria-label': label, tabindex: i ? '-1' : '0', dataset: { route: '', step: String(r.step) } },
+    return el('li', {}, placesLink(`/${r.countryIso}`, { className: 'square', title: label, 'aria-label': label, tabindex: i ? '-1' : '0', dataset: { route: '', step: String(r.step) } },
       el('span', { 'aria-hidden': 'true', text: r.countryIso })));
   }
 
@@ -84,7 +84,7 @@ export function createWorldPage(ctx) {
       else th.removeAttribute('aria-sort');
     }
     tbody.replaceChildren(...shown.map((r) => el('tr', {},
-      el('th', { scope: 'row' }, statsLink(`/${r.countryIso}`, { className: 'table__country' }, countryFlag(r.countryIso, ctx.getFlags()), el('span', { text: r.name }))),
+      el('th', { scope: 'row' }, placesLink(`/${r.countryIso}`, { className: 'table__country' }, countryFlag(r.countryIso, ctx.getFlags()), el('span', { text: r.name }))),
       el('td', { text: `${r.visitedRegions} / ${r.totalRegions}` }),
       el('td', {}, el('span', { className: 'table__percent' }, progressBar(r.visitedRegions, r.totalRegions), el('span', { text: `${r.percent}%` }))),
       el('td', { text: formatNumber(r.cities) }))));
@@ -98,7 +98,7 @@ export function createWorldPage(ctx) {
     const been = rows.filter((r) => !r.isUnMember && r.cities);
     territories.replaceChildren(...(been.length ? [panel('world-territories', 'Territories',
       el('p', { className: 'list-status', text: 'Places outside the 193 UN member states. They don’t count toward your countries.' }),
-      el('ul', { className: 'plain-list' }, ...been.map((r) => el('li', {}, statsLink(`/${r.countryIso}`, { className: 'list-row list-row--link' },
+      el('ul', { className: 'plain-list' }, ...been.map((r) => el('li', {}, placesLink(`/${r.countryIso}`, { className: 'list-row list-row--link' },
         countryFlag(r.countryIso, ctx.getFlags()),
         el('span', { className: 'list-row__text' }, el('span', { className: 'list-row__title', text: r.name }), el('span', { className: 'list-row__meta', text: regionsText(r) })),
         el('span', { className: 'list-row__figure', text: plural(r.cities, 'city', 'cities') }))))))] : []));
