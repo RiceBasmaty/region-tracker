@@ -1,4 +1,4 @@
 {
-  "countries": ["NO"],
-  "why": "Norway again, with ESA's gaps at sea filled. Bump or edit to build again: the workflow runs when this file changes."
+  "countries": [],
+  "why": "Name countries here and push to build their tiles; set it back to [] before merging."
 }
