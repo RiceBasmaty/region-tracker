@@ -1,4 +1,4 @@
-// One country (/stats/NO): how much of it you've seen, its drawn map, every region with its flag,
+// One country (/places/NO): how much of it you've seen, its drawn map, every region with its flag,
 // and your cities there. All numbers come from shared/stats.ts countryDetail.
 import { citiesBySize, countryDetail, displayPercent } from '../../../../shared/stats.ts';
 import { loadOutline, satelliteTiles, satelliteUrl } from '../../data/meta.js';
@@ -6,7 +6,7 @@ import { loadRegionPlaces } from '../../data/region-places.js';
 import { createCountryMap } from '../../ui/country-map.js';
 import { distance, el, formatArea, formatNumber, plural } from '../../ui/format.js';
 import { icon } from '../../ui/icons.js';
-import { regionBar, regionFlag, statsLink } from './parts.js';
+import { regionBar, regionFlag, placesLink } from '../parts.js';
 
 const FIRST_CITIES = 8;
 const FIRST_UNVISITED = 6;
@@ -29,12 +29,12 @@ export function createCountryPage(ctx) {
 
   const map = createCountryMap({
     describe(rid) {
-      const r = detail && [...detail.visited, ...detail.unvisited].find((x) => x.regionId === rid);
+      const r = detail && [...detail.visited, ...detail.unvisited, ...detail.uncounted].find((x) => x.regionId === rid);
       if (!r) return { name: rid, text: '', flag: () => flagOf(rid, 'sm') };
       const names = r.cities.slice(0, 4).map((c) => c.name).join(', ');
       const more = r.cities.length > 4 ? ` and ${r.cities.length - 4} more` : '';
       return { name: r.name, flag: () => flagOf(rid, 'sm'),
-        text: r.cities.length ? `${citiesText(r)}: ${names}${more}` : 'Not visited yet' };
+        text: r.cities.length ? `${citiesText(r)}: ${names}${more}` : detail.uncounted.includes(r) ? 'No cities to add here' : 'Not visited yet' };
     },
     onSelect(rid) { markSelected(rid); },
     onOpen: (city) => ctx.showOnMap(city),
@@ -61,7 +61,7 @@ export function createCountryPage(ctx) {
   function intro({ row }, country) {
     return el('div', { className: 'country__intro' },
       el('p', { className: 'country__subtitle' },
-        row.continent ? statsLink(`/${row.continent.slug}`, { text: row.continent.name }) : null,
+        row.continent ? placesLink(`/${row.continent.slug}`, { text: row.continent.name }) : null,
         row.continent && country.area ? ' · ' : null,
         country.area ? formatArea(country.area, ctx.getUnits()) : null,
         row.isUnMember ? null : el('span', { className: 'tag', text: 'Territory' })),
@@ -105,7 +105,7 @@ export function createCountryPage(ctx) {
     return el('li', {}, button);
   }
 
-  function regions({ visited, unvisited }) {
+  function regions({ visited, unvisited, uncounted }) {
     regionButtons.clear();
     const shown = allUnvisited ? unvisited : unvisited.slice(0, FIRST_UNVISITED);
     const group = (title, list, total) => (list.length ? [
@@ -115,7 +115,8 @@ export function createCountryPage(ctx) {
       el('h2', { className: 'country__title', id: 'country-regions', text: 'Regions' }),
       el('p', { className: 'country__note', text: 'Pick one to find it on the map' }),
       ...group('Explored', visited, visited.length), ...group('Not yet', shown, unvisited.length),
-      showAll(unvisited.length, FIRST_UNVISITED, allUnvisited, 'regions', () => { allUnvisited = !allUnvisited; draw(); }));
+      showAll(unvisited.length, FIRST_UNVISITED, allUnvisited, 'regions', () => { allUnvisited = !allUnvisited; draw(); }),
+      uncounted.length ? el('p', { className: 'country__note', text: `Not counted: ${plural(uncounted.length, 'region', 'regions')} with no cities to add.` }) : null);
   }
 
   /** "Show all 14" / "Show fewer" under a list that starts short; nothing if it all fits. */
@@ -181,7 +182,7 @@ export function createCountryPage(ctx) {
       map.setOutline(null, { text: '' });
       content.replaceChildren(el('div', { className: 'empty' },
         el('p', { className: 'empty__title', text: 'No country at this address' }),
-        statsLink('/world', { className: 'button button--quiet', text: 'See all countries' })));
+        placesLink('', { className: 'button button--quiet', text: 'See all countries' })));
       return;
     }
     // Keep the keyboard where it was when the page redraws after a change.

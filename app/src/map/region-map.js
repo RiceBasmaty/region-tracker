@@ -5,7 +5,7 @@ import { Map as MapLibreMap, AttributionControl, addProtocol, setWorkerUrl } fro
 // importing it with ?url makes Vite ship the file (hashed, cacheable) and gives us its address.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Protocol } from 'pmtiles';
-import { buildStyle, themedPaint, sky, labelFeatures, LABEL_LAYERS, PLACE_LAYERS } from './style.js';
+import { buildStyle, themedPaint, sky, labelFeatures, LABEL_LAYERS, PLACE_LAYERS, isFar } from './style.js';
 import { ZoomControl } from '../ui/zoom-control.js';
 import { ATTRIBUTION, GLYPHS_URL, INITIAL_CENTER, initialZoom, dataUrl, DATA_VERSION } from '../config.js';
 
@@ -24,7 +24,7 @@ export function webglSupported() {
   } catch { return false; }
 }
 
-export function createRegionMap({ container, tokens, projection, showPlaces = true, showLabels = true, onSelect, onCityClick, onHover, onError }) {
+export function createRegionMap({ container, tokens, projection, showPlaces = true, showLabels = true, onSelect, onCityClick, onHover, onError, onFar }) {
   if (!protocolAdded) {
     setWorkerUrl(new URL(workerUrl, location.href).href);
     // metadata:false - the attribution is shown once by our own AttributionControl text.
@@ -124,6 +124,12 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
     onSelect?.(id, e.lngLat);
   });
 
+  // ---- the world view shows one colour, closer views five shades: the legend follows (D92) ----
+  let far = null;
+  const checkFar = () => { const next = isFar(map.getZoom()); if (next !== far) onFar?.(far = next); };
+  map.on('zoom', checkFar);
+  checkFar();
+
   // ---- errors: tell the app, which shows a polite message ----
   map.on('error', (e) => {
     // Cancelled requests are normal while the view moves; they are not failures.
@@ -189,13 +195,13 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
       if (reducedMotion()) map.jumpTo({ center: [lon, lat], zoom });
       else map.flyTo({ center: [lon, lat], zoom, speed: 1.4, curve: 1.5, essential: false });
     },
-    /** Show a whole region or country: { bbox, label } from the map data. */
-    showPlace({ bbox, label }) {
+    /** Show a whole region or country: { bbox, label } from the map data. `covered`: pixels at the bottom hidden by the card (phones). */
+    showPlace({ bbox, label }, { animate = false, covered = 0 } = {}) {
       const [w, s, e, n] = bbox;
       // Places across the 180th meridian have a box around the whole world: go to their middle instead.
       if (e - w > 180) return void map.jumpTo({ center: label, zoom: 2.5 });
-      const size = Math.min(container.clientWidth, container.clientHeight);
-      map.fitBounds([[w, s], [e, n]], { padding: size * 0.12, maxZoom: 9, animate: false });
+      const pad = Math.min(container.clientWidth, container.clientHeight - covered) * 0.12;
+      map.fitBounds([[w, s], [e, n]], { padding: { top: pad, left: pad, right: pad, bottom: pad + covered }, maxZoom: 9, animate: animate && !reducedMotion() });
     },
     setTheme(t) {
       for (const [layer, props] of Object.entries(themedPaint(t))) {

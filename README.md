@@ -14,8 +14,8 @@ Product brief and rules: [`CLAUDE.md`](CLAUDE.md). The plan for the remaining ph
 - MVP phase 1 (foundations): done. Typed shared core, browser storage v2, navigation (Map · Stats · Profile), counter on the map, cities list, Profile (theme, units, home city, export and import, credits).
 - MVP phase 2 (flags): done. Country and region flags, with the source and licence of each in Profile → Credits.
 - MVP phase 5 (design glow-up, done ahead of statistics): the Utmark design system everywhere. Left bar that folds to a rail (`[`), paper sheet, glass map controls, Utmark map style, regions shaded by how many of your cities are in them (D72–D76).
-- MVP phase 3 (statistics), part 1: built. Overview (`/stats`), World grid and table (`/stats/world`), cities list (`/stats/cities`) (D77–D79).
-- Country page (`/stats/NO`): built. A drawn map with Heat, Regions and Satellite layers, regions with their flags or outlines, and cities (D80, D81, D87).
+- MVP phase 3 (statistics), part 1: built. Stats (`/stats`), World grid and table (`/places`), cities list (`/places/list`) (D77–D79, D88).
+- Country page (`/places/NO`): built. A drawn map with Heat, Regions and Satellite layers, regions with their flags or outlines, and cities (D80, D81, D87).
 - Next: statistics part 2 (Continent pages, Records, share images). See [`ROADMAP.md`](ROADMAP.md).
 
 ## What Phase 0 produces
@@ -90,7 +90,7 @@ Where things are:
 - **Saved cities and profile:** stored in the browser (IndexedDB, schema v2) by `app/src/data/storage.js`, `visits-store.js` and `profile-store.js`. Removed cities stay as records with `deletedAt` set. To start fresh: DevTools → Application → Storage → Clear site data.
 - **Map layers:** `app/src/map/style.js`.
 - **Card text:** `app/src/ui/region-model.js`.
-- **Sections and addresses:** `app/src/router.js` (`/`, `/stats`, `/stats/world`, `/stats/cities`, `/stats/FR`, `/profile`); the Stats and Profile screens are `app/src/views/*.js`, loaded on first visit. Each Stats page is one file in `app/src/views/stats/`.
+- **Sections and addresses:** `app/src/router.js` (`/`, `/places`, `/places/list`, `/places/FR`, `/stats`, `/profile`); the Places, Stats and Profile screens are `app/src/views/*.js`, loaded on first visit. Each Places page is one file in `app/src/views/places/`.
 - **Export and import:** `shared/transfer.ts` (file formats and checks).
 - **Data location:** `app/src/config.js` (set `VITE_DATA_BASE_URL` for a CDN).
 
@@ -115,6 +115,7 @@ pipeline/run_all.sh            # everything: tools, download, build, tests
 pipeline/run_all.sh --clean    # same, after deleting previous output
 .venv/bin/python pipeline/build_outlines.py       # only the country drawings (20 seconds; reads the published map data)
 .venv/bin/python pipeline/build_satellite.py      # their satellite pictures (a few minutes; run after the drawings)
+.venv/bin/python pipeline/build_coverage.py       # regions without cities, largest cities per country (minutes; reads the published map data)
 pipeline/run_all.sh --sample   # small test dataset: 11 countries, ~1 minute (D63); output in dist-sample/
 ```
 

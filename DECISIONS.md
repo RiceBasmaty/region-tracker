@@ -2,6 +2,46 @@
 
 Newest first within each phase. Format: decision, reason, alternatives considered.
 
+## Sections after the persona check (2026-12-24)
+
+Asked by Dmitry: a quality check with traveller personas, with an invitation to challenge the sections. Findings: [Utmark persona check](https://claude.ai/artifact/4KT5jmY8TVfLTsMWr2nvD9).
+
+### D88. A Places tab; Stats becomes one page ✅ *Dmitry, 2026-12-24*
+- **Decision:** the tabs are Map · Places · Stats · Profile, with Trips joining after the MVP. Places holds World → Continent → Country and the full list of cities. Stats is one page without inner tabs, and Records will be a part of it. This replaces the Stats hub of D66.
+- **Reason:** looking up a country or tidying the list is a tool, while enjoying your results is a reward, and they need different designs. Opening France from the map should lead to a place, not into statistics. Nature places fit here without a rename.
+- **Names:** "Atlas" goes, because its page was titled "World", which gave one place two names. The list is labelled "Cities" until nature places join it.
+- **The region card's country name is now a link** to that country's page.
+- **Addresses:** `/places`, `/places/europe`, `/places/FR`, `/places/list`. The old `/stats/…` addresses open the new ones, so shared links keep working.
+- **Cost:** pages, addresses and documents move. It is cheapest now, before Continent pages and Records exist and before launch.
+- **Alternatives:** keep everything inside Stats (up to five inner tabs once Records and Timeline arrive).
+
+### D89. Regions without a city don't count towards a country ✅ *Dmitry, 2026-12-24*
+- **Problem:** 107 of our 3,790 regions have no city in the list, so nobody could fill them in and 25 countries could never be finished (Andorra, Spain, India, Australia, Kenya, Samoa…).
+- **Decision:** those regions stay on the map but don't count: not in the total, "Not yet", "Next closest" or "Almost there". The country page says how many are left out. They still count as land in "% of the land". A territory where no region has a city keeps its total.
+- **How:** `shared/coverage.ts` adjusts the totals once, when the map data loads, so every screen agrees. The list (`shared/regions-without-cities.json`) is made by `pipeline/build_coverage.py` from the published data; a test fails if it belongs to another map-data version.
+- **When nature places arrive:** a region that has a nature place can be filled in, so the script must then look at those too.
+- **To fix at the next map-data build:** les Escaldes (Andorra) is filed under Andorra la Vella, because its point lies just across the border. A row in `data/city-overrides.csv` moves it to `AD-08`.
+- **Alternatives:** lower the city size limit (still leaves uninhabited islands and nature reserves); let people tick a region by hand (breaks the rule that the city is the source of truth).
+
+### D90. Search also finds regions, countries and islands; only cities are saved ✅ *Dmitry, 2026-12-24*
+- **Decision:** the main search also offers regions (Sicily), countries (Maldives) and well-known islands, coasts and areas (Santorini, Cinque Terre, Patagonia). Each says what it is: "Region · Italy", "Island · Greece". Picking one moves the map there and opens a card with its cities to add. It saves nothing by itself, so data rule 1 stays as it is.
+- **Santorini** is inside the South Aegean region. Its card lists the island's own towns and says which region they fill in.
+- **Order:** a place named exactly like the search comes first (Bali, Goa, Madeira), unless a city of that name has 500,000 people or lies in that place itself (Stockholm, Luxembourg). While you're still typing, places come after the first three cities, so `par` still starts with Paris.
+- **How:** regions and countries come from the map data's names. The other areas are a hand-kept list, `app/src/data/areas.json`: name, other spellings, its regions and a box around it. To add one, add a line.
+- **Not covered:** Everest, Trolltunga and other sights come with nature places. Scotland, England, Wales and Northern Ireland aren't in the list yet. The home-city search in Profile stays cities only.
+- **Alternatives:** saving a region as visited without a city (two kinds of truth, and the numbers drift); a full gazetteer of areas (large, with many unknown names).
+
+### D91. The legend and the credits never overlap ✅ *Dmitry, 2026-12-24*
+- **Decision:** with the left bar open, the box at the bottom left shows only the shade legend, since the bar already shows your counts. With the bar folded, the counts come back. Where the legend and the credits don't fit side by side, the legend moves up above the credits. Phones are unchanged.
+- **Reason:** the credits covered part of the legend on windows up to 1440 px wide, and the licences require them to stay visible.
+
+### D92. The world view shows visited regions in one strong colour ✅ *Dmitry, 2026-12-24*
+- **Decision:** zoomed out, every visited region has one strong colour (blue; violet at night) and the city dots shrink to points. Zooming in turns that colour into the five shades by number of cities (D73). The legend follows: "Visited" from afar, the shades up close.
+- **The five shades are deeper too**, everywhere they're used: map, legend, region card, Places and the country page. One city was only slightly darker than unvisited land (contrast 1.3 to 1); it's now 1.8 to 1, and 2.4 at night.
+- **Reason:** on a globe most regions are a few pixels wide. Five pale shades under black dots hid where you've been. Chosen from [four options side by side](https://claude.ai/artifact/SWynHJ7aym3JouEtbMrpht).
+- **How:** colours are in `tokens.css` (`--palette-heat-*`, `--palette-heat-far`); the zoom range is `FAR` in `app/src/map/style.js`. Shade 3 differs a little from the artifact, so that text on it stays readable.
+- **Alternatives:** deeper shades alone (dots still hide small regions); deeper shades and smaller dots (Dmitry preferred the clearer world view).
+
 ## Statistics, part 2: the country page (2026-12-24)
 
 Asked by Dmitry: a country view opened from the Atlas, like the Norway page in his design example, without visit dates and trips, with region flags instead of coats of arms.

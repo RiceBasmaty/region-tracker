@@ -25,8 +25,13 @@ const grow = (base, from, to, factor = 1.18) => ['interpolate', ['linear'], ['zo
 // (shared/visits.ts heatStep). The fill stays in place at opacity 0 so clicks and hover find regions.
 const heat = ['coalesce', ['feature-state', 'heat'], 0];
 const visited = ['>', heat, 0];
+/** On the world view regions are too small for five shades: one strong colour, which turns into the shades between these zooms (D92). */
+const FAR = [3, 4];
+/** Zoomed out this far, the legend explains the one colour instead of the shades. */
+export const isFar = (zoom) => zoom < (FAR[0] + FAR[1]) / 2;
 function regionFillColor(t) {
-  return ['step', heat, t['heat-1'], 2, t['heat-2'], 3, t['heat-3'], 4, t['heat-4'], 5, t['heat-5']];
+  const shades = ['step', heat, t['heat-1'], 2, t['heat-2'], 3, t['heat-3'], 4, t['heat-4'], 5, t['heat-5']];
+  return ['interpolate', ['linear'], ['zoom'], FAR[0], t['heat-far'], FAR[1], shades];
 }
 function regionFillOpacity(t) {
   return ['case', visited, t['visited-opacity'], 0];
@@ -179,8 +184,9 @@ export function buildStyle({ tokens: t, regionsUrl, countriesUrl, placesUrl, wat
       {
         id: 'city-dots', type: 'circle', source: 'visited-cities',
         paint: { ...paint['city-dots'],
-                 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 1, 1, 5, 1.5, 8, 2],
-                 'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, 2.5, 5, 4, 8, 6],
+                 // Tiny when zoomed out, so they don't hide the regions they stand in (D92).
+                 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 2.5, 0, 4, 1, 5, 1.5, 8, 2],
+                 'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, 0.9, 2.5, 1.3, 4, 2.6, 5, 4, 8, 6],
                  'circle-pitch-alignment': 'map' },
       },
       // ---- text, lowest priority first ----

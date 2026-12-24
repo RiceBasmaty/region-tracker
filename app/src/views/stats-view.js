@@ -1,79 +1,111 @@
-// Stats (MVP 3, D66): a hub with pages that each answer one question. This file is the frame:
-// title, page links, and which page is showing. The pages are in ./stats/ and share one shape,
-// { root, render(route), aside? }: they draw everything again from the saved cities, and keep no numbers.
-import { createCitiesPage } from './stats/cities-page.js';
-import { createCountryPage } from './stats/country-page.js';
-import { createOverviewPage } from './stats/overview-page.js';
-import { createWorldPage } from './stats/world-page.js';
-import { countryFlag, statsLink } from './stats/parts.js';
-import { el } from '../ui/format.js';
+// Stats (/stats): "How far have I got?" on one page, without inner tabs (D88). Blocks lead to Places for the detail.
+import { overview } from '../../../shared/stats.ts';
+import { el, formatDate, formatNumber, plural } from '../ui/format.js';
+import { countryFlag, panel, progressBar, statTile, placesLink } from './parts.js';
 
-const PAGES = [
-  { page: 'overview', path: '', label: 'Overview', title: 'Your travels', create: createOverviewPage },
-  { page: 'world', path: '/world', label: 'Atlas', title: 'World', create: createWorldPage },
-  { page: 'cities', path: '/cities', label: 'Cities', title: 'Your cities', create: createCitiesPage },
-];
-// Opened from a country anywhere in Stats. Its map sits beside the page (above it on phones).
-const COUNTRY = { page: 'country', create: createCountryPage };
+const ALMOST_MAX = 4;
 
 export function createStatsView(root, ctx) {
-  // ctx: { store, getMeta: () => meta|null, metaReady: () => Promise<meta>, getFlags, flagsReady, getUnits, toast,
-  //        showOnMap(visit), showRegion(regionId), addCityIn(countryIso) }
-  let route = { name: 'stats' };
+  // ctx: { store, getMeta: () => meta|null, metaReady: () => Promise<meta>, getFlags, flagsReady }
+  const title = el('h1', { className: 'view__title', id: 'stats-title', tabindex: '-1', text: 'Your travels' });
+  const page = el('div', { className: 'stats-page' });
+  root.append(el('div', { className: 'view__inner' }, el('header', { className: 'view__header' }, title), page));
   let unsubscribe = null;
-  const pages = {};
 
-  const title = el('h1', { className: 'view__title', id: 'stats-title', tabindex: '-1' });
-  const back = statsLink('/world', { className: 'view__back', text: '← World', hidden: true });
-  const flag = el('span', { className: 'view__flag', hidden: true });
-  const links = PAGES.map((p) => statsLink(p.path, { className: 'page-tabs__link', text: p.label }));
-  const tabs = el('nav', { className: 'page-tabs', 'aria-label': 'Stats pages' }, ...links);
-  const body = el('div');
-  const aside = el('div', { className: 'view__aside', hidden: true });
-  const inner = el('div', { className: 'view__inner' }, el('header', { className: 'view__header' }, back, el('div', { className: 'view__heading' }, title, flag), tabs), body);
-  root.append(inner, aside);
+  const emptyState = () => el('section', { className: 'panel' }, el('div', { className: 'empty' },
+    el('p', { className: 'empty__title', text: 'No cities yet' }),
+    el('p', { className: 'empty__text', text: 'Add the first city you’ve visited, and your countries, regions and records appear here.' }),
+    el('a', { className: 'button button--primary', href: '/', dataset: { route: '' }, text: 'Go to the map' })));
 
-  const current = () => (route.country ? COUNTRY : PAGES.find((p) => p.page === (route.page ?? 'overview')));
-  // The country page scrolls beside its map; the others scroll as a whole.
-  const toTop = () => { root.scrollTop = 0; inner.scrollTop = 0; };
+  function headline(o) {
+    const { totals } = o;
+    const land = o.landShare * 100;
+    return [
+      placesLink('', { className: 'headline panel' },
+        el('span', { className: 'headline__figure', text: formatNumber(totals.countries) }),
+        el('span', { className: 'headline__label', text: `of ${o.totalCountries} countries` }),
+        progressBar(totals.countries, o.totalCountries)),
+      el('div', { className: 'tiles', role: 'list' },
+        statTile(formatNumber(totals.regions), totals.regions === 1 ? 'region' : 'regions'),
+        statTile(formatNumber(totals.cities), totals.cities === 1 ? 'city' : 'cities'),
+        ...(totals.territories ? [statTile(formatNumber(totals.territories), totals.territories === 1 ? 'territory' : 'territories', totals.territories === 1 ? 'not counted as a country' : 'not counted as countries')] : []),
+        statTile(land > 0 && land < 0.1 ? '<0.1%' : `${land.toFixed(1)}%`, 'of Earth’s land', 'in the regions you’ve visited')),
+    ];
+  }
+
+  const continents = (o) => panel('stats-continents', 'Continents', el('ul', { className: 'continents' },
+    ...o.continents.map((c) => {
+      const count = c.totalCountries ? `${c.countries} of ${c.totalCountries}` : c.cities ? 'Visited' : 'Not visited yet';
+      const extra = c.totalCountries && c.territories ? plural(c.territories, 'territory', 'territories') : '';
+      return el('li', {}, placesLink(`/${c.continent.slug}`, { className: `continents__link${c.cities ? '' : ' is-empty'}` },
+        el('span', { className: 'continents__name', text: c.continent.name }),
+        el('span', { className: 'continents__count', text: extra ? `${count} · ${extra}` : count }),
+        progressBar(c.totalCountries ? c.countries : c.cities, c.totalCountries || 1)));
+    })));
+
+  function highlightCards(o, meta) {
+    const h = o.highlights;
+    if (!h) return null;
+    const countryName = (cc) => meta.countries[cc]?.name ?? cc;
+    const card = (label, value, detail) => el('li', { className: 'tile' },
+      el('span', { className: 'tile__label', text: label }),
+      el('span', { className: 'highlight__value', text: value }),
+      el('span', { className: 'tile__hint', text: detail }));
+    const region = h.busiestRegion && meta.regions[h.busiestRegion.regionId];
+    return panel('stats-highlights', 'Highlights', el('ul', { className: 'tiles tiles--wide' },
+      card('Furthest north', h.northernmost.name, countryName(h.northernmost.countryIso)),
+      card('Furthest south', h.southernmost.name, countryName(h.southernmost.countryIso)),
+      h.mostRegions && card('Most regions', h.mostRegions.name, `${h.mostRegions.visitedRegions} of ${h.mostRegions.totalRegions} regions`),
+      region && card('Most cities in one region', region.name, `${plural(h.busiestRegion.cities, 'city', 'cities')}, ${countryName(region.cc)}`)));
+  }
+
+  function almost(o) {
+    if (!o.almostThere.length) return null;
+    return panel('stats-almost', 'Almost there', el('ul', { className: 'plain-list' }, ...o.almostThere.slice(0, ALMOST_MAX).map(({ row, missing }) =>
+      el('li', {}, placesLink(`/${row.countryIso}`, { className: 'list-row list-row--link' },
+        countryFlag(row.countryIso, ctx.getFlags()),
+        el('span', { className: 'list-row__text' },
+          el('span', { className: 'list-row__title', text: row.name }),
+          el('span', { className: 'list-row__meta', text: `Only ${missing.map((m) => m.name).join(' and ')} left` })),
+        el('span', { className: 'list-row__figure', text: `${row.visitedRegions} / ${row.totalRegions}` }))))));
+  }
+
+  function recent(o, meta) {
+    return panel('stats-recent', 'Recently added',
+      el('ul', { className: 'plain-list' }, ...o.recent.map((v) => {
+        const region = meta.regions[v.regionId]?.name ?? v.regionId;
+        const country = meta.countries[v.countryIso]?.name ?? v.countryIso;
+        return el('li', { className: 'list-row' },
+          el('span', { className: 'list-row__text' },
+            el('span', { className: 'list-row__title', text: v.name }),
+            el('span', { className: 'list-row__meta', text: region === country ? country : `${region} · ${country}` })),
+          el('span', { className: 'list-row__date', text: `Added ${formatDate(v.addedAt)}` }));
+      })),
+      placesLink('/list', { className: 'button button--quiet', text: 'See all cities' }));
+  }
 
   function render() {
-    const spec = current();
-    const page = pages[spec.page] ??= spec.create({ ...ctx, toTop });
-    const known = !route.country || !ctx.getMeta() || Boolean(ctx.getMeta().countries[route.country]);
-    const map = known ? page.aside : null;
-    const heading = route.country ? ctx.getMeta()?.countries?.[route.country]?.name ?? route.country : spec.title;
-    title.textContent = known ? heading : 'Not found';
-    document.title = `${route.country || route.page ? title.textContent : 'Stats'} · Utmark`;
-    back.hidden = !route.country;
-    tabs.hidden = Boolean(route.country);
-    flag.hidden = !route.country || !known;
-    if (route.country) flag.replaceChildren(countryFlag(route.country, ctx.getFlags(), 'lg'));
-    root.classList.toggle('view--split', Boolean(map));
-    aside.hidden = !map;
-    if (map && aside.firstChild !== map) aside.replaceChildren(map);
-    links.forEach((a, i) => { if (PAGES[i] === spec) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    if (body.firstChild !== page.root) body.replaceChildren(page.root);
-    page.render(route);
+    const visits = ctx.store?.visits ?? [];
+    if (!visits.length) { page.replaceChildren(emptyState()); return; }
+    const meta = ctx.getMeta();
+    if (!meta) { page.replaceChildren(el('p', { className: 'list-status', role: 'status', text: 'Loading your stats…' })); return; }
+    const o = overview(visits, meta);
+    page.replaceChildren(...[...headline(o), continents(o), highlightCards(o, meta), almost(o), recent(o, meta)].filter(Boolean));
   }
   const redraw = () => { if (!root.hidden) render(); };
 
-  /** /stats/europe opens the World page at Europe. */
-  const target = () => (route.continent ? pages.world?.heading(route.continent) : null);
-
   return {
-    show(r) {
-      route = r;
+    show() {
       root.hidden = false;
+      document.title = 'Stats · Utmark';
       render();
-      toTop();
-      target()?.scrollIntoView();
+      root.scrollTop = 0;
       unsubscribe ??= ctx.store?.subscribe(redraw) ?? null;
       // Names and flags arrive after the map; draw again once they're here.
-      if (!ctx.getMeta()) ctx.metaReady().then(() => { redraw(); target()?.scrollIntoView(); }).catch(() => {});
+      if (!ctx.getMeta()) ctx.metaReady().then(redraw).catch(() => {});
       if (!ctx.getFlags()) ctx.flagsReady().then(redraw);
     },
     hide() { root.hidden = true; unsubscribe?.(); unsubscribe = null; },
-    focus() { (target() ?? title).focus(); },
+    focus() { title.focus(); },
   };
 }

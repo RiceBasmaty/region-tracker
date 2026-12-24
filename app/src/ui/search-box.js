@@ -51,10 +51,10 @@ export function createSearchBox(root, { index, isVisited, onPick, hotkey = () =>
       text.className = 'search__text';
       const name = Object.assign(document.createElement('span'), { className: 'search__name', textContent: s.name });
       if (s.matchedName) name.append(Object.assign(document.createElement('span'), { className: 'search__alt', textContent: ` (${s.matchedName})` }));
-      const place = Object.assign(document.createElement('span'), { className: 'search__place', textContent: s.label.slice(s.name.length + 2) });
+      const place = Object.assign(document.createElement('span'), { className: 'search__place', textContent: s.place ?? s.label.slice(s.name.length + 2) });
       text.append(name, place);
       li.append(text);
-      if (isVisited(s.cityId)) {
+      if (s.cityId && isVisited(s.cityId)) {
         li.classList.add('is-visited');
         li.append(Object.assign(document.createElement('span'), { className: 'search__visited', textContent: 'Visited' }));
       }
@@ -107,7 +107,7 @@ export function createSearchBox(root, { index, isVisited, onPick, hotkey = () =>
     index.minChars().then((n) => { minChars = n; }).catch(() => {});   // also warms the manifest
     if (input.value) update();
   });
-  input.addEventListener('blur', () => setTimeout(close, 100));
+  input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) close(); }, 100));
   input.addEventListener('keydown', (e) => {
     const n = results.length;
     if (e.key === 'ArrowDown' && n) { e.preventDefault(); if (list.hidden) setExpanded(true); setActive((active + 1) % n); }
