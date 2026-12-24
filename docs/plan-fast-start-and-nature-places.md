@@ -60,7 +60,7 @@ Photos ─► Photo checks ─┘
 
 ### Technical plan and design (2026-12-24, DECISIONS D82–D84)
 
-Clickable concept: [Utmark nature places](https://claude.ai/artifact/NN7hmXHeAWy987XQ8tarKr). The source is decided (D82); the border question (D83) and the design (D84) wait for Dmitry's review. Where they differ from the list above, the newer text wins: one triangle on the map instead of an icon per type.
+Clickable concept: [Utmark nature places](https://claude.ai/artifact/NN7hmXHeAWy987XQ8tarKr). The source (D82), the border question (D83) and the design (D84) are decided. Where they differ from the list above, the newer text wins: one triangle on the map instead of an icon per type.
 
 Build steps:
 

@@ -35,12 +35,12 @@ Asked by Dmitry: add nature landmarks (Everest, Yellowstone), decide the technic
 - **Not tested yet:** the fame ranking itself. Wikidata was blocked by the network settings where this was researched, so that host must be allowed before the build.
 - **Alternatives:** no ready-made library fits. WDPA, the official park database, forbids redistribution and restricts commercial use ([terms](https://www.protectedplanet.net/en/legal)), and has no mountains. Overture alone can't tell famous from obscure: an embassy garden has more translated names (82) than Yellowstone (12).
 
-### D83. A place on a country border asks which side you were on (*proposed, waiting for Dmitry*)
-- **Proposal:** for places such as Everest, Mont Blanc, Niagara and Iguazu, the Add card asks "Which side were you on?" and fills that side's region. The choices are worked out at build time.
+### D83. A place on a country border asks which side you were on ✅ *Dmitry, 2026-12-24*
+- **Decision:** for places such as Everest, Mont Blanc, Niagara and Iguazu, the Add card asks "Which side were you on?" and fills that side's region. The choices are worked out at build time.
 - **Reason:** with one fixed point (D69), Everest lands about 0.6 km inside China, so someone who trekked in Nepal would get China.
 - **Cost:** one extra tap, only on these places. No data-model change: a visit already stores its region. A park spread over regions of one country still fills only its main region.
 
-### D84. How nature appears without clutter (*proposed, waiting for Dmitry*)
+### D84. How nature appears without clutter ✅ *Dmitry, 2026-12-24*
 - **Map:** one new shape and no new colour. A city is a dot, any nature place is a triangle. Your own places take priority; at world zoom, a triangle that would sit on another mark waits until you zoom in. Suggestions are hollow, appear only when zoomed in, the most famous first, only where there is free space, and can be switched off.
 - **Type icons** (mountain, tree, water, snowflake, stones) appear only in search, lists and cards.
 - **Shade:** a region's colour counts places, cities plus nature. This extends D73.
