@@ -1,4 +1,3 @@
 {
-  "countries": ["NO"],
-  "why": "Bump or edit to build again: the workflow runs when this file changes."
+  "countries": ["NO"]
 }
