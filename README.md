@@ -14,7 +14,8 @@ Product brief and rules: [`CLAUDE.md`](CLAUDE.md). The plan for the remaining ph
 - MVP phase 1 (foundations): done. Typed shared core, browser storage v2, navigation (Map · Stats · Profile), counter on the map, cities list, Profile (theme, units, home city, export and import, credits).
 - MVP phase 2 (flags): done. Country and region flags, with the source and licence of each in Profile → Credits.
 - MVP phase 5 (design glow-up, done ahead of statistics): the Utmark design system everywhere. Left bar that folds to a rail (`[`), paper sheet, glass map controls, Utmark map style, regions shaded by how many of your cities are in them (D72–D76).
-- Next: MVP phase 3 (statistics). See [`ROADMAP.md`](ROADMAP.md).
+- MVP phase 3 (statistics), part 1: built. Overview (`/stats`), World grid and table (`/stats/world`), cities list (`/stats/cities`) (D77–D79).
+- Next: statistics part 2 (Continent pages, full Country page, Records, share images). See [`ROADMAP.md`](ROADMAP.md).
 
 ## What Phase 0 produces
 
@@ -41,6 +42,7 @@ The shared browser/Node code lives in `shared/`. It's TypeScript that Node 22 an
 - `normalize.ts` strips accents and folds case, so `goteborg` = `Göteborg`. It's identical to `pipeline/textnorm.py`, and a test enforces that.
 - `search.ts` turns a typed query into ranked suggestions such as `Paris, Île-de-France, FR`.
 - `visits.ts` handles the visited-cities list (removed cities are kept with `deletedAt`, D55) and derives visited regions and countries from it, plus stats.
+- `stats.ts` calculates every number on the Stats pages; `continents.ts` says which continent each country is in (D77).
 - `profile.ts` validates the profile (theme, units, home city).
 
 ## First-time setup on a Mac
@@ -87,7 +89,7 @@ Where things are:
 - **Saved cities and profile:** stored in the browser (IndexedDB, schema v2) by `app/src/data/storage.js`, `visits-store.js` and `profile-store.js`. Removed cities stay as records with `deletedAt` set. To start fresh: DevTools → Application → Storage → Clear site data.
 - **Map layers:** `app/src/map/style.js`.
 - **Card text:** `app/src/ui/region-model.js`.
-- **Sections and addresses:** `app/src/router.js` (`/`, `/stats`, `/stats/FR`, `/profile`); the Stats and Profile screens are `app/src/views/*.js`, loaded on first visit.
+- **Sections and addresses:** `app/src/router.js` (`/`, `/stats`, `/stats/world`, `/stats/cities`, `/stats/FR`, `/profile`); the Stats and Profile screens are `app/src/views/*.js`, loaded on first visit. Each Stats page is one file in `app/src/views/stats/`.
 - **Export and import:** `shared/transfer.ts` (file formats and checks).
 - **Data location:** `app/src/config.js` (set `VITE_DATA_BASE_URL` for a CDN).
 

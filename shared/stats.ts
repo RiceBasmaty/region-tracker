@@ -1,0 +1,155 @@
+// Every number on the Stats pages (MVP 3), computed from the saved cities by pure functions.
+// The web app and a later iOS app both use these, so they can never disagree. Nothing here is
+// stored. Counts per country come from visits.ts `stats`, the same function the map counter uses.
+import { CONTINENTS, continentOf } from './continents.ts';
+import type { Continent } from './continents.ts';
+import type { CountryIso, CountryMeta, RegionId, RegionMeta, Visit } from './types.ts';
+import { deriveVisited, isLive, stats } from './visits.ts';
+import type { Stats } from './visits.ts';
+
+type Countries = Record<CountryIso, CountryMeta>;
+type Regions = Record<RegionId, RegionMeta>;
+
+/** Whole percent for display: never 0 once something is visited, never 100 before all of it is. */
+export function displayPercent(part: number, total: number): number {
+  if (part <= 0 || total <= 0) return 0;
+  if (part >= total) return 100;
+  return Math.min(99, Math.max(1, Math.round((part / total) * 100)));
+}
+
+/** How explored a country is, in the five shades of the heat scale: up to 20, 40, 60, 80 and 100% of its regions. */
+export const EXPLORED_STEPS = ['1–20%', '21–40%', '41–60%', '61–80%', '81–100%'] as const;
+/** 0 for not visited, else 1-5. */
+export function exploredStep(visited: number, total: number): number {
+  return Math.ceil(displayPercent(visited, total) / 20);
+}
+
+export interface CountryRow {
+  countryIso: CountryIso;
+  name: string;
+  isUnMember: boolean;
+  continent: Continent | null;
+  cities: number;
+  visitedRegions: number;
+  totalRegions: number;
+  /** 0-100, for display (see displayPercent). */
+  percent: number;
+  /** 0-5, the shade in the world grid. */
+  step: number;
+}
+
+/** One row for every country and territory in the map data, visited or not, by name. */
+export function countryRows(visits: readonly Visit[], countries: Countries): CountryRow[] {
+  const cities = new Map<CountryIso, number>();
+  for (const v of visits) if (isLive(v)) cities.set(v.countryIso, (cities.get(v.countryIso) ?? 0) + 1);
+  const visited = deriveVisited(visits).countries;
+  return Object.entries(countries).map(([cc, meta]): CountryRow => {
+    const n = visited.get(cc)?.size ?? 0;
+    return {
+      countryIso: cc, name: meta.name, isUnMember: meta.un, continent: continentOf(cc), cities: cities.get(cc) ?? 0,
+      visitedRegions: n, totalRegions: meta.regions, percent: displayPercent(n, meta.regions), step: exploredStep(n, meta.regions),
+    };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export interface ContinentProgress {
+  continent: Continent;
+  /** UN member states: visited, and all of them. */
+  countries: number;
+  totalCountries: number;
+  /** Visited territories (not counted as countries, D16). */
+  territories: number;
+  cities: number;
+}
+
+/** Progress for all seven continents, in alphabetical order. */
+export function continentProgress(rows: readonly CountryRow[]): ContinentProgress[] {
+  return CONTINENTS.map((continent) => {
+    const mine = rows.filter((r) => r.continent === continent);
+    const been = mine.filter((r) => r.cities > 0);
+    return {
+      continent,
+      countries: been.filter((r) => r.isUnMember).length,
+      totalCountries: mine.filter((r) => r.isUnMember).length,
+      territories: been.filter((r) => !r.isUnMember).length,
+      cities: mine.reduce((sum, r) => sum + r.cities, 0),
+    };
+  });
+}
+
+/** Share (0-1) of Earth's land, Antarctica included, that lies in visited regions. */
+export function landShare(visits: readonly Visit[], regions: Regions): number {
+  let all = 0;
+  for (const r of Object.values(regions)) all += r.area ?? 0;
+  let mine = 0;
+  for (const id of deriveVisited(visits).regions.keys()) mine += regions[id]?.area ?? 0;
+  return all ? mine / all : 0;
+}
+
+export interface AlmostThere { row: CountryRow; missing: { regionId: RegionId; name: string }[] }
+
+/**
+ * Countries with only one or two regions left, closest first. Countries with fewer than four
+ * regions are left out: one visit there would already count as "almost".
+ */
+export function almostThere(rows: readonly CountryRow[], visits: readonly Visit[], regions: Regions): AlmostThere[] {
+  const visited = deriveVisited(visits).regions;
+  return rows
+    .filter((r) => r.isUnMember && r.totalRegions >= 4 && r.visitedRegions > 0 && r.totalRegions - r.visitedRegions >= 1 && r.totalRegions - r.visitedRegions <= 2)
+    .sort((a, b) => (a.totalRegions - a.visitedRegions) - (b.totalRegions - b.visitedRegions) || b.totalRegions - a.totalRegions)
+    .map((row) => ({
+      row,
+      missing: Object.entries(regions).filter(([id, r]) => r.cc === row.countryIso && !visited.has(id))
+        .map(([regionId, r]) => ({ regionId, name: r.name })).sort((a, b) => a.name.localeCompare(b.name)),
+    }));
+}
+
+export interface Highlights {
+  northernmost: Visit;
+  southernmost: Visit;
+  /** Country or territory with the most visited regions, and the region with the most cities; null while nothing stands out. */
+  mostRegions: CountryRow | null;
+  busiestRegion: { regionId: RegionId; cities: number } | null;
+}
+
+/** The records shown on the Overview; null until there are two cities to compare. */
+export function highlights(visits: readonly Visit[], rows: readonly CountryRow[]): Highlights | null {
+  const live = visits.filter(isLive);
+  if (live.length < 2) return null;
+  const pick = <T>(list: readonly T[], better: (a: T, b: T) => boolean): T => list.reduce((best, x) => (better(x, best) ? x : best));
+  const country = rows.length ? pick(rows, (a, b) => a.visitedRegions > b.visitedRegions) : null;
+  const [regionId, cities] = pick([...deriveVisited(live).regions], (a, b) => a[1].length > b[1].length);
+  return {
+    northernmost: pick(live, (a, b) => a.lat > b.lat),
+    southernmost: pick(live, (a, b) => a.lat < b.lat),
+    mostRegions: country && country.visitedRegions > 1 ? country : null,
+    busiestRegion: cities.length > 1 ? { regionId, cities: cities.length } : null,
+  };
+}
+
+export interface Overview {
+  totals: Stats;
+  /** All UN member states in the map data (193). */
+  totalCountries: number;
+  /** 0-1 */
+  landShare: number;
+  continents: ContinentProgress[];
+  highlights: Highlights | null;
+  almostThere: AlmostThere[];
+  /** Newest first. */
+  recent: Visit[];
+}
+
+export function overview(visits: readonly Visit[], meta: { countries: Countries; regions: Regions }, recentCount = 5): Overview {
+  const live = visits.filter(isLive);
+  const rows = countryRows(live, meta.countries);
+  return {
+    totals: stats(live, meta.countries),
+    totalCountries: rows.filter((r) => r.isUnMember).length,
+    landShare: landShare(live, meta.regions),
+    continents: continentProgress(rows),
+    highlights: highlights(live, rows),
+    almostThere: almostThere(rows, live, meta.regions),
+    recent: [...live].sort((a, b) => b.addedAt.localeCompare(a.addedAt)).slice(0, recentCount),
+  };
+}

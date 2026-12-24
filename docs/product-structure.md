@@ -15,6 +15,8 @@ Decided by Dmitry, 2026-12-07 (DECISIONS D66–D68). Shared doc with the diagram
 
 ## Stats is a hub, not one page with subpages
 
+Built so far (2026-12-24): Overview, World and Cities. Until part 2, `/stats/europe` opens World at that continent, and `/stats/FR` shows the country's counts and cities.
+
 Built around four questions a traveller asks:
 
 | Question | Page | Address |

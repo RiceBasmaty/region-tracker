@@ -1,0 +1,110 @@
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { CONTINENTS, continentOf, continentBySlug } from '../shared/continents.ts';
+import { almostThere, continentProgress, countryRows, displayPercent, exploredStep, highlights, landShare, overview } from '../shared/stats.ts';
+import { removeVisit, stats, toVisit } from '../shared/visits.ts';
+
+const unMembers = readFileSync(new URL('../data/un-member-states.txt', import.meta.url), 'utf8')
+  .split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+
+describe('continents (D68, D77)', () => {
+  test('every UN member state is in exactly one continent, and nothing else counts as one', () => {
+    assert.deepEqual(CONTINENTS.flatMap((c) => c.un).sort(), [...unMembers].sort());
+    assert.equal(unMembers.length, 193);
+  });
+  test('no code is listed twice', () => {
+    const all = CONTINENTS.flatMap((c) => [...c.un, ...c.other]);
+    assert.equal(new Set(all).size, all.length);
+  });
+  test('UN totals per continent', () => {
+    assert.deepEqual(Object.fromEntries(CONTINENTS.map((c) => [c.slug, c.un.length])),
+      { africa: 54, antarctica: 0, asia: 47, europe: 43, 'north-america': 23, oceania: 14, 'south-america': 12 });
+  });
+  test('countries on two continents follow the UN list; territories have their own', () => {
+    for (const [cc, slug] of [['RU', 'europe'], ['TR', 'asia'], ['CY', 'asia'], ['EG', 'africa'], ['GL', 'north-america'], ['GF', 'south-america'], ['XK', 'europe'], ['AQ', 'antarctica']]) {
+      assert.equal(continentOf(cc)?.slug, slug, cc);
+    }
+    assert.equal(continentOf('QQ'), null);
+    assert.equal(continentBySlug('nope'), null);
+  });
+});
+
+const REGIONS = {
+  'FR-IDF': { name: 'Île-de-France', cc: 'FR', area: 10 }, 'FR-BRE': { name: 'Brittany', cc: 'FR', area: 20 },
+  'FR-20R': { name: 'Corsica', cc: 'FR', area: 10 }, 'FR-PAC': { name: 'Provence', cc: 'FR', area: 30 },
+  'SE-AB': { name: 'Stockholm County', cc: 'SE', area: 10 }, 'SE-O': { name: 'Västra Götaland', cc: 'SE', area: 20 },
+  MC: { name: 'Monaco', cc: 'MC', area: 0 }, GL: { name: 'Greenland', cc: 'GL', area: 100 },
+};
+const COUNTRIES = {
+  FR: { name: 'France', regions: 4, un: true }, SE: { name: 'Sweden', regions: 2, un: true },
+  MC: { name: 'Monaco', regions: 1, un: true }, GL: { name: 'Greenland', regions: 1, un: false },
+};
+let n = 0;
+const visit = (name, regionId, lat) => toVisit({ cityId: `gn:${++n}`, name, lat, lon: 0, regionId, countryIso: REGIONS[regionId].cc }, 'search', `2026-12-01T00:00:${String(n).padStart(2, '0')}Z`);
+const paris = visit('Paris', 'FR-IDF', 48.9);
+const versailles = visit('Versailles', 'FR-IDF', 48.8);
+const rennes = visit('Rennes', 'FR-BRE', 48.1);
+const nuuk = visit('Nuuk', 'GL', 64.2);
+const stockholm = visit('Stockholm', 'SE-AB', 59.3);
+const all = [paris, versailles, rennes, nuuk, stockholm];
+const rowsOf = (visits) => countryRows(visits, COUNTRIES);
+
+describe('stats pages', () => {
+  test('percentages never round to "0%" when visited or "100%" when unfinished', () => {
+    assert.deepEqual([[0, 5], [1, 1000], [999, 1000], [5, 5], [1, 3], [1, 0]].map(([a, b]) => displayPercent(a, b)), [0, 1, 99, 100, 33, 0]);
+  });
+  test('shade steps are 20% wide', () => {
+    assert.deepEqual([[0, 10], [2, 10], [3, 10], [4, 10], [6, 10], [8, 10], [9, 10], [10, 10]].map(([a, b]) => exploredStep(a, b)), [0, 1, 2, 2, 3, 4, 5, 5]);
+  });
+  test('a row for every country, visited or not', () => {
+    const rows = rowsOf(all);
+    assert.deepEqual(rows.map((r) => [r.countryIso, r.cities, r.visitedRegions, r.totalRegions, r.percent]),
+      [['FR', 3, 2, 4, 50], ['GL', 1, 1, 1, 100], ['MC', 0, 0, 1, 0], ['SE', 1, 1, 2, 50]]);
+  });
+  test('continents count UN members as countries and keep territories apart', () => {
+    const by = Object.fromEntries(continentProgress(rowsOf(all)).map((c) => [c.continent.slug, c]));
+    assert.equal(Object.keys(by).length, 7);
+    assert.deepEqual([by.europe.countries, by.europe.totalCountries, by.europe.cities], [2, 3, 4]);
+    assert.deepEqual([by['north-america'].countries, by['north-america'].territories], [0, 1]);
+  });
+  test('the parts add up to the map counter', () => {
+    const s = stats(all, COUNTRIES);
+    const parts = continentProgress(rowsOf(all));
+    const sum = (k) => parts.reduce((t, c) => t + c[k], 0);
+    assert.deepEqual([sum('cities'), sum('countries'), sum('territories')], [s.cities, s.countries, s.territories]);
+  });
+  test('land share counts each visited region once', () => {
+    assert.equal(landShare([paris, versailles, rennes], REGIONS), 30 / 200);
+    assert.equal(landShare([], REGIONS), 0);
+  });
+  test('almost there: one or two regions left, names them, skips small and finished countries', () => {
+    const list = (visits) => almostThere(rowsOf(visits), visits, REGIONS).map((a) => [a.row.countryIso, a.missing.map((m) => m.name)]);
+    assert.deepEqual(list(all), [['FR', ['Corsica', 'Provence']]]);           // Sweden has only 2 regions
+    assert.deepEqual(list([paris]), []);                                       // 3 left
+    const done = [paris, rennes, visit('Ajaccio', 'FR-20R', 41.9), visit('Nice', 'FR-PAC', 43.7)];
+    assert.deepEqual(list(done), []);
+  });
+  test('highlights need two cities to compare', () => {
+    assert.equal(highlights([paris], rowsOf([paris])), null);
+    const h = highlights(all, rowsOf(all));
+    assert.equal(h.northernmost.name, 'Nuuk');
+    assert.equal(h.southernmost.name, 'Rennes');
+    assert.equal(h.mostRegions.countryIso, 'FR');
+    assert.deepEqual(h.busiestRegion, { regionId: 'FR-IDF', cities: 2 });
+    const tie = highlights([paris, stockholm], rowsOf([paris, stockholm]));
+    assert.deepEqual([tie.mostRegions, tie.busiestRegion], [null, null]);
+  });
+  test('overview: newest first, removed cities never count', () => {
+    const { records } = removeVisit(all, nuuk.cityId);
+    const o = overview(records, { countries: COUNTRIES, regions: REGIONS }, 2);
+    assert.deepEqual(o.recent.map((v) => v.name), ['Stockholm', 'Rennes']);
+    assert.equal(o.totals.territories, 0);
+    assert.equal(o.highlights.northernmost.name, 'Stockholm');
+    assert.equal(o.totalCountries, 3);
+  });
+  test('nothing saved: zeros, no highlights', () => {
+    const o = overview([], { countries: COUNTRIES, regions: REGIONS });
+    assert.deepEqual([o.totals.cities, o.landShare, o.highlights, o.almostThere.length, o.recent.length], [0, 0, null, 0, 0]);
+  });
+});

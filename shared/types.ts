@@ -78,3 +78,12 @@ export interface CountryMeta {
   /** UN member state (only these count as "countries", D16). */
   un: boolean;
 }
+
+/** One region's entry in regions.v<VERSION>.json, as far as shared code reads it. */
+export interface RegionMeta {
+  name: string;
+  /** Country or territory it belongs to. */
+  cc: CountryIso;
+  /** Land area in km². */
+  area?: number;
+}

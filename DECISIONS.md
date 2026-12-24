@@ -2,6 +2,28 @@
 
 Newest first within each phase. Format: decision, reason, alternatives considered.
 
+## Statistics, part 1: Overview and World (2026-12-24)
+
+Scope chosen by Dmitry on 2026-12-24: publish the redesign, then the first half of MVP 3. Part 2 is Continent pages, the full Country page with its outline, Records, and share images.
+
+### D77. Continents are a table in the shared code, following the UN list
+- **Decision:** `shared/continents.ts` lists all 193 UN members and every territory under one of the seven continents (D68). Countries on two continents follow the UN's M49 list: Russia is in Europe; Turkey, Cyprus, Georgia, Armenia, Azerbaijan and Kazakhstan are in Asia; Egypt is in Africa. Central America and the Caribbean are in North America. Territories have their own continent (Greenland: North America, French Guiana: South America).
+- **Reason:** one recognised source, so no country is placed by taste. It's a small list that hardly ever changes, so it needs no new map-data version, and a later iOS app uses the same file. A test compares it with our list of UN members.
+- **Alternatives:** a pipeline step (a full world rebuild and upload for 272 short values); GeoNames' continents (puts Cyprus in Europe, and mixes sources).
+
+### D78. A country's shade in the world grid = share of its regions visited
+- **Decision:** the same five colours as the map, in steps of 20%: 1–20, 21–40, 41–60, 61–80, 81–100% of the country's regions. The page has its own legend ("Regions explored"). A percentage never shows 0% once something is visited, or 100% before every region is.
+- **Reason:** on the map the colour means cities in a region (D73). For a whole country, how much of it you've seen is the question people ask, and it's what the table beside it shows.
+- **Cost:** countries with one region (such as Monaco) turn fully dark after one city.
+
+### D79. How the first Stats pages work
+- **Addresses:** `/stats` is the Overview, `/stats/world` the World page, `/stats/cities` the cities list (moved off `/stats`, as decided in D66). `/stats/europe` already works: it opens World at that continent, until continents have their own page, so shared links stay valid.
+- **The tab is called "Atlas"** (D66) and opens on World; continents and countries sit under it.
+- **% of Earth's land** = land area of visited regions ÷ all land in our map data, Antarctica included.
+- **Almost there** lists countries with one or two regions left, and names them. Countries with fewer than four regions are left out, because one visit there would already count as "almost".
+- **Country outlines moved to part 2.** Nothing in part 1 shows them, and they need a full map-data rebuild, so they're built together with the Country page. Land areas were already in the map data.
+- **All numbers come from `shared/stats.ts`** and are calculated when a page opens, never stored. With 1,000 cities every page draws in under 300 ms, checked by a browser test.
+
 ## Design glow-up: the Utmark design system (2026-12-08)
 
 Asked by Dmitry: "a design glow-up before statistics": migrate the app to the Utmark design system and UI example, adjust the map, rename the app to Utmark. The example's sections and content (Countries, a Norway page, trips) were only an illustration; the app keeps Map · Stats · Profile.
