@@ -27,3 +27,16 @@ export async function loadMeta() {
 export function loadFlags() {
   return getJson(dataUrl(`flags.v${DATA_VERSION}.json`), { retries: 1 });
 }
+
+/** The satellite picture of one country (D86), for countries whose outline file has a `satellite` box. */
+export const satelliteUrl = (cc) => `${import.meta.env.BASE_URL}satellite/v${DATA_VERSION}/${cc}.webp`;
+
+/** The drawn map of one country (D80). Shipped with the app, one small file per country, kept once loaded. */
+const outlines = new Map();
+export function loadOutline(cc) {
+  if (!outlines.has(cc)) {
+    outlines.set(cc, getJson(`${import.meta.env.BASE_URL}outlines/v${DATA_VERSION}/${cc}.json`)
+      .catch((err) => { outlines.delete(cc); throw err; }));
+  }
+  return outlines.get(cc);
+}

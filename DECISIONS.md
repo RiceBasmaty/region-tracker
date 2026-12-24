@@ -2,6 +2,34 @@
 
 Newest first within each phase. Format: decision, reason, alternatives considered.
 
+## Statistics, part 2: the country page (2026-12-24)
+
+Asked by Dmitry: a country view opened from the Atlas, like the Norway page in his design example, without visit dates and trips, with region flags instead of coats of arms.
+
+### D80. Every country has its own drawn map, shipped with the app
+- **Decision:** the country page shows a drawing (SVG), not a second live map. A script (`pipeline/build_outlines.py`) makes one small file per country, 272 in total, about 1.6 MB compressed for all of them; a visitor downloads only the country they open.
+- **Reason:** a drawing opens fast, prints and shares well, and shows only that country. Each one is drawn around its own centre, so Norway or Greenland isn't stretched the way a flat world map stretches it.
+- **Where the shapes come from:** our published map tiles, so both maps always agree, and no full map-data rebuild or upload was needed (this replaces the plan in D79). The files live in `app/public/outlines/v<map-data version>/`. A test fails if the map data moves to a new version without new drawings.
+- **Far-off islands** are drawn, but don't decide the first zoom; zooming out or dragging reaches them. **Land that belongs to no region** (north-east Greenland) is drawn faintly under the regions.
+- **Cost:** 4.7 MB more in the repository per map-data version.
+- **Alternatives:** a second MapLibre map (heavier on phones, world stretching); shapes on the data CDN (a manual upload for every fix).
+
+### D81. What the country page shows; outlines stand in for missing flags
+- **Outline flags (Dmitry):** a region without a flag we may use shows its own outline, black on white, at flag size, in both themes. Before, it showed the country's flag, which made such regions look alike. Tiny islands use their largest island, so there is always something to see. Only the country page does this for now; the map's region card still falls back to the country flag.
+- **Contents:** name and flag, continent, land area; regions explored of total; cities, % of the land, the two cities furthest apart; regions (explored, then not yet); cities with remove and Undo. No dates, no trips.
+- **"Not yet" is ordered by closeness:** neighbours of visited regions first, then by distance. That replaces the example's separate "next to explore" list. Only the first six show until "Show all", and the rows don't say what they're next to (Dmitry).
+- **Cities are listed largest first (Dmitry).** Saved cities don't hold their population, so the page reads it from the map data's small per-region files; a city it can't find there comes last.
+- **Picking a region** highlights it on the drawing and names its cities. "Open on the map" goes to the main map; "Add a city" opens the search there.
+
+### D86. The country map has three layers: Heat, Regions, Satellite
+- **Decision (Dmitry):** as in his example. Heat comes first and is the default, as there; the choice is remembered on the device.
+- **Heat** draws soft blobs around your cities, darker where several lie close together. The example measured days spent, which we don't record, so the shade counts **cities nearby**, in the same five steps as the regions (1, 2–3, 4–5, 6–9, 10+). "Nearby" is relative to the country's size on screen, not a fixed distance.
+- **Satellite** is NASA's Blue Marble (public domain, credited on the map and in Profile), cut out along the country's outline. One picture per country, made by `pipeline/build_satellite.py` and shipped with the app; it's downloaded only when someone picks Satellite.
+- **Limits:** a pixel is about 500 m, so it shows terrain, not streets, and gets soft when zoomed in. Countries under 60 km across (51 of 272, e.g. Monaco, Malta, Singapore) have no Satellite button.
+- **Cost:** 12 MB more in the repository.
+- **Alternatives:** live satellite tiles from a commercial provider (sharp, but paid, with a key, and it sends users' views to a third party); Sentinel-2 mosaics (sharper, but far heavier files, and only the older ones are free for commercial use).
+- (D82–D85 are used by the nature places proposal.)
+
 ## Statistics, part 1: Overview and World (2026-12-24)
 
 Scope chosen by Dmitry on 2026-12-24: publish the redesign, then the first half of MVP 3. Part 2 is Continent pages, the full Country page with its outline, Records, and share images.

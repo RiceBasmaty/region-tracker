@@ -19,8 +19,24 @@ const button = (cls, text, label) => {
   return b;
 };
 
-/** Decorative: the region and country are named in text right next to it. */
-export function flagImage(flag, size = 'md') {
+const SVG = 'http://www.w3.org/2000/svg';
+/** A stand-in flag for a region without one: its outline on white (D81). `mark` is a path in a 60 x 40 box. */
+export function outlineFlag(mark, size = 'md') {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('class', `flag flag--${size} flag--outline`);
+  svg.setAttribute('viewBox', '0 0 60 40');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(SVG, 'path');
+  path.setAttribute('d', mark);
+  svg.append(path);
+  return svg;
+}
+
+/**
+ * Decorative: the region and country are named in text right next to it.
+ * `fallback` makes what to show if the file doesn't load (default: the neutral shape).
+ */
+export function flagImage(flag, size = 'md', fallback = () => flagImage({ code: null }, size)) {
   if (!flag.code) {
     const ph = el('span', `flag flag--${size} flag--none`);
     ph.setAttribute('aria-hidden', 'true');
@@ -29,7 +45,7 @@ export function flagImage(flag, size = 'md') {
   const img = el('img', `flag flag--${size}${flag.fit === 'contain' ? ' flag--contain' : ''}`);
   Object.assign(img, { src: dataUrl(`flags/${flag.code}.svg`), alt: '', decoding: 'async', loading: 'lazy', width: 4, height: 3 });
   img.dataset.flag = flag.code;
-  img.addEventListener('error', () => img.replaceWith(flagImage({ code: null }, size)), { once: true });
+  img.addEventListener('error', () => img.replaceWith(fallback()), { once: true });
   return img;
 }
 

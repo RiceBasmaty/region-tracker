@@ -10,6 +10,7 @@ const CREDITS = [
   ['Region and country borders', '© OpenStreetMap contributors, Overture Maps Foundation', 'ODbL 1.0', 'https://www.openstreetmap.org/copyright'],
   ['Cities, populations and names', '© GeoNames', 'CC BY 4.0', 'https://www.geonames.org'],
   ['Lakes and rivers', 'Natural Earth', 'Public domain', 'https://www.naturalearthdata.com'],
+  ['Satellite pictures', 'NASA Blue Marble, NASA Earth Observatory and GIBS', 'Public domain', 'https://visibleearth.nasa.gov/collection/1484/blue-marble'],
   ['Fonts', 'Inter, Utmark Display (based on Inter), Geist Mono', 'SIL Open Font License', 'https://openfontlicense.org'],
   ['Map engine', 'MapLibre GL JS', 'BSD-3-Clause', 'https://maplibre.org'],
 ];

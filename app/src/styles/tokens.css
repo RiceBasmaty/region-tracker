@@ -53,6 +53,7 @@
   --palette-heat-4: #2759b4;
   --palette-heat-5: #251c6b;
   --palette-heat-unlogged: #d8d5cd;
+  --palette-white-soft: rgba(255, 255, 255, 0.42);
 
   /* night (dark) */
   --palette-night-ground: #050606;
@@ -105,6 +106,7 @@
   --font-size-2xl: 1.625rem;   /* 26px: title-l (display font) */
   --font-size-display: 3rem;   /* 48px: screen titles (display-l) */
   --font-size-stat: 2rem;      /* 32px: stat-m */
+  --font-size-figure: 3.5rem;  /* 56px: regions explored on a country page */
   --font-size-hero: 5.5rem;    /* 88px: the one big number on the Stats overview */
   --font-weight-regular: 400;
   --font-weight-medium: 500;
@@ -153,6 +155,7 @@
   --dot-size: 8px;
   --flag-width-sm: 21px;             /* flags in a 3:2 frame, height follows (Utmark Flag) */
   --flag-width-md: 36px;
+  --flag-width-lg: 42px;             /* next to a country's name */
   --flag-radius: 4px;
   --switch-width: 36px;
   --switch-height: 20px;
@@ -179,6 +182,9 @@
   --tabbar-height: 0px;              /* phone navigation; set below for phones */
   --tabbar-base-height: 64px;
   --view-width: 760px;               /* Stats and Profile content */
+  --ledger-width: 488px;             /* the text column beside a country's map */
+  --stacked-map-height: 380px;       /* a country's map above the text, on narrow screens */
+  --sheet-overlap: 22px;             /* how far the text sheet rides over that map */
   --sheet-max-height: 70%;           /* region card as a bottom sheet on phones */
   --popover-width: 248px;
   --tile-min-width: 140px;
@@ -238,6 +244,8 @@
   --color-brand: var(--palette-ink);               /* the cloudberry mark */
   --color-flag-edge: var(--palette-edge-light);
   --color-flag-empty: var(--palette-chalk-sunk);
+  --color-flag-outline-bg: var(--palette-white);   /* outline flags are white with ink, in both themes (D81) */
+  --color-flag-outline: var(--palette-ink);
   --color-heat-1: var(--palette-heat-1);
   --color-heat-2: var(--palette-heat-2);
   --color-heat-3: var(--palette-heat-3);
@@ -271,6 +279,8 @@
   --map-heat-4: var(--palette-heat-4);
   --map-heat-5: var(--palette-heat-5);
   --map-visited-opacity: 1;
+  --map-satellite-line: var(--palette-white-soft);   /* region borders on a satellite picture, both themes */
+  --map-satellite-pick: var(--palette-white);
   --map-city-dot: var(--palette-ink);
   --map-city-dot-stroke: var(--palette-white);
   --map-place-dot: var(--palette-chalk-raised);    /* other cities: hollow ring */

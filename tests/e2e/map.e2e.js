@@ -525,8 +525,126 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     assert.equal(await page.textContent('#region-card .card__title'), 'Île-de-France');
     assert.equal(await page.evaluate((c) => window.regionTracker.map.getCanvas() === c, canvas), true, 'the map was rebuilt');
     await page.goto(`${url}stats/fr`);
-    await page.waitForSelector('#view-stats .city-row');
+    await page.waitForSelector('#view-stats .city-line');
     assert.equal(await page.textContent('#stats-title'), 'France');
+    assert.deepEqual(page.errors, []);
+  });
+  await ctx.close();
+}
+// ---------- Stats: a country (D80, D81) ----------
+for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13']], ['dark', { colorScheme: 'dark' }]]) {
+  const { ctx, page } = await open(ctxOptions);
+  await check(`${label}: country page: numbers, drawn map, region flags or outlines, cities, and back to the map`, async () => {
+    await page.goto(`${url}stats/no`);
+    await metaLoaded(page);
+    await page.waitForFunction(() => window.regionTracker.state.store);
+    await page.evaluate(async () => {
+      const s = window.regionTracker.state.store;
+      for (const [i, [name, regionId, lat, lon]] of [['Oslo', 'NO-03', 59.91, 10.75], ['Bergen', 'NO-46', 60.39, 5.32], ['Voss', 'NO-46', 60.63, 6.42]].entries()) {
+        await s.add({ cityId: `gn:${i + 1}`, name, lat, lon, countryIso: 'NO', regionId });
+      }
+    });
+    await page.waitForSelector('.country-map__region[data-region="NO-46"][data-heat="2"]');
+    assert.equal(await page.textContent('#stats-title'), 'Norway');
+    assert.match(await page.textContent('.country__count'), /^2of 15 regions explored13%$/);
+    assert.match(await page.textContent('.country__note'), /^Next closest: [^,]+$/);
+    assert.match(await page.textContent('.figures'), /cities3.*of the land.*Oslo|Bergen/);
+    assert.doesNotMatch(await page.textContent('#view-stats'), /next to/i);
+    assert.equal(await page.locator('.region-row').count(), 2 + 6);
+    await page.click('[data-toggle="regions"]');
+    assert.equal(await page.locator('.region-row').count(), 15);
+    assert.equal(await page.textContent('[data-toggle="regions"]'), 'Show fewer');
+    await page.click('[data-toggle="regions"]');
+    assert.equal(await page.textContent('[data-toggle="regions"]'), 'Show all 13');
+    assert.equal(await page.locator('.country-map__city').count(), 3);
+    // Every region has its own flag or its outline: never the country's flag, never an empty frame.
+    await page.click('[data-toggle="regions"]');
+    await page.waitForSelector('.region-row .flag--outline');
+    assert.equal(await page.locator('.region-row .flag--none').count(), 0);
+    assert.equal(await page.locator('.region-row img[data-flag="NO"]').count(), 0);
+    assert.ok(await page.locator('.region-row img.flag').count() > 0);
+    await page.screenshot({ path: `${SHOTS}${label}-stats-country.png` });
+    const overflow = await page.evaluate(() => Math.max(...['#view-stats', '.view__inner'].map((q) => { const e = document.querySelector(`#view-stats${q === '#view-stats' ? '' : ` ${q}`}`); return e.scrollWidth - e.clientWidth; })));
+    assert.ok(overflow <= 0, `the page scrolls sideways by ${overflow}px`);
+
+    // Three layers; the choice survives a reload.
+    const layer = () => page.getAttribute('.country-map', 'data-layer');
+    assert.equal(await layer(), 'heat');
+    await page.waitForSelector('.country-map__layer--heat[href^="blob:"]', { state: 'attached' });
+    assert.equal(await page.locator('.country-map__layer--satellite[href]').count(), 0, 'the satellite picture loads only when asked for');
+    const picture = page.waitForResponse((r) => /\/satellite\/.*\/NO\.webp$/.test(r.url()));
+    await page.click('.country-map__bar >> text=Satellite');
+    assert.equal((await picture).headers()['content-type'], 'image/webp');
+    assert.equal(await layer(), 'satellite');
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${SHOTS}${label}-stats-country-satellite.png` });
+    await page.click('.country-map__bar >> text=Regions');
+    assert.equal(await layer(), 'regions');
+    await page.screenshot({ path: `${SHOTS}${label}-stats-country-regions.png` });
+
+    await page.click('.region-row >> text=Vestland');
+    await page.waitForSelector('.country-map__popover:not([hidden])');
+    assert.match(await page.textContent('.country-map__popover'), /Vestland2 cities: Bergen, Voss/);
+    assert.equal(await page.getAttribute('.region-row:has-text("Vestland")', 'aria-pressed'), 'true');
+    await page.waitForTimeout(700);                                              // the map has moved there
+    await page.screenshot({ path: `${SHOTS}${label}-stats-country-region.png` });
+    await page.click('.country-map__popover >> text=Open on the map');
+    await page.waitForSelector('#region-card:not([hidden])');
+    assert.equal(await page.textContent('#region-card .card__title'), 'Vestland');
+    assert.equal(new URL(page.url()).pathname, '/');
+
+    await page.goBack();
+    await page.click('.city-line >> [aria-label="Remove Oslo"]');
+    await page.waitForFunction(() => document.querySelector('.country__figure')?.textContent === '1');
+    await page.click('#toast .toast__action');
+    await page.waitForFunction(() => document.querySelector('.country__figure')?.textContent === '2');
+    await page.click('#view-stats button:has-text("Add a city")');
+    await page.waitForFunction(() => document.activeElement?.id === 'search-input' && location.pathname === '/');
+    assert.deepEqual(page.errors, []);
+  });
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open();
+  await check('country map: click, drag, zoom; not visited, unknown address, drawing fails to load', async () => {
+    await page.goto(`${url}stats/PT`);
+    await page.waitForSelector('.country-map__region');
+    await metaLoaded(page);
+    await page.waitForSelector('.region-row');
+    assert.match(await page.textContent('#view-stats'), /You haven’t been here yet/);
+    const box = () => page.getAttribute('.country-map__drawing', 'viewBox').then((v) => v.split(' ').map(Number));
+    const r = await page.$eval('.country-map__region[data-region="PT-11"], .country-map__region', (e) => { const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
+    const first = await box();
+    await page.mouse.move(r.x, r.y);
+    await page.mouse.down();
+    await page.mouse.move(r.x + 40, r.y + 30, { steps: 4 });
+    await page.mouse.up();
+    const dragged = await box();
+    assert.ok(dragged[0] < first[0] && dragged[2] === first[2], 'dragging moves the drawing');
+    assert.equal(await page.isVisible('.country-map__popover'), false, 'a drag is not a click');
+    await page.mouse.click(r.x + 40, r.y + 30);
+    await page.waitForSelector('.country-map__popover:not([hidden]) >> text=Not visited yet');
+    await page.mouse.wheel(0, -200);
+    await page.waitForFunction((w) => Number(document.querySelector('.country-map__drawing').getAttribute('viewBox').split(' ')[2]) < w, first[2]);
+    await page.click('[aria-label="Show the whole country"]');
+    await page.waitForFunction((w) => Math.abs(Number(document.querySelector('.country-map__drawing').getAttribute('viewBox').split(' ')[2]) - w) < 1, first[2]);
+
+    // Cities by population, from the map data (real ids for Lisbon and Porto; an unknown city goes last).
+    await page.evaluate(async () => {
+      const s = window.regionTracker.state.store;
+      for (const [id, name, regionId] of [[2735943, 'Porto', 'PT-13'], [2267057, 'Lisbon', 'PT-11'], [999999999, 'Aaa', 'PT-11']]) await s.add({ cityId: `gn:${id}`, name, lat: 40, lon: -8.5, countryIso: 'PT', regionId });
+    });
+    await page.waitForFunction(() => [...document.querySelectorAll('.city-line__name')].map((n) => n.textContent).join() === 'Lisbon,Porto,Aaa');
+
+    await page.goto(`${url}stats/MC`);                          // too small for the satellite picture
+    await page.waitForSelector('.country-map__region');
+    assert.equal(await page.isVisible('.country-map__bar >> text=Satellite'), false);
+    await page.goto(`${url}stats/ZZ`);
+    await page.waitForSelector('text=No country at this address');
+    await page.route('**/outlines/**', (route) => route.fulfill({ status: 404, body: '' }));
+    await page.goto(`${url}stats/SE`);
+    await page.waitForSelector('.country-map__message >> text=didn’t load');
+    assert.ok(await page.locator('.region-row').count() === 6, 'the page works without the drawing');
     assert.deepEqual(page.errors, []);
   });
   await ctx.close();
@@ -606,9 +724,12 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     }, file);
     await page.goto(`${url}stats`);
     await page.waitForSelector('.headline');
+    // The main map loads behind the page and draws its first frame in software here (no graphics card), which
+    // can take seconds. That isn't the page's own speed, so let it finish first.
+    await page.waitForSelector('#map[data-state="ready"]', { state: 'attached', timeout: 60_000 });
     const times = await page.evaluate(async () => {
       const out = {};
-      for (const path of ['/stats/world', '/stats/cities', '/stats']) {
+      for (const path of ['/stats/world', '/stats/cities', '/stats/GB', '/stats']) {
         const t = performance.now();
         window.regionTracker.router.go(path);
         await new Promise((r) => setTimeout(r));                              // the view switches after a microtask
@@ -617,6 +738,19 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
       }
       return out;
     });
+    // Leaving a country page while its files are still arriving must not leave its heat map to be drawn.
+    const leftOver = await page.evaluate(async () => {
+      let pictures = 0;
+      const toBlob = HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob = function (...args) { pictures++; return toBlob.apply(this, args); };
+      window.regionTracker.router.go('/stats/FR');
+      await new Promise((r) => setTimeout(r));
+      window.regionTracker.router.go('/stats');
+      await new Promise((r) => setTimeout(r, 1000));
+      HTMLCanvasElement.prototype.toBlob = toBlob;
+      return pictures;
+    });
+    assert.equal(leftOver, 0, 'the country page kept drawing after you left it');
     assert.equal(await page.evaluate(() => window.regionTracker.state.store.visits.length), 1000);
     for (const [path, ms] of Object.entries(times)) assert.ok(ms < 300, `${path} took ${ms} ms`);
     console.log('Stats with 1,000 cities (ms):', JSON.stringify(times));

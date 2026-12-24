@@ -15,7 +15,7 @@ Decided by Dmitry, 2026-12-07 (DECISIONS D66–D68). Shared doc with the diagram
 
 ## Stats is a hub, not one page with subpages
 
-Built so far (2026-12-24): Overview, World and Cities. Until part 2, `/stats/europe` opens World at that continent, and `/stats/FR` shows the country's counts and cities.
+Built so far (2026-12-24): Overview, World, Country and Cities. Until continents have their own page, `/stats/europe` opens World at that continent. Share comes to the Country page with the other share images.
 
 Built around four questions a traveller asks:
 
@@ -54,7 +54,7 @@ Map /            Stats                      Trips (later)     Profile /profile
 - **Overview `/stats`:** headline (countries of 193 as the big number; regions, cities, territories); % of Earth's land in visited regions; continents strip; 3–4 record highlights; "Almost there" (countries missing 1–2 regions); recently added (labelled "added", never "visited"); Share. Empty state sends the user to the map.
 - **World `/stats/world`:** 193 UN members as squares grouped by continent; switch to a sortable countries table (regions visited of total, %, cities). Territories in their own section (D16).
 - **Continent `/stats/<slug>`:** countries visited of total, the continent grid, countries ranked by completeness, a small map, Share.
-- **Country `/stats/FR`:** flag, name, continent, regions visited of total, % of land; country shape with visited regions filled; every region with its cities (unvisited after); country records; Show on map; Share. No region pages in the MVP.
+- **Country `/stats/FR`:** flag, name, continent, regions visited of total, % of land; a drawn map with three layers (Heat, Regions, Satellite); every region with its flag, or its outline where it has none (then the unvisited, closest first, six until "Show all"); the furthest-apart cities; the cities list, largest first; Open on the map; Add a city; Share (later). No dates, no trips. No region pages in the MVP.
 - **Records `/stats/records`:** Extremes (N/S/E/W-most, farthest from home), Size (largest and smallest city, country, region), Reach (hemispheres, time zones, farthest pair), Collection (country with most regions, region with most cities). Each card shareable.
 - **Cities `/stats/cities`:** the MVP 1 list (search, filter, sort, show on map, remove with Undo), moved off `/stats`; continent filter added.
 
