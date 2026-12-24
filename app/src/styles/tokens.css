@@ -105,6 +105,7 @@
   --font-size-2xl: 1.625rem;   /* 26px: title-l (display font) */
   --font-size-display: 3rem;   /* 48px: screen titles (display-l) */
   --font-size-stat: 2rem;      /* 32px: stat-m */
+  --font-size-hero: 5.5rem;    /* 88px: the one big number on the Stats overview */
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-bold: 600;
@@ -181,6 +182,10 @@
   --sheet-max-height: 70%;           /* region card as a bottom sheet on phones */
   --popover-width: 248px;
   --tile-min-width: 140px;
+  --tile-wide-width: 240px;           /* two columns in the Stats blocks */
+  --square-size: 40px;               /* a country in the world grid */
+  --progress-height: 6px;
+  --progress-width: 72px;            /* the bar in a table cell */
   --text-measure: 28rem;
   --segmented-inset: 3px;
   --segmented-option-min: 56px;

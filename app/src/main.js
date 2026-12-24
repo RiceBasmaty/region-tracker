@@ -270,7 +270,7 @@ function start() {
   const viewRoots = { stats: $('#view-stats'), profile: $('#view-profile') };
   const loaders = {
     stats: () => import('./views/stats-view.js').then(({ createStatsView }) => createStatsView(viewRoots.stats, {
-      store: state.store, getMeta: () => state.meta, metaReady: ensureMeta, toast,
+      store: state.store, getMeta: () => state.meta, metaReady: ensureMeta, getFlags: () => state.flags, flagsReady: ensureFlags, toast,
       showOnMap(v) {
         router.go('/');
         const show = () => { rm.flyTo(v); rm.select(v.regionId); state.selected = v.regionId; openCard(v.regionId); };

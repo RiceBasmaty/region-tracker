@@ -54,6 +54,10 @@ const PAIRS = [
   ['color-text', 'color-surface-sunk', 4.5],       // fields, search results, tab pill
   ['map-place-dot-stroke', 'map-land', 3],         // hollow rings of other cities (UI marks)
   ['map-region-line', 'map-land', 1.25],
+  // country codes on the world grid's shades (Stats)
+  ['color-on-heat-light', 'color-heat-1', 4.5], ['color-on-heat-light', 'color-heat-2', 4.5], ['color-on-heat-light', 'color-heat-3', 4.5],
+  ['color-on-heat-dark', 'color-heat-4', 4.5], ['color-on-heat-dark', 'color-heat-5', 4.5],
+  ['color-text-muted', 'color-surface-sunk', 4.5],
 ];
 
 for (const [name, theme] of [['light', light], ['dark', dark]]) {
