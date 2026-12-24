@@ -5,7 +5,7 @@ import { normalize } from '../../../../shared/normalize.ts';
 import { el, plural, formatNumber, formatDate } from '../../ui/format.js';
 import { icon } from '../../ui/icons.js';
 
-const PAGE = 300; // rows drawn at once; "Show more" adds the next page
+const PAGE = 100; // rows drawn at once (300 took over 0.3 s on a slow computer); "Show more" adds the next page
 
 export function createCitiesPage(ctx) {
   let query = '';
