@@ -570,7 +570,7 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     // Three layers; the choice survives a reload.
     const layer = () => page.getAttribute('.country-map', 'data-layer');
     assert.equal(await layer(), 'heat');
-    await page.waitForSelector('.country-map__layer--heat[href^="data:image/png"]', { state: 'attached' });
+    await page.waitForSelector('.country-map__layer--heat[href^="blob:"]', { state: 'attached' });
     assert.equal(await page.locator('.country-map__layer--satellite[href]').count(), 0, 'the satellite picture loads only when asked for');
     const picture = page.waitForResponse((r) => /\/satellite\/.*\/NO\.webp$/.test(r.url()));
     await page.click('.country-map__bar >> text=Satellite');
@@ -734,6 +734,20 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
         out[path] = Math.round(performance.now() - t);
       }
       return out;
+    });
+    // Leaving a country page while its files are still arriving must not leave work behind for the next page.
+    times['/stats, just after a country'] = await page.evaluate(async () => {
+      window.regionTracker.router.go('/stats/FR');
+      await new Promise((r) => setTimeout(r));
+      window.regionTracker.router.go('/stats');
+      let longest = 0;
+      const until = performance.now() + 1000;
+      while (performance.now() < until) {
+        const t = performance.now();
+        await new Promise((r) => setTimeout(r));
+        longest = Math.max(longest, performance.now() - t);
+      }
+      return Math.round(longest);
     });
     assert.equal(await page.evaluate(() => window.regionTracker.state.store.visits.length), 1000);
     for (const [path, ms] of Object.entries(times)) assert.ok(ms < 300, `${path} took ${ms} ms`);

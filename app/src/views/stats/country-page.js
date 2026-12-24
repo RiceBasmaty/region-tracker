@@ -163,11 +163,14 @@ export function createCountryPage(ctx) {
     Promise.allSettled(next.map((rid) => loadRegionPlaces(rid).then((places) => { for (const p of places) known.set(p.cityId, p.population); })))
       .then((results) => {
         results.forEach((r, i) => { if (r.status === 'rejected') regionsAsked.delete(next[i]); });   // asked again at the next change
-        if (cc === country) draw({ retry: false });
+        if (cc === country) redraw({ retry: false });
       });
   }
 
   // ---------- page ----------
+  /** Something finished loading. If you've left by now, opening the page again draws it anyway. */
+  const redraw = (options) => { if (root.offsetParent) draw(options); };
+
   function draw({ retry = true } = {}) {
     const meta = ctx.getMeta();
     loading.hidden = Boolean(meta);
@@ -208,10 +211,10 @@ export function createCountryPage(ctx) {
     allCities = allUnvisited = false;
     population = new Map();
     asked = new Set();
-    loadOutline(cc).then((o) => { if (cc === next) { outline = o; draw(); } })
-      .catch((err) => { console.warn('[outline]', next, err); if (cc === next) { outlineError = true; draw(); } });
+    loadOutline(cc).then((o) => { if (cc === next) { outline = o; redraw(); } })
+      .catch((err) => { console.warn('[outline]', next, err); if (cc === next) { outlineError = true; redraw(); } });
   }
-  ctx.flagsReady().then(() => { flagsDone = true; if (cc) draw(); });
+  ctx.flagsReady().then(() => { flagsDone = true; if (cc) redraw(); });
 
   return {
     root,

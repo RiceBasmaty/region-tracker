@@ -213,18 +213,36 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
   });
   satelliteImage.addEventListener('load', () => { credit.textContent = CREDIT; });
 
+  // Drawn after the page itself has shown, and not at all if you've moved on by then.
+  let heatTimer = 0, heatUrl = null;
+  function clearHeat() {
+    clearTimeout(heatTimer);
+    heatKey = '';
+    heatImage.removeAttribute('href');
+    if (heatUrl) URL.revokeObjectURL(heatUrl);
+    heatUrl = null;
+  }
   function drawHeat() {
-    if (!outline || layer !== 'heat') return;
+    clearTimeout(heatTimer);
+    heatTimer = setTimeout(paintNow, 60);
+  }
+  async function paintNow() {
+    if (!outline || layer !== 'heat' || !root.offsetParent) return;
     const style = getComputedStyle(root);
     const colors = [1, 2, 3, 4, 5].map((n) => style.getPropertyValue(`--map-heat-${n}`).trim());
     const key = JSON.stringify([colors, cities.map((c) => c.at)]);
     if (key === heatKey) return;
+    if (!cities.length) { clearHeat(); return; }
     heatKey = key;
-    if (!cities.length) { heatImage.removeAttribute('href'); return; }
     const box = joinBoxes([outline.frame, ...cities.map(({ at: [x, y] }) => [x - 60, y - 60, 120, 120])]);
     const rgb = colors.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
+    const picture = await paintHeat(heatField(cities.map((c) => c.at), box), rgb);
+    if (key !== heatKey || !picture) return;            // something newer is on its way
+    const old = heatUrl;
+    heatUrl = URL.createObjectURL(picture);
     place(heatImage, box);
-    heatImage.setAttribute('href', paintHeat(heatField(cities.map((c) => c.at), box), rgb));
+    heatImage.setAttribute('href', heatUrl);
+    if (old) URL.revokeObjectURL(old);
   }
   const place = (image, [x, y, width, height]) => { for (const [k, v] of Object.entries({ x, y, width, height })) image.setAttribute(k, v); };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawHeat);
@@ -327,8 +345,7 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
       dots.replaceChildren();
       rest.setAttribute('d', next?.rest ?? '');
       shape.setAttribute('d', next ? [next.rest ?? '', ...Object.values(next.regions).map((r) => r.d)].join('') : '');
-      heatKey = '';
-      heatImage.removeAttribute('href');
+      clearHeat();
       satelliteImage.removeAttribute('href');
       credit.textContent = CREDIT;
       picture = next?.satellite ? satellite : null;

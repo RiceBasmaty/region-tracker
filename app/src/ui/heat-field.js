@@ -51,7 +51,7 @@ export function heatField(points, box) {
 /** Which step (0 = none, 1-5) a number of nearby cities falls in. */
 export const heatStepAt = (value) => HEAT_FROM.filter((from) => value >= from).length;
 
-/** The field as an image address, in five colours ([r, g, b] each) with soft edges. */
+/** The field as a picture (a PNG Blob), in five colours ([r, g, b] each) with soft edges. */
 export function paintHeat({ width, height, values }, colors) {
   const canvas = document.createElement('canvas');
   const w = canvas.width = width * UPSCALE, h = canvas.height = height * UPSCALE;
@@ -73,5 +73,5 @@ export function paintHeat({ width, height, values }, colors) {
     }
   }
   ctx.putImageData(image, 0, 0);
-  return canvas.toDataURL();
+  return new Promise((done) => canvas.toBlob(done));      // encoded off the main thread
 }
