@@ -149,7 +149,7 @@ const GERMANY = [10.4, 51.1];
       seen.push(await page.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent?.trim() || document.activeElement?.tagName));
     }
     // skip link, then the left bar (logo, Map, Stats, Profile, Fold menu), then the map's own controls
-    assert.deepEqual(seen.slice(0, 9), ['Skip to content', 'Utmark, map', 'Map', 'Stats', 'Profile', 'Fold menu', 'INPUT', 'Map', 'Globe'], seen.join(' | '));
+    assert.deepEqual(seen.slice(0, 10), ['Skip to content', 'Utmark, map', 'Map', 'Places', 'Stats', 'Profile', 'Fold menu', 'INPUT', 'Map', 'Globe'], seen.join(' | '));
   });
   await ctx.close();
 }
@@ -730,7 +730,9 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
       await new Promise((ok, no) => { tx.oncomplete = ok; tx.onerror = () => no(tx.error); });
       db.close();
     }, file);
-    await page.goto(`${url}stats`);
+    await page.goto(`${url}places`);                                          // both sections' code is loaded: this times the drawing
+    await page.waitForSelector('.square');
+    await page.click('.nav__link[data-section="stats"]');
     await page.waitForSelector('.headline');
     const times = await page.evaluate(async () => {
       const out = {};
