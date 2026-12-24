@@ -54,6 +54,7 @@ WORKERS = 8                     # mostly waiting for downloads, so more than the
 QUALITY = 76
 UNIT = 40_075_017 / GRID        # metres in a world unit at the equator
 NARROW = 10_000                 # metres: water up to twice this wide between two shores is shown, and all enclosed water
+SEA = (85, 185, 320)            # reflectance of deep fjord water: ESA has no picture in the middle of some wide fjords
 STRIP = 300                     # metres of sea shown along an open coast
 CREDIT = '<a href="https://esa-worldcover.org">ESA WorldCover</a> 2021, contains modified Copernicus Sentinel data'
 
@@ -127,7 +128,7 @@ def fill(a):
     if not hole.any() or hole.all():
         return a
     levels = [(a.astype(np.float32), (~hole).astype(np.float32))]
-    while min(levels[-1][1].shape) > 2 and len(levels) < 7:      # up to 128 values wide
+    while min(levels[-1][1].shape) > 2 and len(levels) < 7:      # reaching 64 values into a hole
         v, w = levels[-1]
         h, k = v.shape[1] + v.shape[1] % 2, v.shape[2] + v.shape[2] % 2
         v = np.pad(v * w, ((0, 0), (0, h - v.shape[1]), (0, k - v.shape[2])))
@@ -253,13 +254,10 @@ def block(job):
     ys = np.pi * (1 - 2 * (y + (np.arange(px) + 0.5) / px) / world)
     lats = np.degrees(np.arctan(np.sinh(ys)))
     rows, cols = (lat0 - lats) / d - 0.5, (lons - lon0) / d - 0.5
+    a[:, (a == 0).all(axis=0)] = np.array(SEA, a.dtype)[:, None]
     image = tone(sample(a, rows, cols)).transpose(1, 2, 0)
-    nothing = (a == 0).all(axis=0)                    # ESA has no picture far out at sea
     wrap = 360 * (x // world)
     alpha = inside(west - wrap, south, east - wrap, north, x, y, GRID // world, px)
-    if nothing.any():
-        near = lambda p, n: np.clip(np.rint(p).astype(int), 0, n - 1)
-        alpha[nothing[np.ix_(near(rows, a.shape[1]), near(cols, a.shape[2]))]] = 0
     image = np.dstack([image, alpha])
     tiles = []
     for zoom in range(LAST, z - 1, -1):
