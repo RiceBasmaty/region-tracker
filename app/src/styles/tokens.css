@@ -53,6 +53,7 @@
   --palette-heat-4: #2759b4;
   --palette-heat-5: #251c6b;
   --palette-heat-unlogged: #d8d5cd;
+  --palette-white-soft: rgba(255, 255, 255, 0.42);
 
   /* night (dark) */
   --palette-night-ground: #050606;
@@ -278,6 +279,8 @@
   --map-heat-4: var(--palette-heat-4);
   --map-heat-5: var(--palette-heat-5);
   --map-visited-opacity: 1;
+  --map-satellite-line: var(--palette-white-soft);   /* region borders on a satellite picture, both themes */
+  --map-satellite-pick: var(--palette-white);
   --map-city-dot: var(--palette-ink);
   --map-city-dot-stroke: var(--palette-white);
   --map-place-dot: var(--palette-chalk-raised);    /* other cities: hollow ring */

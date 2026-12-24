@@ -547,11 +547,18 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     await page.waitForSelector('.country-map__region[data-region="NO-46"][data-heat="2"]');
     assert.equal(await page.textContent('#stats-title'), 'Norway');
     assert.match(await page.textContent('.country__count'), /^2of 15 regions explored13%$/);
-    assert.match(await page.textContent('.country__note'), /^Next closest: .+, next to (Oslo|Vestland)$/);
+    assert.match(await page.textContent('.country__note'), /^Next closest: [^,]+$/);
     assert.match(await page.textContent('.figures'), /cities3.*of the land.*Oslo|Bergen/);
+    assert.doesNotMatch(await page.textContent('#view-stats'), /next to/i);
+    assert.equal(await page.locator('.region-row').count(), 2 + 6);
+    await page.click('[data-toggle="regions"]');
     assert.equal(await page.locator('.region-row').count(), 15);
+    assert.equal(await page.textContent('[data-toggle="regions"]'), 'Show fewer');
+    await page.click('[data-toggle="regions"]');
+    assert.equal(await page.textContent('[data-toggle="regions"]'), 'Show all 13');
     assert.equal(await page.locator('.country-map__city').count(), 3);
     // Every region has its own flag or its outline: never the country's flag, never an empty frame.
+    await page.click('[data-toggle="regions"]');
     await page.waitForSelector('.region-row .flag--outline');
     assert.equal(await page.locator('.region-row .flag--none').count(), 0);
     assert.equal(await page.locator('.region-row img[data-flag="NO"]').count(), 0);
@@ -559,6 +566,21 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     await page.screenshot({ path: `${SHOTS}${label}-stats-country.png` });
     const overflow = await page.evaluate(() => Math.max(...['#view-stats', '.view__inner'].map((q) => { const e = document.querySelector(`#view-stats${q === '#view-stats' ? '' : ` ${q}`}`); return e.scrollWidth - e.clientWidth; })));
     assert.ok(overflow <= 0, `the page scrolls sideways by ${overflow}px`);
+
+    // Three layers; the choice survives a reload.
+    const layer = () => page.getAttribute('.country-map', 'data-layer');
+    assert.equal(await layer(), 'heat');
+    await page.waitForSelector('.country-map__layer--heat[href^="data:image/png"]', { state: 'attached' });
+    assert.equal(await page.locator('.country-map__layer--satellite[href]').count(), 0, 'the satellite picture loads only when asked for');
+    const picture = page.waitForResponse((r) => /\/satellite\/.*\/NO\.webp$/.test(r.url()));
+    await page.click('.country-map__bar >> text=Satellite');
+    assert.equal((await picture).headers()['content-type'], 'image/webp');
+    assert.equal(await layer(), 'satellite');
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${SHOTS}${label}-stats-country-satellite.png` });
+    await page.click('.country-map__bar >> text=Regions');
+    assert.equal(await layer(), 'regions');
+    await page.screenshot({ path: `${SHOTS}${label}-stats-country-regions.png` });
 
     await page.click('.region-row >> text=Vestland');
     await page.waitForSelector('.country-map__popover:not([hidden])');
@@ -607,12 +629,22 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     await page.click('[aria-label="Show the whole country"]');
     await page.waitForFunction((w) => Math.abs(Number(document.querySelector('.country-map__drawing').getAttribute('viewBox').split(' ')[2]) - w) < 1, first[2]);
 
+    // Cities by population, from the map data (real ids for Lisbon and Porto; an unknown city goes last).
+    await page.evaluate(async () => {
+      const s = window.regionTracker.state.store;
+      for (const [id, name, regionId] of [[2735943, 'Porto', 'PT-13'], [2267057, 'Lisbon', 'PT-11'], [999999999, 'Aaa', 'PT-11']]) await s.add({ cityId: `gn:${id}`, name, lat: 40, lon: -8.5, countryIso: 'PT', regionId });
+    });
+    await page.waitForFunction(() => [...document.querySelectorAll('.city-line__name')].map((n) => n.textContent).join() === 'Lisbon,Porto,Aaa');
+
+    await page.goto(`${url}stats/MC`);                          // too small for the satellite picture
+    await page.waitForSelector('.country-map__region');
+    assert.equal(await page.isVisible('.country-map__bar >> text=Satellite'), false);
     await page.goto(`${url}stats/ZZ`);
     await page.waitForSelector('text=No country at this address');
     await page.route('**/outlines/**', (route) => route.fulfill({ status: 404, body: '' }));
     await page.goto(`${url}stats/SE`);
     await page.waitForSelector('.country-map__message >> text=didn’t load');
-    assert.ok(await page.locator('.region-row').count() > 10, 'the page works without the drawing');
+    assert.ok(await page.locator('.region-row').count() === 6, 'the page works without the drawing');
     assert.deepEqual(page.errors, []);
   });
   await ctx.close();

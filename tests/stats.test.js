@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CONTINENTS, continentOf, continentBySlug } from '../shared/continents.ts';
-import { almostThere, continentProgress, countryDetail, countryRows, displayPercent, exploredStep, highlights, landShare, overview } from '../shared/stats.ts';
+import { almostThere, citiesBySize, continentProgress, countryDetail, countryRows, displayPercent, exploredStep, highlights, landShare, overview } from '../shared/stats.ts';
 import { removeVisit, stats, toVisit } from '../shared/visits.ts';
 
 const unMembers = readFileSync(new URL('../data/un-member-states.txt', import.meta.url), 'utf8')
@@ -119,7 +119,7 @@ describe('country page (D80)', () => {
   test('regions: most cities first; not visited: neighbours of visited ones first, then the closest', () => {
     const d = countryDetail(all, 'FR', meta, near);
     assert.deepEqual(d.visited.map((r) => [r.name, r.cities.map((c) => c.name), r.heat]), [['Île-de-France', ['Paris', 'Versailles'], 2], ['Brittany', ['Rennes'], 1]]);
-    assert.deepEqual(d.unvisited.map((r) => [r.name, r.nextTo]), [['Corsica', 'Île-de-France'], ['Provence', null]]);
+    assert.deepEqual(names(d.unvisited), ['Corsica', 'Provence']);
     assert.deepEqual(names(countryDetail(all, 'FR', meta).unvisited), ['Provence', 'Corsica'], 'by distance while the outlines load');
   });
   test('numbers agree with the World page; only this country counts', () => {
@@ -128,6 +128,11 @@ describe('country page (D80)', () => {
     assert.equal(d.landShare, 30 / 70);
     assert.deepEqual(d.cities.map((v) => v.name), ['Rennes', 'Versailles', 'Paris']);
     assert.deepEqual([d.furthest.from.name, d.furthest.to.name, Math.round(d.furthest.km)], ['Paris', 'Rennes', 89]);
+  });
+  test('cities by population: largest first, unknown last by name', () => {
+    const size = new Map([[paris.cityId, 2_100_000], [rennes.cityId, 220_000]]);
+    assert.deepEqual(names(citiesBySize([rennes, versailles, paris], size)), ['Paris', 'Rennes', 'Versailles']);
+    assert.deepEqual(names(citiesBySize([versailles, rennes, paris], new Map())), ['Paris', 'Rennes', 'Versailles']);
   });
   test('nothing visited, one city, removed cities, unknown country', () => {
     const empty = countryDetail([], 'FR', meta, near);

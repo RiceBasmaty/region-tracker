@@ -1,12 +1,15 @@
-// The drawn map of one country (Stats → a country): regions shaded by your cities, dots for the
-// cities, zoom and drag, and a small card for the region you pick. It is an SVG drawn from one
+// The drawn map of one country (Stats → a country), with dots for your cities, zoom and drag, and a
+// small card for the region you pick. Three layers to choose from (D86): Heat (soft blobs where your
+// cities are), Regions (each shaded by its number of cities) and Satellite (a NASA picture). It is an SVG drawn from one
 // small file (shared/outlines.ts, D80), so it doesn't load a second copy of the world map.
 //
 // The same information is in the regions list next to it, which is what keyboards and screen
 // readers use; here the regions react to pointers only.
 import { joinBoxes, placeOnOutline } from '../../../shared/outlines.ts';
 import { el } from './format.js';
+import { heatField, paintHeat } from './heat-field.js';
 import { icon } from './icons.js';
+import { createSegmented } from './segmented.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const svgEl = (tag, attrs = {}) => {
@@ -18,12 +21,25 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 
 const DOT = 3.4;          // city dot radius, in screen pixels
 const SPECK = 7;          // a region smaller than this on screen gets a round marker you can hit
-const SHORT = 480;   // px: a map panel this low has no room for the region card beside the region
+const SHORT = 480;        // a map panel lower than this has no room for the region card beside the region
 const MAX_ZOOM_IN = 14;
 const GLIDE = 520;        // ms
+const LAYERS = [['heat', 'Heat'], ['regions', 'Regions'], ['satellite', 'Satellite']];
+const KEY = 'utmark:country-map';      // the chosen layer, remembered on this device
+const CREDIT = 'Imagery: NASA Blue Marble';
+
+function savedLayer() {
+  try { const v = localStorage.getItem(KEY); return LAYERS.some(([id]) => id === v) ? v : 'heat'; } catch { return 'heat'; }
+}
+
+let maps = 0;             // each map's cut-out shape needs its own id
 
 export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
   // describe(regionId) → { name, text, flag: () => Element }
+  let wanted = savedLayer();     // what the user chose; Satellite falls back to Heat where there's no picture
+  let layer = wanted;
+  let picture = null;            // address of the satellite picture
+  let heatKey = '';              // what the heat picture shows now
   let outline = null;
   let home = [0, 0, 1, 1];       // the first view
   let world = [0, 0, 1, 1];      // as far as you can zoom out
@@ -33,13 +49,23 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
   let cities = [];
 
   const rest = svgEl('path', { class: 'country-map__rest' });
+  const shapeId = `country-land-${++maps}`;
+  const shape = svgEl('path', { id: shapeId });
+  const cut = svgEl('clipPath', { id: `${shapeId}-cut` });
+  cut.append(svgEl('use', { href: `#${shapeId}` }));
+  const defs = svgEl('defs');
+  defs.append(shape, cut);
+  const base = svgEl('use', { href: `#${shapeId}`, class: 'country-map__base' });
+  const layerImage = (name) => svgEl('image', { class: `country-map__layer country-map__layer--${name}`, 'clip-path': `url(#${shapeId}-cut)`, preserveAspectRatio: 'none' });
+  const heatImage = layerImage('heat');
+  const satelliteImage = layerImage('satellite');
   const land = svgEl('g');
   const specks = svgEl('g');
   const hoverLine = svgEl('path', { class: 'country-map__edge country-map__edge--hover' });
   const pickedLine = svgEl('path', { class: 'country-map__edge country-map__edge--selected' });
   const dots = svgEl('g');
   const svg = svgEl('svg', { class: 'country-map__drawing', role: 'img' });
-  svg.append(rest, land, specks, hoverLine, pickedLine, dots);
+  svg.append(defs, base, satelliteImage, heatImage, rest, land, specks, hoverLine, pickedLine, dots);
 
   const zoomButton = (name, label, onClick) => {
     const b = el('button', { type: 'button', className: 'map-button', 'aria-label': label, title: label, onClick });
@@ -51,28 +77,35 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
   const fit = zoomButton('fit', 'Show the whole country', () => { select(null); glide(home); });
   const hint = el('div', { className: 'country-map__name glass', hidden: true, 'aria-hidden': 'true' });
   const popover = el('div', { className: 'country-map__popover', hidden: true, role: 'group' });
-  const legend = el('div', { className: 'legend country-map__legend glass', role: 'img', 'aria-label': 'Region shade: number of your cities in it. 1, 2 to 3, 4 to 5, 6 to 9, 10 or more.' },
-    el('span', { className: 'legend__title', text: 'Cities in region' }),
+  const legendTitle = el('span', { className: 'legend__title' });
+  const legend = el('div', { className: 'legend country-map__legend', role: 'img' }, legendTitle,
     el('ol', { className: 'legend__steps' }, ...['1', '2–3', '4–5', '6–9', '10+'].map((t, i) => el('li', { className: `legend__step legend__step--${i + 1}` }, el('i'), t))));
+  const credit = el('span', { className: 'country-map__credit', text: CREDIT });
+  const layers = el('div');
+  const layerSwitch = createSegmented(layers, { label: 'Map layer', value: layer, options: LAYERS, onChange(v) {
+    wanted = v;
+    try { localStorage.setItem(KEY, v); } catch { /* private mode */ }
+    showLayer();
+  } });
+  const bar = el('div', { className: 'country-map__bar glass' }, layers, legend, credit);
   const message = el('p', { className: 'country-map__message', role: 'status' });
-  const root = el('div', { className: 'country-map' }, svg, hint,
-    el('div', { className: 'map-buttons glass country-map__zoom', role: 'group', 'aria-label': 'Zoom' }, zoomIn, zoomOut, fit), legend, popover, message);
+  const zoom = el('div', { className: 'map-buttons glass country-map__zoom', role: 'group', 'aria-label': 'Zoom' }, zoomIn, zoomOut, fit);
+  const root = el('div', { className: 'country-map' }, svg, hint, zoom, bar, popover, message);
 
   // ---------- the view: a box of the drawing, always in the panel's proportions ----------
   const size = () => [root.clientWidth || 1, root.clientHeight || 1];
   /** Drawing units per screen pixel. */
   const perPixel = () => view[2] / size()[0];
 
-  /** Grow a box to the panel's proportions, leaving room around it (and for the bar at the bottom). */
-  /** Pixels at the bottom of the panel that something covers: the legend or, on phones, the text sheet. */
-  const covered = () => (legend.offsetHeight ? root.clientHeight - legend.offsetTop
-    : parseFloat(getComputedStyle(root).getPropertyValue('--sheet-overlap')) || 0);
+  /** Pixels at the bottom of the panel that are covered: by the layer switch and, on phones, the text sheet. */
+  const covered = () => root.clientHeight - bar.offsetTop;
 
   /** The view that shows a box of the drawing whole, clear of what covers the panel's bottom and `top` pixels above. */
   function fitBox([x, y, w, h], { margin = 0.06, top = 0 } = {}) {
     const [pw, ph] = size();
     const pad = Math.max(16, Math.min(pw, ph) * margin), bottom = covered();
-    const k = Math.max(w / Math.max(1, pw - pad * 2), h / Math.max(1, ph - pad * 2 - top - bottom), 1e-6);
+    const side = Math.max(pad, pw - zoom.offsetLeft + 4);       // clear of the zoom buttons, still in the middle
+    const k = Math.max(w / Math.max(1, pw - side * 2), h / Math.max(1, ph - pad * 2 - top - bottom), 1e-6);
     return [x + w / 2 - (pw * k) / 2, y + h / 2 - ((ph + top - bottom) * k) / 2, pw * k, ph * k];
   }
 
@@ -159,6 +192,43 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
   svg.addEventListener('pointercancel', release);
   svg.addEventListener('lostpointercapture', release);
 
+  // ---------- layers ----------
+  function showLayer() {
+    const hasPicture = Boolean(picture);
+    layers.querySelector('[data-value="satellite"]').hidden = Boolean(outline) && !hasPicture;
+    layer = wanted === 'satellite' && !hasPicture ? 'heat' : wanted;
+    layerSwitch.set(layer);
+    root.dataset.layer = layer;
+    legend.hidden = layer === 'satellite';
+    credit.hidden = layer !== 'satellite';
+    legendTitle.textContent = layer === 'heat' ? 'Cities nearby' : 'Cities in region';
+    legend.setAttribute('aria-label', `${layer === 'heat' ? 'Shade: number of your cities nearby' : 'Region shade: number of your cities in it'}. 1, 2 to 3, 4 to 5, 6 to 9, 10 or more.`);
+    if (layer === 'satellite' && satelliteImage.getAttribute('href') !== picture) satelliteImage.setAttribute('href', picture);   // loaded only when asked for
+    if (layer === 'heat') drawHeat();
+  }
+  satelliteImage.addEventListener('error', () => {
+    if (!satelliteImage.getAttribute('href')) return;
+    satelliteImage.removeAttribute('href');      // choosing Satellite again tries again
+    credit.textContent = 'The picture didn’t load';
+  });
+  satelliteImage.addEventListener('load', () => { credit.textContent = CREDIT; });
+
+  function drawHeat() {
+    if (!outline || layer !== 'heat') return;
+    const style = getComputedStyle(root);
+    const colors = [1, 2, 3, 4, 5].map((n) => style.getPropertyValue(`--map-heat-${n}`).trim());
+    const key = JSON.stringify([colors, cities.map((c) => c.at)]);
+    if (key === heatKey) return;
+    heatKey = key;
+    if (!cities.length) { heatImage.removeAttribute('href'); return; }
+    const box = joinBoxes([outline.frame, ...cities.map(({ at: [x, y] }) => [x - 60, y - 60, 120, 120])]);
+    const rgb = colors.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
+    place(heatImage, box);
+    heatImage.setAttribute('href', paintHeat(heatField(cities.map((c) => c.at), box), rgb));
+  }
+  const place = (image, [x, y, width, height]) => { for (const [k, v] of Object.entries({ x, y, width, height })) image.setAttribute(k, v); };
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawHeat);
+
   // ---------- regions ----------
   const regionAt = (e) => e.target.closest?.('[data-region]')?.dataset.region ?? null;
   svg.addEventListener('pointerover', (e) => {
@@ -178,7 +248,7 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
   let anchor = null;
   function placePopover() {
     if (popover.hidden || !anchor) return;
-    const [pw, ph] = size(), k = perPixel();
+    const [pw] = size(), k = perPixel(), ph = root.clientHeight - covered();      // above the layer switch
     const x = (anchor.x - view[0]) / k, top = (anchor.top - view[1]) / k, bottom = (anchor.bottom - view[1]) / k;
     const w = popover.offsetWidth, h = popover.offsetHeight, gap = 12;
     const below = bottom + gap + h < ph - gap;
@@ -241,7 +311,7 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
     root,
     select,
     /** A new country (or null while its file loads, with a message). */
-    setOutline(next, { label = '', text = '' } = {}) {
+    setOutline(next, { label = '', text = '', satellite = null } = {}) {
       message.textContent = text;
       message.hidden = !text;
       svg.setAttribute('aria-label', label);
@@ -256,6 +326,14 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
       pickedLine.setAttribute('d', '');
       dots.replaceChildren();
       rest.setAttribute('d', next?.rest ?? '');
+      shape.setAttribute('d', next ? [next.rest ?? '', ...Object.values(next.regions).map((r) => r.d)].join('') : '');
+      heatKey = '';
+      heatImage.removeAttribute('href');
+      satelliteImage.removeAttribute('href');
+      credit.textContent = CREDIT;
+      picture = next?.satellite ? satellite : null;
+      if (picture) place(satelliteImage, next.satellite);
+      showLayer();
       const entries = Object.entries(next?.regions ?? {});
       land.replaceChildren(...entries.map(([rid, r]) => { const p = svgEl('path', { class: 'country-map__region', d: r.d }); p.dataset.region = rid; return p; }));
       specks.replaceChildren(...entries.filter(([, r]) => Math.max(r.box[2], r.box[3]) < SPECK * 2).map(([rid, r]) => {
@@ -283,6 +361,7 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
         return dot;
       }));
       if (root.clientWidth) { firstView(); setView(first || atHome ? home : view); }
+      drawHeat();
       renderPopover();
     },
   };

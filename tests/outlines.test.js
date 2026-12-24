@@ -2,7 +2,7 @@
 // city lands inside its own region. Rebuild them with pipeline/build_outlines.py.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { CONTINENTS } from '../shared/continents.ts';
 import { distanceKm, joinBoxes, placeOnOutline } from '../shared/outlines.ts';
 import { DATA_VERSION } from './helpers.js';
@@ -28,6 +28,14 @@ describe('country outlines', () => {
         for (const id of r.near) assert.ok(regions[id]?.near.includes(rid), `${rid} and ${id} disagree about touching`);
       }
     }
+  });
+  test('satellite pictures: one for every country whose file asks for it, small, and no strays (D86)', () => {
+    const pictures = new URL(`../app/public/satellite/v${DATA_VERSION}/`, import.meta.url);
+    const wanted = readdirSync(DIR).map((f) => f.replace('.json', '')).filter((cc) => read(cc).satellite).sort();
+    assert.deepEqual(readdirSync(pictures).map((f) => f.replace('.webp', '')).sort(), wanted, 'run: .venv/bin/python pipeline/build_satellite.py');
+    assert.ok(wanted.length > 200);
+    assert.equal(read('MC').satellite, null, 'Monaco is too small for this imagery');
+    for (const cc of wanted) assert.ok(statSync(new URL(`${cc}.webp`, pictures)).size < 400_000, cc);
   });
   test('neighbours', () => {
     const { regions } = read('FR');

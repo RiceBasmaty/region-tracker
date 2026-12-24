@@ -6,6 +6,7 @@ which is committed and shipped with the app:
 
   {"center": [lon, lat], "unit": m, "origin": [x, y],   how to place a city (shared/outlines.ts)
    "frame": [x, y, w, h],                               what to show first (far-off islands left out)
+   "satellite": [x, y, w, h] or null,                   what satellite/v<VERSION>/<CC>.webp shows; null: too small
    "rest": svg path or null,                            land that belongs to no region (north-east Greenland)
    "regions": {"NO-03": {"d": svg path, "box": [x, y, w, h], "near": [neighbour ids],
                          "mark": svg path in a 60x40 box}}}
@@ -40,6 +41,8 @@ FRAME = 1000              # longest side of the first view, in file units
 TOLERANCE = 0.9           # simplification, in file units (about half a pixel on a laptop)
 MIN_IN_REGIONS = 0.7       # regions cover less of the land than this: draw the rest too (Greenland, Seychelles).
                           # Smaller gaps are lakes counted in the country's area (Malawi), not land.
+PICTURE_MARGIN = 300      # file units around the first view that the satellite picture may still cover
+MIN_PICTURED = 60_000     # metres; a smaller country is only a few blurred dots in 500 m imagery
 MARK = (60, 40)           # the flag frame is 3:2
 MARK_PAD = 5
 EARTH = 6371008.8
@@ -302,8 +305,14 @@ def build(cc):
         b = grid[n].bounds
         regions[i] = {"d": d, "box": [round(b[0]), round(b[1]), max(1, round(b[2] - b[0])), max(1, round(b[3] - b[1]))],
                       "near": near[i], "mark": mark(cc, i)}
+    # The part the satellite picture covers (build_satellite.py): the whole drawing, but not far beyond the first view.
+    boxes = np.array([g.bounds for g in grid] + ([[0, 0, (x1 - x0) / unit, (y1 - y0) / unit]] if rest is not None else []))
+    west, north = np.maximum(boxes[:, :2].min(axis=0), -PICTURE_MARGIN).round().astype(int)
+    east, south = np.minimum(boxes[:, 2:].max(axis=0), FRAME + PICTURE_MARGIN).round().astype(int)
+    picture = [int(v) for v in (west, north, east - west, south - north)] if unit * FRAME >= MIN_PICTURED else None
     data = {"center": center, "unit": round(unit, 3), "origin": [round(x0), round(y0)],
-            "frame": [0, 0, round((x1 - x0) / unit), round((y1 - y0) / unit)], "rest": path(shapely.simplify(shapely.transform(rest, lambda p: (p - [x0, y0]) / unit), TOLERANCE)) if rest is not None else None,
+            "frame": [0, 0, round((x1 - x0) / unit), round((y1 - y0) / unit)], "satellite": picture,
+            "rest": path(shapely.simplify(shapely.transform(rest, lambda p: (p - [x0, y0]) / unit), TOLERANCE)) if rest is not None else None,
             "regions": regions}
     OUT.mkdir(parents=True, exist_ok=True)
     text = json.dumps(data, separators=(",", ":"), ensure_ascii=False)

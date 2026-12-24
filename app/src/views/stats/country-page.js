@@ -1,14 +1,15 @@
 // One country (/stats/NO): how much of it you've seen, its drawn map, every region with its flag,
 // and your cities there. All numbers come from shared/stats.ts countryDetail.
-import { countryDetail, displayPercent } from '../../../../shared/stats.ts';
-import { loadOutline } from '../../data/meta.js';
+import { citiesBySize, countryDetail, displayPercent } from '../../../../shared/stats.ts';
+import { loadOutline, satelliteUrl } from '../../data/meta.js';
+import { loadRegionPlaces } from '../../data/region-places.js';
 import { createCountryMap } from '../../ui/country-map.js';
 import { distance, el, formatArea, formatNumber, plural } from '../../ui/format.js';
 import { icon } from '../../ui/icons.js';
 import { regionBar, regionFlag, statsLink } from './parts.js';
 
 const FIRST_CITIES = 8;
-const FIRST_UNVISITED = 24;
+const FIRST_UNVISITED = 6;
 
 export function createCountryPage(ctx) {
   let cc = null;
@@ -16,6 +17,8 @@ export function createCountryPage(ctx) {
   let outlineError = false;
   let flagsDone = false;       // the flag list loaded, or failed for good: stop waiting for it
   let detail = null;
+  let population = new Map();  // cityId → inhabitants, for the cities of the regions asked for so far
+  let asked = new Set();       // those regions
   let selected = null;
   let allCities = false;
   let allUnvisited = false;
@@ -23,7 +26,6 @@ export function createCountryPage(ctx) {
 
   const flagOf = (rid, size) => regionFlag(rid, cc, { flags: ctx.getFlags(), flagsDone, outline }, size);
   const citiesText = (r) => plural(r.cities.length, 'city', 'cities');
-  const notYet = (r) => (r.nextTo ? `Next to ${r.nextTo}` : 'Not yet');
 
   const map = createCountryMap({
     describe(rid) {
@@ -32,7 +34,7 @@ export function createCountryPage(ctx) {
       const names = r.cities.slice(0, 4).map((c) => c.name).join(', ');
       const more = r.cities.length > 4 ? ` and ${r.cities.length - 4} more` : '';
       return { name: r.name, flag: () => flagOf(rid, 'sm'),
-        text: r.cities.length ? `${citiesText(r)}: ${names}${more}` : r.nextTo ? `Not visited yet, next to ${r.nextTo}` : 'Not visited yet' };
+        text: r.cities.length ? `${citiesText(r)}: ${names}${more}` : 'Not visited yet' };
     },
     onSelect(rid) { markSelected(rid); },
     onOpen: (city) => ctx.showOnMap(city),
@@ -71,7 +73,7 @@ export function createCountryPage(ctx) {
     const next = unvisited[0];
     const note = !visited.length ? 'You haven’t been here yet'
       : !unvisited.length ? (row.totalRegions === 1 ? null : 'Every region explored')
-        : next.nextTo ? `Next closest: ${next.name}, next to ${next.nextTo}` : `Next closest: ${next.name}`;
+        : `Next closest: ${next.name}`;
     return el('section', { className: 'country__progress', 'aria-label': 'Regions explored' },
       el('p', { className: 'country__count' },
         el('span', { className: 'country__figure', text: formatNumber(row.visitedRegions) }),
@@ -98,15 +100,14 @@ export function createCountryPage(ctx) {
     flagOf(r.regionId),
     el('span', { className: 'region-row__text' },
       el('span', { className: 'region-row__name', text: r.name }),
-      el('span', { className: 'region-row__meta' }, r.cities.length ? el('i', { className: 'heat-dot', dataset: { heat: String(r.heat) } }) : null, r.cities.length ? citiesText(r) : notYet(r))));
+      r.cities.length ? el('span', { className: 'region-row__meta' }, el('i', { className: 'heat-dot', dataset: { heat: String(r.heat) } }), citiesText(r)) : null));
     regionButtons.set(r.regionId, button);
     return el('li', {}, button);
   }
 
   function regions({ visited, unvisited }) {
     regionButtons.clear();
-    const picked = unvisited.findIndex((r) => r.regionId === selected);
-    const shown = allUnvisited || picked >= FIRST_UNVISITED || unvisited.length <= FIRST_UNVISITED + 4 ? unvisited : unvisited.slice(0, FIRST_UNVISITED);
+    const shown = allUnvisited ? unvisited : unvisited.slice(0, FIRST_UNVISITED);
     const group = (title, list, total) => (list.length ? [
       el('h3', { className: 'country__group' }, title, el('span', { className: 'mono', text: formatNumber(total) })),
       el('ul', { className: 'region-grid' }, ...list.map(regionButton))] : []);
@@ -114,7 +115,16 @@ export function createCountryPage(ctx) {
       el('h2', { className: 'country__title', id: 'country-regions', text: 'Regions' }),
       el('p', { className: 'country__note', text: 'Pick one to find it on the map' }),
       ...group('Explored', visited, visited.length), ...group('Not yet', shown, unvisited.length),
-      shown.length < unvisited.length ? el('button', { type: 'button', className: 'link-button', text: `Show all ${unvisited.length}`, onClick: () => { allUnvisited = true; draw(); } }) : null);
+      showAll(unvisited.length, FIRST_UNVISITED, allUnvisited, 'regions', () => { allUnvisited = !allUnvisited; draw(); }));
+  }
+
+  /** "Show all 14" / "Show fewer" under a list that starts short; nothing if it all fits. */
+  function showAll(total, first, open, what, onClick) {
+    if (total <= first) return null;
+    const button = el('button', { type: 'button', className: 'link-button', 'aria-expanded': String(open), text: open ? 'Show fewer' : `Show all ${formatNumber(total)}`,
+      onClick: () => { onClick(); content.querySelector(`[data-toggle="${what}"]`)?.focus({ preventScroll: open === false }); } });
+    button.dataset.toggle = what;
+    return button;
   }
 
   async function remove(v) {
@@ -134,17 +144,31 @@ export function createCountryPage(ctx) {
 
   function cities({ cities: list, visited }) {
     const region = new Map(visited.map((r) => [r.regionId, r]));
-    const shown = allCities || list.length <= FIRST_CITIES + 2 ? list : list.slice(0, FIRST_CITIES);
+    const sorted = citiesBySize(list, population);
+    const shown = allCities ? sorted : sorted.slice(0, FIRST_CITIES);
     return el('section', { 'aria-labelledby': 'country-cities' },
       el('h2', { className: 'country__title', id: 'country-cities', text: 'Cities' }),
-      list.length ? el('p', { className: 'country__note', text: `${formatNumber(list.length)} visited, newest first` })
+      list.length ? el('p', { className: 'country__note', text: `${formatNumber(list.length)} visited, largest first` })
         : el('p', { className: 'country__note', text: 'Add a city you’ve visited, and its region fills in here and on the map.' }),
       list.length ? el('ul', { className: 'plain-list city-lines' }, ...shown.map((v) => cityRow(v, region.get(v.regionId)?.heat ?? 1, region.get(v.regionId)?.name ?? v.regionId))) : null,
-      shown.length < list.length ? el('button', { type: 'button', className: 'link-button', text: `Show all ${formatNumber(list.length)}`, onClick: () => { allCities = true; draw(); } }) : null);
+      showAll(list.length, FIRST_CITIES, allCities, 'cities', () => { allCities = !allCities; draw(); }));
+  }
+
+  /** Saved cities don't hold their population; the map data does, one small file per region. */
+  function loadPopulation() {
+    const next = detail.visited.map((r) => r.regionId).filter((rid) => !asked.has(rid));
+    if (!next.length) return;
+    const country = cc, known = population, regionsAsked = asked;
+    for (const rid of next) regionsAsked.add(rid);
+    Promise.allSettled(next.map((rid) => loadRegionPlaces(rid).then((places) => { for (const p of places) known.set(p.cityId, p.population); })))
+      .then((results) => {
+        results.forEach((r, i) => { if (r.status === 'rejected') regionsAsked.delete(next[i]); });   // asked again at the next change
+        if (cc === country) draw({ retry: false });
+      });
   }
 
   // ---------- page ----------
-  function draw() {
+  function draw({ retry = true } = {}) {
     const meta = ctx.getMeta();
     loading.hidden = Boolean(meta);
     content.hidden = !meta;
@@ -164,11 +188,13 @@ export function createCountryPage(ctx) {
     if (focusRid) regionButtons.get(focusRid)?.focus({ preventScroll: true });
     else if (active) content.querySelector('.link-button, .button')?.focus({ preventScroll: true });
     drawMap();
+    if (retry) loadPopulation();
   }
 
   function drawMap() {
     map.setOutline(outline, {
       label: `Map of ${detail.row.name}: ${detail.row.visitedRegions} of ${plural(detail.row.totalRegions, 'region', 'regions')} visited. The list on this page has the same information.`,
+      satellite: satelliteUrl(cc),
       text: outline ? '' : outlineError ? 'The map of this country didn’t load. Check your connection and open the page again.' : 'Drawing the map…',
     });
     map.setVisited({ heat: new Map(detail.visited.map((r) => [r.regionId, r.heat])), cities: detail.cities });
@@ -180,6 +206,8 @@ export function createCountryPage(ctx) {
     outlineError = false;
     selected = null;
     allCities = allUnvisited = false;
+    population = new Map();
+    asked = new Set();
     loadOutline(cc).then((o) => { if (cc === next) { outline = o; draw(); } })
       .catch((err) => { console.warn('[outline]', next, err); if (cc === next) { outlineError = true; draw(); } });
   }

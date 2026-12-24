@@ -24,6 +24,8 @@ export interface CountryOutline {
   origin: [number, number];
   /** What to show first: the main land, without far-off islands. */
   frame: Box;
+  /** What the country's satellite picture shows; null where the imagery is too coarse for so small a country. */
+  satellite: Box | null;
   /** Land that belongs to no region (north-east Greenland); drawn under the regions. */
   rest: string | null;
   regions: Record<RegionId, RegionOutline>;

@@ -163,8 +163,6 @@ export interface CountryRegion {
   cities: Visit[];
   /** 0-5, the map's shade (D73). */
   heat: number;
-  /** For a region not visited yet: a visited region it touches. */
-  nextTo: string | null;
 }
 
 export interface CountryDetail {
@@ -181,6 +179,14 @@ export interface CountryDetail {
   furthest: { from: Visit; to: Visit; km: number } | null;
 }
 
+/** A region while the list is being put in order: does it touch a visited one, and how far is your nearest city? */
+type Ranked = CountryRegion & { touches: boolean; km: number };
+
+/** Largest first. Cities whose population isn't known (yet) come last, by name. */
+export function citiesBySize(cities: readonly Visit[], population: ReadonlyMap<string, number>): Visit[] {
+  return [...cities].sort((a, b) => (population.get(b.cityId) ?? -1) - (population.get(a.cityId) ?? -1) || a.name.localeCompare(b.name));
+}
+
 /** Everything on a country's page. `outlines` (who touches whom) may still be loading. */
 export function countryDetail(visits: readonly Visit[], cc: CountryIso, meta: { countries: Countries; regions: Regions }, outlines: Record<RegionId, Pick<RegionOutline, 'near'>> | null = null): CountryDetail | null {
   const country = meta.countries[cc];
@@ -191,16 +197,14 @@ export function countryDetail(visits: readonly Visit[], cc: CountryIso, meta: { 
   const inRegion = deriveVisited(mine).regions;
   const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name);
 
-  const all = Object.entries(own).map(([regionId, r]): CountryRegion & { km: number } => {
+  const all = Object.entries(own).map(([regionId, r]): Ranked => {
     const cities = (inRegion.get(regionId) ?? []).slice().sort(byName);
-    // Of the visited regions it touches, the one you know best.
-    const touching = cities.length ? [] : (outlines?.[regionId]?.near ?? []).filter((id) => inRegion.has(id))
-      .sort((a, b) => inRegion.get(b)!.length - inRegion.get(a)!.length || (own[a]?.name ?? a).localeCompare(own[b]?.name ?? b));
+    const touches = !cities.length && (outlines?.[regionId]?.near ?? []).some((id) => inRegion.has(id));
     const [lon, lat] = r.label ?? [0, 0];
     const km = r.label && !cities.length ? mine.reduce((min, v) => Math.min(min, distanceKm(v, { lon, lat })), Infinity) : Infinity;
-    return { regionId, name: r.name, cities, heat: heatStep(cities.length), nextTo: touching.length ? own[touching[0]]?.name ?? null : null, km };
+    return { regionId, name: r.name, cities, heat: heatStep(cities.length), touches, km };
   });
-  const plain = ({ km: _, ...r }: CountryRegion & { km: number }): CountryRegion => r;
+  const plain = ({ km: _, touches: _t, ...r }: Ranked): CountryRegion => r;
 
   // Every pair, so it compares cheap 3D points and works out one real distance at the end.
   const points = mine.map((v) => {
@@ -220,7 +224,7 @@ export function countryDetail(visits: readonly Visit[], cc: CountryIso, meta: { 
     landShare: landShare(mine, own),
     visited: all.filter((r) => r.cities.length).sort((a, b) => b.cities.length - a.cities.length || byName(a, b)).map(plain),
     unvisited: all.filter((r) => !r.cities.length)
-      .sort((a, b) => Number(!a.nextTo) - Number(!b.nextTo) || (a.km === b.km ? 0 : a.km - b.km) || byName(a, b)).map(plain),
+      .sort((a, b) => Number(b.touches) - Number(a.touches) || (a.km === b.km ? 0 : a.km - b.km) || byName(a, b)).map(plain),
     cities: mine.slice().sort((a, b) => b.addedAt.localeCompare(a.addedAt)),
     furthest,
   };

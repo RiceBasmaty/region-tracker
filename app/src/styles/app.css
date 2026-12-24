@@ -480,18 +480,28 @@ body[data-route]:not([data-route="map"]) .map-area { visibility: hidden; }
 .country-map__drawing { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; user-select: none; -webkit-user-select: none; }
 .country-map__drawing.is-dragging { cursor: grabbing; }
 .country-map__rest { fill: var(--map-land); stroke: var(--map-region-line); stroke-width: 0.7; vector-effect: non-scaling-stroke; opacity: 0.6; }
+.country-map__base { fill: var(--map-land); pointer-events: none; }
+.country-map__layer { opacity: 0; pointer-events: none; transition: opacity var(--duration-fast) var(--easing); }
+.country-map[data-layer="heat"] .country-map__layer--heat, .country-map[data-layer="satellite"] .country-map__layer--satellite { opacity: 1; }
 .country-map__region { fill: var(--map-land); stroke: var(--map-country-line); stroke-width: 0.7; stroke-linejoin: round; vector-effect: non-scaling-stroke; cursor: pointer; }
 .country-map__region[data-heat="1"] { fill: var(--map-heat-1); }
 .country-map__region[data-heat="2"] { fill: var(--map-heat-2); }
 .country-map__region[data-heat="3"] { fill: var(--map-heat-3); }
 .country-map__region[data-heat="4"] { fill: var(--map-heat-4); }
 .country-map__region[data-heat="5"] { fill: var(--map-heat-5); }
+.country-map:not([data-layer="regions"]) .country-map__region { fill: transparent; }
+.country-map[data-layer="satellite"] .country-map__region { stroke: var(--map-satellite-line); }
+.country-map[data-layer="satellite"] .country-map__rest { fill: transparent; }
+.country-map[data-layer="heat"] circle.country-map__region { fill: var(--map-land); }
 .country-map__edge { fill: none; stroke: var(--map-hover-line); stroke-width: 1.2; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
 .country-map__edge--selected { stroke: var(--map-selected-line); stroke-width: 1.6; }
 .country-map__city { fill: var(--map-city-dot); stroke: var(--map-city-dot-stroke); stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: pointer; }
 .country-map__name { position: absolute; top: var(--gutter); left: var(--gutter); max-width: 60%; padding: var(--space-2) var(--space-3); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); pointer-events: none; }
 .map-buttons.country-map__zoom { display: flex; position: absolute; top: calc(var(--gutter) + env(safe-area-inset-top)); right: var(--gutter); }
-.country-map__legend { position: absolute; left: var(--gutter); bottom: var(--gutter); padding: var(--space-2) var(--space-4); }
+.country-map[data-layer="satellite"] .country-map__edge { stroke: var(--map-satellite-pick); }
+.country-map__bar { position: absolute; left: var(--gutter); bottom: var(--gutter); display: flex; align-items: center; gap: var(--space-4); max-width: calc(100% - var(--gutter) * 2); padding: var(--space-1) var(--space-4) var(--space-1) var(--space-1); }
+.country-map__legend[hidden], .country-map__credit[hidden] { display: none; }
+.country-map__credit { color: var(--color-text-muted); font-size: var(--font-size-xs); }
 .country-map__message { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: var(--space-8); color: var(--color-text-muted); font-size: var(--font-size-sm); text-align: center; pointer-events: none; }
 .country-map__message[hidden], .country-map__popover[hidden], .country-map__name[hidden] { display: none; }
 .country-map__popover { position: absolute; width: var(--popover-width); padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-card); }
@@ -500,7 +510,8 @@ body[data-route]:not([data-route="map"]) .map-area { visibility: hidden; }
 .country-map__popover-text { margin: var(--space-2) 0 var(--space-3); color: var(--color-text-muted); font-size: var(--font-size-sm); }
 @media (max-width: 1024px) {
   .country-map { border-radius: 0; box-shadow: none; }
-  .country-map__legend { display: none; }
+  .country-map__legend, .country-map__credit { display: none; }
+  .country-map__bar { bottom: calc(var(--sheet-overlap) + var(--gutter)); padding: var(--space-1); }
 }
 
 /* Stats: every page is a column of blocks */

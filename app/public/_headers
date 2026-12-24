@@ -15,6 +15,10 @@
 /outlines/*
   Cache-Control: public, max-age=86400
 
+# Satellite pictures (D86): the same rule.
+/satellite/*
+  Cache-Control: public, max-age=86400
+
 # Map fonts change only with the font build; a week is safe.
 /fonts/*
   Cache-Control: public, max-age=604800
