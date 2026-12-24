@@ -1,3 +1,5 @@
 {
-  "countries": {}
+  "countries": {
+    "NO": { "file": "satellite-NO-d3d33d5b55a8.pmtiles", "zoom": [5, 11] }
+  }
 }

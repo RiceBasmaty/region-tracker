@@ -607,6 +607,39 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
   await ctx.close();
 }
 {
+  const { ctx, page } = await open({}, { init: () => localStorage.setItem('utmark:country-map', 'satellite') });
+  await check('sharp satellite: tiles load only when you zoom in, credit ESA, and a failed one keeps the picture', async () => {
+    let asked = 0;
+    page.on('request', (r) => { if (r.url().includes('/fixtures/satellite-NO-')) asked++; });
+    await page.goto(`${url}stats/NO`);
+    await page.waitForSelector('.country-map__region[data-region="NO-46"]');
+    await page.waitForSelector('.country-map__layer--satellite[href]', { state: 'attached' });
+    assert.match(await page.textContent('.country-map__bar'), /ESA WorldCover/);
+    const zoomIn = async (steps) => {
+      const at = await page.$eval('.country-map__region[data-region="NO-46"]', (e) => { const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
+      await page.mouse.move(at.x, at.y);
+      for (let i = 0; i < steps; i++) { await page.mouse.wheel(0, -200); await page.waitForTimeout(30); }
+    };
+    assert.equal(asked, 0, 'no tiles before you zoom in');
+    await zoomIn(6);
+    await page.waitForSelector('.country-map.is-sharp', { timeout: 20_000 });
+    assert.ok(asked > 0 && asked < 40, `${asked} requests`);
+    await page.screenshot({ path: `${SHOTS}desktop-stats-country-sharp.png` });
+    await page.click('.country-map__bar >> text=Regions');
+    assert.equal(await page.locator('.country-map.is-sharp').count(), 0);
+
+    await page.route('**/fixtures/satellite-*', (r) => r.abort('failed'));
+    await page.goto(`${url}stats/NO`);
+    await page.waitForSelector('.country-map__region[data-region="NO-46"]');
+    await page.click('.country-map__bar >> text=Satellite');
+    await zoomIn(6);
+    await page.waitForSelector('.country-map__bar >> text=didn’t load', { timeout: 20_000 });
+    assert.ok(await page.locator('.country-map__layer--satellite[href]').count() === 1);
+    assert.deepEqual(page.errors, []);
+  });
+  await ctx.close();
+}
+{
   const { ctx, page } = await open();
   await check('country map: click, drag, zoom; not visited, unknown address, drawing fails to load', async () => {
     await page.goto(`${url}stats/PT`);

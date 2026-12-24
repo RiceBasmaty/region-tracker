@@ -53,7 +53,7 @@ BLOCK_LEVELS = 2                # one job = one tile this many zooms above the l
 WORKERS = 8                     # mostly waiting for downloads, so more than there are processors
 QUALITY = 76
 UNIT = 40_075_017 / GRID        # metres in a world unit at the equator
-NARROW = 6000                   # metres: water up to twice this wide between two shores is shown
+NARROW = 10_000                 # metres: water up to twice this wide between two shores is shown, and all enclosed water
 STRIP = 300                     # metres of sea shown along an open coast
 CREDIT = '<a href="https://esa-worldcover.org">ESA WorldCover</a> 2021, contains modified Copernicus Sentinel data'
 
@@ -183,13 +183,27 @@ def webp(pixels):
     return b.getvalue()
 
 
-CC, LAND, LAST = None, None, None
+CC, LAND, LAST, POOLS = None, None, None, None
 
 
-def start(cc, land, last):
-    global CC, LAND, LAST
-    CC, LAND, LAST = cc, shapely.from_wkb(land), last
+def start(cc, land, last, pools):
+    global CC, LAND, LAST, POOLS
+    CC, LAND, LAST, POOLS = cc, shapely.from_wkb(land), last, shapely.from_wkb(pools)
     shapely.prepare(LAND)
+
+
+def middle_latitude(land):
+    return mercator_lat((land.bounds[1] + land.bounds[3]) / 2 / GRID)
+
+
+def enclosed(land):
+    """The middles of wide fjords and bays: water left open inside once the narrow parts are filled.
+    Found on the whole country at once, because one block can't tell a bay from the sea."""
+    reach = NARROW / (UNIT * math.cos(math.radians(middle_latitude(land))))
+    rough = land.simplify(reach / 40)
+    shape = rough.buffer(reach, quad_segs=6).buffer(-reach, quad_segs=6).union(rough)
+    holes = [shapely.Polygon(r) for p in shapely.get_parts(shape) for r in p.interiors]
+    return shapely.union_all(holes).buffer(reach / 10)
 
 
 def touches(z, x, y):
@@ -211,6 +225,7 @@ def inside(west, south, east, north, x, y, s, px):
     # Our borders are too coarse to draw a coast at this zoom, so the picture does: grow the land over
     # its fjords, straits and bays, shrink it back to just outside the coast, and leave the neighbours out.
     shape = ours.buffer(reach, quad_segs=6).buffer(strip - reach, quad_segs=6).union(ours)
+    shape = shape.union(POOLS)
     if shapes:
         shape = shape.difference(shapely.union_all(list(shapes.values())))
     if shape.is_empty:
@@ -267,10 +282,11 @@ def halve(image):
 def build(cc):
     land = country_shapes(cc, {cc}, 20_000, "countries")[cc]
     last = last_zoom(land)
+    pools = enclosed(land)
     land = land.buffer(NARROW / UNIT)                 # blocks with only narrow water in them count too
     top = last - BLOCK_LEVELS
     s = GRID / 2 ** top
-    start(cc, land.wkb, last)
+    start(cc, land.wkb, last, pools.wkb)
     x0, y0, x1, y1 = (int(v // s) for v in land.bounds)
     jobs = [(top, x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1) if touches(top, x, y)]
     print(f"{cc}: zoom {FIRST_ZOOM} to {last}, {len(jobs)} blocks", flush=True)
@@ -283,7 +299,7 @@ def build(cc):
             db.execute("insert into tiles values (?, ?)", (zxy_to_tileid(z, x % 2 ** z, y), data))
 
         level = {}
-        with Pool(WORKERS, maxtasksperchild=40, initializer=start, initargs=(cc, land.wkb, last)) as pool:
+        with Pool(WORKERS, maxtasksperchild=40, initializer=start, initargs=(cc, land.wkb, last, pools.wkb)) as pool:
             for n, ((_, x, y), tiles, image) in enumerate(pool.imap_unordered(block, jobs), 1):
                 for t in tiles:
                     keep(*t)
