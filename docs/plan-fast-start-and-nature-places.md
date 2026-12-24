@@ -47,7 +47,7 @@ Timeline file ┼─► Match to a place ─► Review screen ──────
 Photos ─► Photo checks ─┘
 ```
 
-## Nature places (data field in MVP 4, feature after launch)
+## Nature places (built right after Statistics, before accounts; D85)
 
 - **What:** national parks and large protected areas, mountains and volcanoes, lakes, glaciers, waterfalls, canyons, islands without towns, famous natural sites. Only well-known ones (ranked by the number of Wikipedia languages).
 - **Model:** a visit gains `kind: 'city' | 'nature'`. Ids: `gn:<geonames id>` for cities, `wd:<Wikidata QID>` for nature places. Identity stays user + place id (D53). Rule 1 reads "the place is the source of truth"; regions and countries stay derived.
@@ -57,3 +57,19 @@ Photos ─► Photo checks ─┘
 - **Map:** own markers when zoomed in (peak, leaf…), same tap → Add popup.
 - **Stats:** the Cities page becomes Places (`/stats/places`) with a City / Nature filter. A dedicated nature section (count, records such as highest summit) may come later.
 - **No free pins:** "I was here" anywhere stays ruled out (D35).
+
+### Technical plan and design (2026-12-24, DECISIONS D82–D84)
+
+Clickable concept: [Utmark nature places](https://claude.ai/artifact/NN7hmXHeAWy987XQ8tarKr). The source (D82), the border question (D83) and the design (D84) are decided. Where they differ from the list above, the newer text wins: one triangle on the map instead of an icon per type.
+
+Build steps:
+
+1. **List:** a pipeline script reads Wikidata (type, names, number of Wikipedia languages), joins Overture's `base` theme (`land`, `land_use`, `water`) by Wikidata id, adds region ids, and marks places on a country border with their candidate regions. Overrides in a small data file.
+2. **Checks:** Yellowstone → `US-WY`, Everest → Nepal and China, the hand-picked famous places all present.
+3. **Core:** `kind` on visits; derived regions and statistics count both kinds, cities stay a separate number.
+4. **App:** search, markers, Add card, then Places, Records and the country page.
+
+Before step 1:
+
+- **Allow `query.wikidata.org` and `www.wikidata.org`** in the environment's network settings.
+- **Keep our own copy of the raw map inputs.** On 2026-12-24 Overture's public storage held only releases 2026-11-18.0 and 2026-12-16.0; our pinned 2026-10-21.0 was gone. A full rebuild from scratch (data rule 5) therefore needs either a saved copy of the inputs or a newer release. The published map files are unaffected.
