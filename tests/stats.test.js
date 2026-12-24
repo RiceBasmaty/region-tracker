@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CONTINENTS, continentOf, continentBySlug } from '../shared/continents.ts';
 import { almostThere, citiesBySize, continentProgress, countryDetail, countryRows, displayPercent, exploredStep, highlights, landShare, overview } from '../shared/stats.ts';
+import { countableMeta } from '../shared/coverage.ts';
+import withoutCities from '../shared/regions-without-cities.json' with { type: 'json' };
+import versions from '../data/data-version.json' with { type: 'json' };
 import { removeVisit, stats, toVisit } from '../shared/visits.ts';
 
 const unMembers = readFileSync(new URL('../data/un-member-states.txt', import.meta.url), 'utf8')
@@ -84,6 +87,22 @@ describe('stats pages', () => {
     assert.deepEqual(list([paris]), []);                                       // 3 left
     const done = [paris, rennes, visit('Ajaccio', 'FR-20R', 41.9), visit('Nice', 'FR-PAC', 43.7)];
     assert.deepEqual(list(done), []);
+  });
+  test('regions without cities are left out of totals, "almost there" and "not yet" (D89)', () => {
+    const meta = countableMeta({ regions: REGIONS, countries: COUNTRIES }, ['FR-20R', 'GL', 'XX-GONE']);
+    assert.equal(meta.countries.FR.regions, 3);
+    assert.equal(meta.countries.GL.regions, 1, 'a place with no cities at all keeps its total');
+    assert.equal(COUNTRIES.FR.regions, 4, 'the loaded data is not changed');
+    const done = [paris, rennes, visit('Nice', 'FR-PAC', 43.7)];
+    assert.equal(countryRows(done, meta.countries).find((r) => r.countryIso === 'FR').percent, 100);
+    assert.deepEqual(almostThere(countryRows(all, meta.countries), all, meta.regions)[0], undefined);   // 3 regions: too small for the list
+    const detail = countryDetail([paris], 'FR', meta);
+    assert.deepEqual(detail.unvisited.map((r) => r.name).sort(), ['Brittany', 'Provence']);
+    assert.deepEqual(detail.uncounted.map((r) => r.name), ['Corsica']);
+  });
+  test('the list of regions without cities belongs to the current map data', () => {
+    assert.equal(withoutCities.dataVersion, versions.dataVersion);
+    assert.ok(withoutCities.regions.includes('AD-08') && !withoutCities.regions.includes('FR-IDF'));
   });
   test('highlights need two cities to compare', () => {
     assert.equal(highlights([paris], rowsOf([paris])), null);

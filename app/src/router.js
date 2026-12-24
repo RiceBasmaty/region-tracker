@@ -1,41 +1,51 @@
-// A tiny history router for the three sections (D49):
+// A tiny history router for the sections (D49, D88):
 //   /            Map
-//   /stats       Stats: the Overview
-//                /stats/world   every country (Atlas); /stats/europe = the same page at that continent,
-//                               until continents get their own page (Stats part 2)
-//                /stats/cities  the cities list
-//                /stats/FR      one country
+//   /places      Places: every country (World)
+//                /places/europe   the same page at that continent, until continents get their own page
+//                /places/list     the cities list
+//                /places/FR       one country
+//   /stats       Stats, one page
 //   /profile     Profile
+// The pages under /stats/ moved to /places/ (D88); their old addresses open the new ones.
 // Real addresses: the back button works and a link can be shared. The host serves
 // index.html for any unknown path (Cloudflare Pages does by default; Vite in dev).
 
 import { continentBySlug } from '../../shared/continents.ts';
 
-/** @typedef {{ name: 'map'|'stats'|'profile', page?: 'world'|'cities', continent?: string, country?: string, unknown?: boolean }} Route */
+/** @typedef {{ name: 'map'|'places'|'stats'|'profile', page?: 'list', continent?: string, country?: string, unknown?: boolean }} Route */
 
-// Country codes have 2-3 characters; every other Stats address is a longer word, so they never collide (D66).
+// Country codes have 2-3 characters; every other Places address is a longer word, so they never collide (D66).
 const COUNTRY = /^[A-Za-z0-9]{2,3}$/;
+const MOVED = { world: '', cities: 'list' };
+
+/** One part under /places/. @returns {Route|null} */
+function parsePlace(part) {
+  if (part === '') return { name: 'places' };
+  if (part === 'list') return { name: 'places', page: 'list' };
+  if (COUNTRY.test(part)) return { name: 'places', country: part.toUpperCase() };
+  if (continentBySlug(part)) return { name: 'places', continent: part };
+  return null;
+}
 
 /** @returns {Route} */
 export function parseRoute(pathname) {
   const p = decodeURIComponent(pathname).replace(/\/+$/, '') || '/';
   if (p === '/') return { name: 'map' };
+  if (p === '/places') return { name: 'places' };
   if (p === '/stats') return { name: 'stats' };
-  if (p === '/stats/world') return { name: 'stats', page: 'world' };
-  if (p === '/stats/cities') return { name: 'stats', page: 'cities' };
-  const m = p.match(/^\/stats\/([^/]+)$/);
-  if (m && COUNTRY.test(m[1])) return { name: 'stats', country: m[1].toUpperCase() };
-  if (m && continentBySlug(m[1])) return { name: 'stats', page: 'world', continent: m[1] };
   if (p === '/profile') return { name: 'profile' };
-  return { name: 'map', unknown: true };
+  const m = p.match(/^\/(places|stats)\/([^/]+)$/);
+  const place = m && parsePlace(m[1] === 'stats' && Object.hasOwn(MOVED, m[2]) ? MOVED[m[2]] : m[2]);
+  return place ?? { name: 'map', unknown: true };
 }
 
 /** @param {Route} r */
 export function routePath(r) {
-  if (r.name === 'stats') {
+  if (r.name === 'places') {
     const part = r.country ?? r.continent ?? r.page;
-    return part ? `/stats/${part}` : '/stats';
+    return part ? `/places/${part}` : '/places';
   }
+  if (r.name === 'stats') return '/stats';
   if (r.name === 'profile') return '/profile';
   return '/';
 }
@@ -71,7 +81,8 @@ export function createRouter(onChange) {
     go,
     start() {
       const r = parseRoute(location.pathname);
-      if (r.unknown) history.replaceState(null, '', '/');
+      // Unknown, moved or loosely typed addresses (/stats/fr) show the real one.
+      if (location.pathname !== routePath(r)) history.replaceState(null, '', routePath(r));
       show(r);
     },
   };

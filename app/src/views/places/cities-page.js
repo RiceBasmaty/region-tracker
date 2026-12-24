@@ -1,11 +1,11 @@
 // The cities list: every saved city with search, sort, filters, show on map, and remove with undo
-// (/stats/cities). One country's cities are on its own page (country-page.js).
+// (/places/list). One country's cities are on its own page (country-page.js).
 import { CONTINENTS, continentOf } from '../../../../shared/continents.ts';
 import { normalize } from '../../../../shared/normalize.ts';
 import { el, plural, formatNumber, formatDate } from '../../ui/format.js';
 import { icon } from '../../ui/icons.js';
 
-const PAGE = 300; // rows drawn at once; "Show more" adds the next page
+const PAGE = 100; // rows drawn at once (300 took over 0.3 s on a slow computer); "Show more" adds the next page
 
 export function createCitiesPage(ctx) {
   let query = '';

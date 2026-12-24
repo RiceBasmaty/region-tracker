@@ -21,7 +21,6 @@ import gzip
 import json
 import math
 import sys
-import urllib.request
 from collections import defaultdict
 from functools import lru_cache
 from multiprocessing import Pool
@@ -33,9 +32,9 @@ from pmtiles.reader import MmapSource, Reader
 from shapely.geometry import box, shape
 
 import config as C
+from published import source
 
 OUT = C.ROOT / "app" / "public" / "outlines" / f"v{C.DATA_VERSION}"
-CDN = f"https://data.regions.cc/v{C.DATA_VERSION}"
 GRID = 1 << 22            # world width in units; every zoom's tile grid divides it exactly
 FRAME = 1000              # longest side of the first view, in file units
 TOLERANCE = 0.9           # simplification, in file units (about half a pixel on a laptop)
@@ -48,22 +47,6 @@ MARK_PAD = 5
 EARTH = 6371008.8
 FAR_AWAY = 0.6            # land further from the main land than this share of its size...
 MAX_LEFT_OUT = 0.05       # ...is left out of the first view, if it's under 5% of the area
-
-
-def source(name):
-    """A published data file: from the local build if there is one, else from the CDN (cached)."""
-    local = C.ROOT / "dist" / "data" / f"v{C.DATA_VERSION}" / name
-    if local.exists():
-        return local
-    cached = C.PIPELINE / "cache" / "published" / name
-    if not cached.exists():
-        cached.parent.mkdir(parents=True, exist_ok=True)
-        partial = cached.with_suffix(".part")
-        request = urllib.request.Request(f"{CDN}/{name}", headers={"User-Agent": "Mozilla/5.0 (map data pipeline)"})
-        with urllib.request.urlopen(request) as res:
-            partial.write_bytes(res.read())
-        partial.rename(cached)
-    return cached
 
 
 @lru_cache(maxsize=2)

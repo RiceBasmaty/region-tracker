@@ -73,7 +73,7 @@ export interface Profile {
 /** One country's entry in countries.v<VERSION>.json, as far as shared code reads it. */
 export interface CountryMeta {
   name: string;
-  /** Number of regions the country has. */
+  /** Number of regions that count: those with a city to add (D89). */
   regions: number;
   /** UN member state (only these count as "countries", D16). */
   un: boolean;
@@ -88,4 +88,6 @@ export interface RegionMeta {
   area?: number;
   /** [lon, lat] of its name on the map. */
   label?: [number, number];
+  /** No city in our list lies in it, so it can't be filled in and doesn't count (D89, shared/coverage.ts). */
+  noCities?: boolean;
 }

@@ -20,9 +20,10 @@ export function formatArea(km2, units) {
 }
 
 /** "5 Dec 2026" */
+const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });   // slow to create: once, not per row
 export function formatDate(iso) {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
+  return Number.isNaN(d.getTime()) ? '' : DATE.format(d);
 }
 
 /** Small DOM builder: el('p', { className: 'x', text: 'y' }, ...children). Text is always set as text, never HTML. */

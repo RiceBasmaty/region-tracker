@@ -1,5 +1,7 @@
 // Region/country metadata (names, label points). Loaded after the first map frame.
 import { dataUrl, DATA_VERSION } from '../config.js';
+import { countableMeta } from '../../../shared/coverage.ts';
+import withoutCities from '../../../shared/regions-without-cities.json';
 
 async function getJson(url, { retries = 2 } = {}) {
   for (let attempt = 0; ; attempt++) {
@@ -19,7 +21,7 @@ export async function loadMeta() {
     getJson(dataUrl(`regions.v${DATA_VERSION}.json`)),
     getJson(dataUrl(`countries.v${DATA_VERSION}.json`)),
   ]);
-  return { regions, countries };
+  return countableMeta({ regions, countries }, withoutCities.regions);
 }
 
 /** Which places have a flag, and their credits (D64). Separate from loadMeta so a slow or missing

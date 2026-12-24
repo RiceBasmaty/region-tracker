@@ -47,11 +47,12 @@
   --palette-cloudberry-deep: #6e4300;
   --palette-white: #ffffff;
   /* the one colour scale (heat), chalk */
-  --palette-heat-1: #d9e6f6;
-  --palette-heat-2: #a3c4ec;
-  --palette-heat-3: #5591db;
-  --palette-heat-4: #2759b4;
-  --palette-heat-5: #251c6b;
+  --palette-heat-1: #9fc3f0;
+  --palette-heat-2: #6a9fe2;
+  --palette-heat-3: #4583d6;
+  --palette-heat-4: #234c9f;
+  --palette-heat-5: #1c1557;
+  --palette-heat-far: #3b78cd;        /* every visited region on the world view (D92) */
   --palette-heat-unlogged: #d8d5cd;
   --palette-white-soft: rgba(255, 255, 255, 0.42);
 
@@ -76,11 +77,12 @@
   --palette-night-danger-soft: #2a1514;
   --palette-night-cloudberry-soft: #2a1f0e;
   --palette-night-cloudberry: #f5b65e;
-  --palette-night-heat-1: #2a2768;
-  --palette-night-heat-2: #5237a6;
-  --palette-night-heat-3: #9b4fbf;
-  --palette-night-heat-4: #e47fa9;
-  --palette-night-heat-5: #ffd5c3;
+  --palette-night-heat-1: #5a3fb8;
+  --palette-night-heat-2: #8450c4;
+  --palette-night-heat-3: #ad52b5;
+  --palette-night-heat-4: #e887ad;
+  --palette-night-heat-5: #ffd9c8;
+  --palette-night-heat-far: #a05ad0;
   --palette-night-heat-unlogged: #34353a;
 
   --palette-edge-light: rgba(22, 25, 28, 0.12);   /* hairline around flags */
@@ -251,6 +253,7 @@
   --color-heat-3: var(--palette-heat-3);
   --color-heat-4: var(--palette-heat-4);
   --color-heat-5: var(--palette-heat-5);
+  --color-heat-far: var(--palette-heat-far);
   --color-on-heat-light: var(--palette-ink);       /* text on heat 1-3 */
   --color-on-heat-dark: var(--palette-white);      /* text on heat 4-5 */
   --shadow-sheet: 0 1px 0 rgba(22, 25, 28, 0.04), 0 18px 40px -24px rgba(22, 25, 28, 0.22);
@@ -278,6 +281,7 @@
   --map-heat-3: var(--palette-heat-3);
   --map-heat-4: var(--palette-heat-4);
   --map-heat-5: var(--palette-heat-5);
+  --map-heat-far: var(--palette-heat-far);
   --map-visited-opacity: 1;
   --map-satellite-line: var(--palette-white-soft);   /* region borders on a satellite picture, both themes */
   --map-satellite-pick: var(--palette-white);
@@ -345,6 +349,7 @@
   --color-heat-3: var(--palette-night-heat-3);
   --color-heat-4: var(--palette-night-heat-4);
   --color-heat-5: var(--palette-night-heat-5);
+  --color-heat-far: var(--palette-night-heat-far);
   --color-on-heat-light: var(--palette-white);
   --color-on-heat-dark: var(--palette-ink);
   --shadow-sheet: 0 1px 0 rgba(0, 0, 0, 0.4), 0 18px 40px -24px rgba(0, 0, 0, 0.6);
@@ -370,6 +375,7 @@
   --map-heat-3: var(--palette-night-heat-3);
   --map-heat-4: var(--palette-night-heat-4);
   --map-heat-5: var(--palette-night-heat-5);
+  --map-heat-far: var(--palette-night-heat-far);
   --map-visited-opacity: 1;
   --map-city-dot: var(--palette-night-ink);
   --map-city-dot-stroke: var(--palette-night-land);
@@ -423,6 +429,7 @@
     --color-heat-3: var(--palette-night-heat-3);
     --color-heat-4: var(--palette-night-heat-4);
     --color-heat-5: var(--palette-night-heat-5);
+    --color-heat-far: var(--palette-night-heat-far);
     --color-on-heat-light: var(--palette-white);
     --color-on-heat-dark: var(--palette-ink);
     --shadow-sheet: 0 1px 0 rgba(0, 0, 0, 0.4), 0 18px 40px -24px rgba(0, 0, 0, 0.6);
@@ -448,6 +455,7 @@
     --map-heat-3: var(--palette-night-heat-3);
     --map-heat-4: var(--palette-night-heat-4);
     --map-heat-5: var(--palette-night-heat-5);
+    --map-heat-far: var(--palette-night-heat-far);
     --map-visited-opacity: 1;
     --map-city-dot: var(--palette-night-ink);
     --map-city-dot-stroke: var(--palette-night-land);
