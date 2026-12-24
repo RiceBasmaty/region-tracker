@@ -1,0 +1,214 @@
+# Wikidata types that mean "not a nature place", even when a page is also filed as a cave, valley, bay, cape, reserve...
+# Used by pipeline/build_nature.py for the loosely filed types only (LOOSE). Mountains, lakes, waterfalls and national parks are not checked.
+type,label
+Q165,sea
+Q515,city
+Q532,village
+Q3947,house
+Q3957,town
+Q4022,river
+Q5084,hamlet
+Q12516,pyramid
+Q12783,English garden
+Q13691,artificial island
+Q16560,palace
+Q16970,church building
+Q22698,park
+Q22746,urban park
+Q23442,island
+Q29553,sanctuary
+Q32815,mosque
+Q33506,museum
+Q33837,archipelago
+Q34627,synagogue
+Q34763,peninsula
+Q39463,trading post
+Q39614,cemetery
+Q39715,lighthouse
+Q42195,petroglyph
+Q42523,atoll
+Q43229,organization
+Q43501,zoo
+Q44539,temple
+Q44613,monastery
+Q44782,port
+Q56061,administrative territorial entity
+Q57821,fortification
+Q57831,fortress
+Q74047,ghost town
+Q79007,street
+Q88291,citadel
+Q109607,ruins
+Q123705,neighborhood
+Q153813,extermination camp
+Q160742,abbey
+Q162602,river island
+Q162875,mausoleum
+Q164240,megalith
+Q167346,botanical garden
+Q170980,obelisk
+Q173387,grave
+Q182547,Roman province
+Q188040,quarry
+Q188509,suburb
+Q188913,plantation
+Q192287,administrative divisions of Russia
+Q194029,Roman road
+Q194195,amusement park
+Q200141,necropolis
+Q207524,islet
+Q215655,department of Colombia
+Q219423,mural
+Q258913,kontor
+Q272231,arboretum
+Q283202,harbor
+Q331367,submarine base
+Q337912,pilgrims' way
+Q357685,abandoned railway
+Q379158,district of Norway
+Q381885,tomb
+Q462778,insular area of the United States
+Q483453,fountain
+Q484170,commune of France
+Q486972,human settlement
+Q494721,city of Japan
+Q572995,natural region of France
+Q575759,war memorial
+Q605981,buffalo jump
+Q652812,port authority
+Q676050,old town
+Q721207,marina
+Q728937,railway line
+Q734271,mass grave
+Q783733,unincorporated territory of the United States
+Q811534,remarkable tree
+Q839954,archaeological site
+Q842402,Hindu temple
+Q846659,Jewish cemetery
+Q851517,neighborhood of Buenos Aires
+Q852190,shipwreck
+Q855747,Egyptian temple
+Q863915,inland port
+Q879050,manor house
+Q902814,border city
+Q925381,city with powiat rights in Poland
+Q949819,ship canal
+Q986177,mediterranean sea
+Q1070290,prisoner-of-war camp
+Q1081138,historic site
+Q1093829,city in the United States
+Q1107656,garden
+Q1115575,civil parish
+Q1134686,frazione
+Q1162817,geographical small region of Hungary
+Q1192403,concession
+Q1211146,rock art
+Q1230708,division in India
+Q1241568,war cemetery
+Q1258086,National Historic Site
+Q1284645,edict
+Q1322134,gulf
+Q1324633,naval base
+Q1357964,county town
+Q1402592,island group
+Q1420027,fishing port
+Q1433032,Lourdes grotto
+Q1449240,deep water port
+Q1456099,step pyramid
+Q1497364,building complex
+Q1497375,architectural ensemble
+Q1549591,big city
+Q1564373,mission station
+Q1568567,national historic site of Canada
+Q1595639,local museum
+Q1602776,harbor museum
+Q1620908,historical region
+Q1745026,naval arsenal
+Q1785071,fort
+Q1802963,mansion
+Q1851368,waterfront
+Q1967454,National Memorial of the United States
+Q1975533,Rock art of the Iberian Mediterranean Basin
+Q2087181,historic house museum
+Q2091807,tar pit
+Q2185059,outport
+Q2264924,port city
+Q2319498,architectural landmark
+Q2418896,part of the world
+Q2613100,Jain temple
+Q2659904,government organization
+Q2755753,area of London
+Q2772772,military museum
+Q2935978,irrigation canal
+Q2983893,quarter
+Q3124902,Balinese temple
+Q3184121,municipality of Brazil
+Q3199915,massacre
+Q3327862,urban commune of Morocco
+Q3327920,municipality of Venezuela
+Q3363945,archaeological park
+Q3455658,region of Vietnam
+Q3497366,whaling station
+Q3502482,cultural region
+Q3573632,historic comarca of North Catalonia
+Q3757179,parçan of Occitania
+Q3809453,planned road in Japan
+Q3867560,Italian national museum
+Q4156067,palace complex
+Q4835091,territory
+Q4946461,spa town
+Q4989906,monument
+Q5003624,memorial
+Q5150550,comarca of Galicia
+Q5327369,chōchō
+Q5393308,Buddhist temple
+Q6489113,large burgh
+Q6553474,linear park
+Q10300916,cultural heritage of China
+Q11587139,rock-cut architecture
+Q12063557,National Scenic Trail
+Q12292478,estate
+Q12404340,biblical place
+Q14752696,ancient Roman structure
+Q14839548,minor locality in Sweden
+Q15078955,urban-type settlement in Russia
+Q15239622,disputed territory
+Q15243209,historic district
+Q15310171,seaport
+Q15661340,ancient city
+Q15727816,painting series
+Q15836337,National Historical Park
+Q17334112,historical park of Thailand
+Q17431399,national museum
+Q18411786,visitor center
+Q18511725,market town
+Q18564289,cultural heritage site in Slovenia
+Q20683285,neighbourhood in Rio de Janeiro
+Q20856087,NRHP district
+Q21550442,cave temple
+Q22674925,former settlement
+Q25550691,city hall
+Q26989049,National Historic Site Administered by Parks Canada
+Q29168169,colossal statue of Jesus
+Q29549296,protected dendrological plantation in Latvia
+Q29549308,Latvian protected tree
+Q30326995,elevated park
+Q31029044,multiple enclosure hillfort
+Q37501518,Japanese-American relocation camp
+Q54074585,Tibetan Buddhist monastery
+Q55558027,local government area of South Australia
+Q56320584,prehistoric archaeological site
+Q56436498,village in India
+Q56557504,city of Iran
+Q64374896,World War II memorial
+Q67179750,trail system
+Q106435710,cave monastery
+Q111522266,liquefaction terminal
+Q112132573,museum for an artifact of industrial archaeology
+Q115154345,local authority museum
+Q123024275,California state historic park
+Q124830411,Museum of the Italian Ministry of Culture
+Q125866553,Ancient Egyptian archaeological site
+Q125866682,Ancient Egyptian necropolis
+Q131415018,long-distance hiking trail
+Q4306036,museum-reserve
