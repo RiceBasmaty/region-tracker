@@ -86,4 +86,6 @@ export interface RegionMeta {
   cc: CountryIso;
   /** Land area in km². */
   area?: number;
+  /** [lon, lat] of its name on the map. */
+  label?: [number, number];
 }

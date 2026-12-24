@@ -4,7 +4,9 @@
 import { CONTINENTS, continentOf } from './continents.ts';
 import type { Continent } from './continents.ts';
 import type { CountryIso, CountryMeta, RegionId, RegionMeta, Visit } from './types.ts';
-import { deriveVisited, isLive, stats } from './visits.ts';
+import { distanceKm } from './outlines.ts';
+import type { RegionOutline } from './outlines.ts';
+import { deriveVisited, heatStep, isLive, stats } from './visits.ts';
 import type { Stats } from './visits.ts';
 
 type Countries = Record<CountryIso, CountryMeta>;
@@ -151,5 +153,75 @@ export function overview(visits: readonly Visit[], meta: { countries: Countries;
     highlights: highlights(live, rows),
     almostThere: almostThere(rows, live, meta.regions),
     recent: [...live].sort((a, b) => b.addedAt.localeCompare(a.addedAt)).slice(0, recentCount),
+  };
+}
+
+export interface CountryRegion {
+  regionId: RegionId;
+  name: string;
+  /** Your cities in it, by name. Empty: not visited yet. */
+  cities: Visit[];
+  /** 0-5, the map's shade (D73). */
+  heat: number;
+  /** For a region not visited yet: a visited region it touches. */
+  nextTo: string | null;
+}
+
+export interface CountryDetail {
+  row: CountryRow;
+  /** Share (0-1) of the country's land that lies in visited regions. */
+  landShare: number;
+  /** Most cities first. */
+  visited: CountryRegion[];
+  /** Closest to where you've been first; by name while nothing is visited. */
+  unvisited: CountryRegion[];
+  /** Newest first. */
+  cities: Visit[];
+  /** The two cities furthest apart; null with fewer than two. */
+  furthest: { from: Visit; to: Visit; km: number } | null;
+}
+
+/** Everything on a country's page. `outlines` (who touches whom) may still be loading. */
+export function countryDetail(visits: readonly Visit[], cc: CountryIso, meta: { countries: Countries; regions: Regions }, outlines: Record<RegionId, Pick<RegionOutline, 'near'>> | null = null): CountryDetail | null {
+  const country = meta.countries[cc];
+  if (!country) return null;
+  const mine = visits.filter((v) => isLive(v) && v.countryIso === cc);
+  const row = countryRows(mine, { [cc]: country })[0];
+  const own = Object.fromEntries(Object.entries(meta.regions).filter(([, r]) => r.cc === cc));
+  const inRegion = deriveVisited(mine).regions;
+  const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name);
+
+  const all = Object.entries(own).map(([regionId, r]): CountryRegion & { km: number } => {
+    const cities = (inRegion.get(regionId) ?? []).slice().sort(byName);
+    // Of the visited regions it touches, the one you know best.
+    const touching = cities.length ? [] : (outlines?.[regionId]?.near ?? []).filter((id) => inRegion.has(id))
+      .sort((a, b) => inRegion.get(b)!.length - inRegion.get(a)!.length || (own[a]?.name ?? a).localeCompare(own[b]?.name ?? b));
+    const [lon, lat] = r.label ?? [0, 0];
+    const km = r.label && !cities.length ? mine.reduce((min, v) => Math.min(min, distanceKm(v, { lon, lat })), Infinity) : Infinity;
+    return { regionId, name: r.name, cities, heat: heatStep(cities.length), nextTo: touching.length ? own[touching[0]]?.name ?? null : null, km };
+  });
+  const plain = ({ km: _, ...r }: CountryRegion & { km: number }): CountryRegion => r;
+
+  // Every pair, so it compares cheap 3D points and works out one real distance at the end.
+  const points = mine.map((v) => {
+    const lon = (v.lon * Math.PI) / 180, lat = (v.lat * Math.PI) / 180;
+    return [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)];
+  });
+  let pair: [number, number] | null = null, widest = Infinity;
+  for (let i = 0; i < points.length; i++) {
+    for (let j = i + 1; j < points.length; j++) {
+      const dot = points[i][0] * points[j][0] + points[i][1] * points[j][1] + points[i][2] * points[j][2];
+      if (dot < widest) { widest = dot; pair = [i, j]; }
+    }
+  }
+  const furthest = pair && { from: mine[pair[0]], to: mine[pair[1]], km: distanceKm(mine[pair[0]], mine[pair[1]]) };
+  return {
+    row,
+    landShare: landShare(mine, own),
+    visited: all.filter((r) => r.cities.length).sort((a, b) => b.cities.length - a.cities.length || byName(a, b)).map(plain),
+    unvisited: all.filter((r) => !r.cities.length)
+      .sort((a, b) => Number(!a.nextTo) - Number(!b.nextTo) || (a.km === b.km ? 0 : a.km - b.km) || byName(a, b)).map(plain),
+    cities: mine.slice().sort((a, b) => b.addedAt.localeCompare(a.addedAt)),
+    furthest,
   };
 }

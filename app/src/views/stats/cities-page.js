@@ -1,24 +1,19 @@
 // The cities list: every saved city with search, sort, filters, show on map, and remove with undo
-// (/stats/cities). With a country (/stats/FR) it shows that country's progress and cities; the full
-// Country page (shape, every region) replaces that part in Stats part 2.
+// (/stats/cities). One country's cities are on its own page (country-page.js).
 import { CONTINENTS, continentOf } from '../../../../shared/continents.ts';
 import { normalize } from '../../../../shared/normalize.ts';
-import { displayPercent } from '../../../../shared/stats.ts';
 import { el, plural, formatNumber, formatDate } from '../../ui/format.js';
 import { icon } from '../../ui/icons.js';
-import { statTile } from './parts.js';
 
 const PAGE = 300; // rows drawn at once; "Show more" adds the next page
 
 export function createCitiesPage(ctx) {
-  let route = { name: 'stats', page: 'cities' };
   let query = '';
   let sort = 'recent';
   let country = '';
   let continent = '';
   let limit = PAGE;
 
-  const tiles = el('div', { className: 'tiles', role: 'list', hidden: true });
   const search = el('input', { type: 'search', className: 'field', placeholder: 'Search your cities', 'aria-label': 'Search your cities', autocomplete: 'off', spellcheck: false,
     onInput: (e) => { query = e.target.value; limit = PAGE; renderList(); } });
   const countrySelect = el('select', { className: 'field', 'aria-label': 'Country', onChange: (e) => { country = e.target.value; limit = PAGE; renderList(); } });
@@ -38,7 +33,6 @@ export function createCitiesPage(ctx) {
   const citiesTitle = el('h2', { className: 'panel__title', id: 'stats-cities', text: 'Cities' });
 
   const root = el('div', { className: 'stats-page' },
-    tiles,
     el('section', { className: 'panel', 'aria-labelledby': 'stats-cities' },
       citiesTitle,
       el('div', { className: 'toolbar' }, search, continentSelect, countrySelect, sortSelect),
@@ -48,24 +42,13 @@ export function createCitiesPage(ctx) {
   const countryName = (cc) => meta()?.countries?.[cc]?.name ?? cc;
   const regionName = (id) => meta()?.regions?.[id]?.name ?? id;
 
-  function renderTiles() {
-    tiles.hidden = !route.country;
-    if (!route.country) return;
-    const mine = (ctx.store?.visits ?? []).filter((v) => v.countryIso === route.country);
-    const regions = new Set(mine.map((v) => v.regionId)).size;
-    const total = meta()?.countries?.[route.country]?.regions;
-    tiles.replaceChildren(
-      statTile(formatNumber(mine.length), mine.length === 1 ? 'city' : 'cities'),
-      statTile(total ? `${regions} / ${total}` : formatNumber(regions), 'regions', total ? `${displayPercent(regions, total)}% of ${countryName(route.country)}` : null));
-  }
-
   function renderContinentOptions(visits) {
     const present = new Set(visits.map((v) => continentOf(v.countryIso)?.slug));
     if (continent && !present.has(continent)) continent = '';
     const options = CONTINENTS.filter((c) => present.has(c.slug));
     continentSelect.replaceChildren(el('option', { value: '', text: 'All continents' }), ...options.map((c) => el('option', { value: c.slug, text: c.name })));
     continentSelect.value = continent;
-    continentSelect.hidden = Boolean(route.country) || options.length < 2;
+    continentSelect.hidden = options.length < 2;
   }
 
   function renderCountryOptions(visits) {
@@ -76,7 +59,7 @@ export function createCitiesPage(ctx) {
     if (country && !counts.has(country)) country = '';
     countrySelect.replaceChildren(el('option', { value: '', text: 'All countries' }), ...options.map(([cc, text]) => el('option', { value: cc, text })));
     countrySelect.value = country;
-    countrySelect.hidden = Boolean(route.country) || options.length < 2;
+    countrySelect.hidden = options.length < 2;
   }
 
   function sorted(visits) {
@@ -88,8 +71,7 @@ export function createCitiesPage(ctx) {
   }
 
   function row(v) {
-    const region = regionName(v.regionId);
-    const place = route.country ? region : `${region} · ${countryName(v.countryIso)}`;
+    const place = `${regionName(v.regionId)} · ${countryName(v.countryIso)}`;
     return el('li', { className: 'city-row' },
       el('div', { className: 'city-row__text' },
         el('span', { className: 'city-row__name', text: v.name }),
@@ -108,29 +90,21 @@ export function createCitiesPage(ctx) {
 
   function renderList() {
     const all = ctx.store?.visits ?? [];
-    const scoped = route.country ? all.filter((v) => v.countryIso === route.country) : all;
     renderContinentOptions(all);
-    const onContinent = scoped.filter((v) => !continent || route.country || continentOf(v.countryIso)?.slug === continent);
-    renderCountryOptions(route.country ? all : onContinent);
+    const onContinent = all.filter((v) => !continent || continentOf(v.countryIso)?.slug === continent);
+    renderCountryOptions(onContinent);
     const q = normalize(query);
-    const filtered = onContinent.filter((v) => (!country || route.country || v.countryIso === country) && (!q || normalize(`${v.name} ${regionName(v.regionId)} ${countryName(v.countryIso)}`).includes(q)));
+    const filtered = onContinent.filter((v) => (!country || v.countryIso === country) && (!q || normalize(`${v.name} ${regionName(v.regionId)} ${countryName(v.countryIso)}`).includes(q)));
     const shown = sorted(filtered).slice(0, limit);
     list.replaceChildren(...shown.map(row));
     more.hidden = filtered.length <= shown.length;
-    empty.hidden = scoped.length > 0;
-    search.closest('.toolbar').hidden = scoped.length === 0;
-    listStatus.textContent = !scoped.length ? '' : (q || (!route.country && (country || continent))) ? `${plural(filtered.length, 'city', 'cities')} found` : '';
-    citiesTitle.textContent = scoped.length ? `Cities (${formatNumber(scoped.length)})` : 'Cities';
+    empty.hidden = all.length > 0;
+    search.closest('.toolbar').hidden = all.length === 0;
+    listStatus.textContent = !all.length ? '' : (q || country || continent) ? `${plural(filtered.length, 'city', 'cities')} found` : '';
+    citiesTitle.textContent = all.length ? `Cities (${formatNumber(all.length)})` : 'Cities';
   }
 
-  return {
-    root,
-    render(r) {
-      route = r;
-      renderTiles();
-      renderList();
-    },
-  };
+  return { root, render: renderList };
 }
 
 function removeIcon() {

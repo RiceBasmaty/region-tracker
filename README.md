@@ -15,7 +15,8 @@ Product brief and rules: [`CLAUDE.md`](CLAUDE.md). The plan for the remaining ph
 - MVP phase 2 (flags): done. Country and region flags, with the source and licence of each in Profile → Credits.
 - MVP phase 5 (design glow-up, done ahead of statistics): the Utmark design system everywhere. Left bar that folds to a rail (`[`), paper sheet, glass map controls, Utmark map style, regions shaded by how many of your cities are in them (D72–D76).
 - MVP phase 3 (statistics), part 1: built. Overview (`/stats`), World grid and table (`/stats/world`), cities list (`/stats/cities`) (D77–D79).
-- Next: statistics part 2 (Continent pages, full Country page, Records, share images). See [`ROADMAP.md`](ROADMAP.md).
+- Country page (`/stats/NO`): built. A drawn map, regions with their flags or outlines, and cities (D80–D81).
+- Next: statistics part 2 (Continent pages, Records, share images). See [`ROADMAP.md`](ROADMAP.md).
 
 ## What Phase 0 produces
 
@@ -112,6 +113,7 @@ Requirements: Linux or macOS, Python 3.11+, Node 22+, about 6 GB of free disk, a
 ```bash
 pipeline/run_all.sh            # everything: tools, download, build, tests
 pipeline/run_all.sh --clean    # same, after deleting previous output
+.venv/bin/python pipeline/build_outlines.py       # only the country drawings (20 seconds; reads the published map data)
 pipeline/run_all.sh --sample   # small test dataset: 11 countries, ~1 minute (D63); output in dist-sample/
 ```
 

@@ -189,6 +189,14 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
       if (reducedMotion()) map.jumpTo({ center: [lon, lat], zoom });
       else map.flyTo({ center: [lon, lat], zoom, speed: 1.4, curve: 1.5, essential: false });
     },
+    /** Show a whole region or country: { bbox, label } from the map data. */
+    showPlace({ bbox, label }) {
+      const [w, s, e, n] = bbox;
+      // Places across the 180th meridian have a box around the whole world: go to their middle instead.
+      if (e - w > 180) return void map.jumpTo({ center: label, zoom: 2.5 });
+      const size = Math.min(container.clientWidth, container.clientHeight);
+      map.fitBounds([[w, s], [e, n]], { padding: size * 0.12, maxZoom: 9, animate: false });
+    },
     setTheme(t) {
       for (const [layer, props] of Object.entries(themedPaint(t))) {
         for (const [k, v] of Object.entries(props)) map.setPaintProperty(layer, k, v);

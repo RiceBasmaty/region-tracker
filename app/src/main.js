@@ -266,16 +266,25 @@ function start() {
   });
 
   // ---------- sections: Map · Stats · Profile (D49) ----------
+  let mapLoaded = false;
+  rm.map.once('load', () => { mapLoaded = true; });
+  const selectRegion = (rid) => { rm.select(rid); state.selected = rid; openCard(rid); };
+  /** Go to the map and do something there, once it can. */
+  function onMap(show) {
+    router.go('/');
+    // Not map.isStyleLoaded(): that is briefly false while tiles load, long after the one 'load' event.
+    if (mapLoaded) show(); else rm.map.once('load', show);
+  }
   const views = {};
   const viewRoots = { stats: $('#view-stats'), profile: $('#view-profile') };
   const loaders = {
     stats: () => import('./views/stats-view.js').then(({ createStatsView }) => createStatsView(viewRoots.stats, {
       store: state.store, getMeta: () => state.meta, metaReady: ensureMeta, getFlags: () => state.flags, flagsReady: ensureFlags, toast,
-      showOnMap(v) {
-        router.go('/');
-        const show = () => { rm.flyTo(v); rm.select(v.regionId); state.selected = v.regionId; openCard(v.regionId); };
-        if (rm.map.isStyleLoaded()) show(); else rm.map.once('load', show);
-      },
+      getUnits: () => state.profile?.profile.units ?? 'km',
+      showOnMap(v) { onMap(() => { rm.flyTo(v); selectRegion(v.regionId); }); },
+      showRegion(rid) { onMap(() => { rm.showPlace(state.meta.regions[rid]); selectRegion(rid); }); },
+      /** The country on the map, with the search box ready for a city there. */
+      addCityIn(cc) { onMap(() => { closeCard(); rm.showPlace(state.meta.countries[cc]); }); $('#search-input').focus(); },
     })),
     profile: () => import('./views/profile-view.js').then(({ createProfileView }) => createProfileView(viewRoots.profile, {
       store: state.store, profile: state.profile, index, getMeta: () => state.meta, metaReady: ensureMeta,
@@ -289,10 +298,10 @@ function start() {
     const seq = ++routeSeq;
     document.body.dataset.route = route.name;
     nav.setSection(route.name);
-    const onMap = route.name === 'map';
-    for (const node of mapOnly) node.inert = !onMap;
+    const isMap = route.name === 'map';
+    for (const node of mapOnly) node.inert = !isMap;
     for (const [name, v] of Object.entries(views)) if (name !== route.name) v.hide();
-    if (onMap) {
+    if (isMap) {
       for (const r of Object.values(viewRoots)) r.hidden = true;
       document.title = 'Utmark';
       if (previous && previous.name !== 'map') rm.map.resize();

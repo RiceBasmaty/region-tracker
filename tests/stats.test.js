@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CONTINENTS, continentOf, continentBySlug } from '../shared/continents.ts';
-import { almostThere, continentProgress, countryRows, displayPercent, exploredStep, highlights, landShare, overview } from '../shared/stats.ts';
+import { almostThere, continentProgress, countryDetail, countryRows, displayPercent, exploredStep, highlights, landShare, overview } from '../shared/stats.ts';
 import { removeVisit, stats, toVisit } from '../shared/visits.ts';
 
 const unMembers = readFileSync(new URL('../data/un-member-states.txt', import.meta.url), 'utf8')
@@ -106,5 +106,34 @@ describe('stats pages', () => {
   test('nothing saved: zeros, no highlights', () => {
     const o = overview([], { countries: COUNTRIES, regions: REGIONS });
     assert.deepEqual([o.totals.cities, o.landShare, o.highlights, o.almostThere.length, o.recent.length], [0, 0, null, 0, 0]);
+  });
+});
+
+describe('country page (D80)', () => {
+  const meta = { countries: COUNTRIES, regions: { ...REGIONS,
+    'FR-IDF': { ...REGIONS['FR-IDF'], label: [2.5, 48.7] }, 'FR-BRE': { ...REGIONS['FR-BRE'], label: [-3, 48.2] },
+    'FR-20R': { ...REGIONS['FR-20R'], label: [9, 42] }, 'FR-PAC': { ...REGIONS['FR-PAC'], label: [6, 44] } } };
+  const near = { 'FR-IDF': { near: ['FR-20R'] }, 'FR-BRE': { near: [] }, 'FR-20R': { near: ['FR-IDF', 'FR-PAC'] }, 'FR-PAC': { near: ['FR-20R'] } };
+  const names = (list) => list.map((r) => r.name);
+
+  test('regions: most cities first; not visited: neighbours of visited ones first, then the closest', () => {
+    const d = countryDetail(all, 'FR', meta, near);
+    assert.deepEqual(d.visited.map((r) => [r.name, r.cities.map((c) => c.name), r.heat]), [['Île-de-France', ['Paris', 'Versailles'], 2], ['Brittany', ['Rennes'], 1]]);
+    assert.deepEqual(d.unvisited.map((r) => [r.name, r.nextTo]), [['Corsica', 'Île-de-France'], ['Provence', null]]);
+    assert.deepEqual(names(countryDetail(all, 'FR', meta).unvisited), ['Provence', 'Corsica'], 'by distance while the outlines load');
+  });
+  test('numbers agree with the World page; only this country counts', () => {
+    const d = countryDetail(all, 'FR', meta, near);
+    assert.deepEqual(d.row, rowsOf(all).find((r) => r.countryIso === 'FR'));
+    assert.equal(d.landShare, 30 / 70);
+    assert.deepEqual(d.cities.map((v) => v.name), ['Rennes', 'Versailles', 'Paris']);
+    assert.deepEqual([d.furthest.from.name, d.furthest.to.name, Math.round(d.furthest.km)], ['Paris', 'Rennes', 89]);
+  });
+  test('nothing visited, one city, removed cities, unknown country', () => {
+    const empty = countryDetail([], 'FR', meta, near);
+    assert.deepEqual([names(empty.unvisited), empty.visited, empty.landShare, empty.furthest], [['Brittany', 'Corsica', 'Île-de-France', 'Provence'], [], 0, null]);
+    assert.equal(countryDetail([paris], 'FR', meta).furthest, null);
+    assert.equal(countryDetail(removeVisit([paris], paris.cityId).records, 'FR', meta).row.cities, 0);
+    assert.equal(countryDetail(all, 'ZZ', meta), null);
   });
 });

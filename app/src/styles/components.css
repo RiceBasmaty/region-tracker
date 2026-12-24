@@ -9,8 +9,8 @@
  *   Inputs     .field (text, search, select), .switch, .segmented (a choice of 2–3)
  *   Lists      .list-row (+ __text, __title, __meta, __actions), .empty
  *   Feedback   .notice (--warning, --danger), .toast, .tag, .status-dot
- *   Media      .flag (--sm, --md; --contain for square/upright flags; --none for the neutral placeholder), .icon
- *   Data       .legend (the five heat steps)
+ *   Media      .flag (--sm, --md, --lg; --contain for square/upright flags; --outline for a region's shape; --none for the neutral placeholder), .icon
+ *   Data       .legend (the five heat steps), .progress (--ink), .segments, .heat-dot
  */
 
 /* ---------- surfaces ---------- */
@@ -120,6 +120,10 @@
 }
 .chip:hover { border-color: var(--color-text); }
 .chip__plus { display: inline-grid; place-items: center; color: var(--color-text-muted); }
+
+/* A button that reads as a link ("Show all 12"). */
+.link-button { min-height: var(--control-height-sm); padding: 0; border: 0; background: none; color: var(--color-link); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); cursor: pointer; }
+.link-button:hover { text-decoration: underline; }
 
 /* ---------- inputs ---------- */
 .field {
@@ -276,11 +280,34 @@
 .flag--md { width: var(--flag-width-md); }
 .flag--contain { object-fit: contain; }   /* square and upright flags: whole, on the neutral background */
 
+.flag--lg { width: var(--flag-width-lg); }
+/* A region without a flag: its outline on white, the same in both themes. */
+.flag--outline { background: var(--color-flag-outline-bg); }
+.flag--outline path { fill: var(--color-flag-outline); fill-rule: evenodd; }
+
 .status-dot { width: var(--dot-size); height: var(--dot-size); border-radius: 50%; background: currentColor; opacity: 0.6; }
 
 /* ---------- data: progress ---------- */
 .progress { --progress: 0; display: block; height: var(--progress-height); border-radius: var(--radius-pill); background: var(--color-surface-sunk); box-shadow: inset 0 0 0 var(--border-width) var(--color-border); overflow: hidden; }
 .progress__fill { display: block; height: 100%; width: calc(var(--progress) * 100%); border-radius: inherit; background: var(--color-heat-4); }
+
+.progress--ink .progress__fill { background: var(--color-text); }
+
+/* One segment per region. */
+.segments { display: flex; gap: var(--switch-gap); height: var(--legend-swatch-height); }
+.segments i { flex: 1; min-width: 0; background: var(--color-border); }
+.segments .is-done { background: var(--color-text); }
+.segments i:first-child { border-radius: var(--radius-xs) 0 0 var(--radius-xs); }
+.segments i:last-child { border-radius: 0 var(--radius-xs) var(--radius-xs) 0; }
+.segments i:only-child { border-radius: var(--radius-xs); }
+
+/* A dot in the map's shade: how many cities (D73). */
+.heat-dot { flex: none; width: var(--dot-size); height: var(--dot-size); border-radius: 50%; background: var(--color-border-mid); }
+.heat-dot[data-heat="1"] { background: var(--color-heat-1); }
+.heat-dot[data-heat="2"] { background: var(--color-heat-2); }
+.heat-dot[data-heat="3"] { background: var(--color-heat-3); }
+.heat-dot[data-heat="4"] { background: var(--color-heat-4); }
+.heat-dot[data-heat="5"] { background: var(--color-heat-5); }
 
 /* ---------- data: the heat legend (1, 2–3, 4–5, 6–9, 10+ cities) ---------- */
 .legend { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--color-text-muted); font-size: var(--font-size-xs); white-space: nowrap; }

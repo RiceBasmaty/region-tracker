@@ -2,6 +2,24 @@
 
 Newest first within each phase. Format: decision, reason, alternatives considered.
 
+## Statistics, part 2: the country page (2026-12-24)
+
+Asked by Dmitry: a country view opened from the Atlas, like the Norway page in his design example, without visit dates and trips, with region flags instead of coats of arms.
+
+### D80. Every country has its own drawn map, shipped with the app
+- **Decision:** the country page shows a drawing (SVG), not a second live map. A script (`pipeline/build_outlines.py`) makes one small file per country, 272 in total, about 1.6 MB compressed for all of them; a visitor downloads only the country they open.
+- **Reason:** a drawing opens fast, prints and shares well, and shows only that country. Each one is drawn around its own centre, so Norway or Greenland isn't stretched the way a flat world map stretches it.
+- **Where the shapes come from:** our published map tiles, so both maps always agree, and no full map-data rebuild or upload was needed (this replaces the plan in D79). The files live in `app/public/outlines/v<map-data version>/`. A test fails if the map data moves to a new version without new drawings.
+- **Far-off islands** are drawn, but don't decide the first zoom; zooming out or dragging reaches them. **Land that belongs to no region** (north-east Greenland) is drawn faintly under the regions.
+- **Cost:** 4.7 MB more in the repository per map-data version.
+- **Alternatives:** a second MapLibre map (heavier on phones, world stretching); shapes on the data CDN (a manual upload for every fix).
+
+### D81. What the country page shows; outlines stand in for missing flags
+- **Outline flags (Dmitry):** a region without a flag we may use shows its own outline, black on white, at flag size, in both themes. Before, it showed the country's flag, which made such regions look alike. Tiny islands use their largest island, so there is always something to see. Only the country page does this for now; the map's region card still falls back to the country flag.
+- **Contents:** name and flag, continent, land area; regions explored of total; cities, % of the land, the two cities furthest apart; regions (explored, then not yet); cities with remove and Undo. No dates, no trips.
+- **"Not yet" is ordered by closeness:** neighbours of visited regions first, then by distance. That replaces the example's separate "next to explore" list.
+- **Picking a region** highlights it on the drawing and names its cities. "Open on the map" goes to the main map; "Add a city" opens the search there.
+
 ## Statistics, part 1: Overview and World (2026-12-24)
 
 Scope chosen by Dmitry on 2026-12-24: publish the redesign, then the first half of MVP 3. Part 2 is Continent pages, the full Country page with its outline, Records, and share images.
