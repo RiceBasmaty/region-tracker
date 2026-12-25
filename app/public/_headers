@@ -11,7 +11,7 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
-# Country drawings (D80): the map-data version is in the address, so a file is only replaced by a fix. A day is safe.
+# Country drawings (D80): the app asks for them with a stamp of their content (?v=…), so a redrawn file is a new address.
 /outlines/*
   Cache-Control: public, max-age=86400
 

@@ -629,7 +629,7 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     assert.equal(await layer(), 'heat');
     await page.waitForSelector('.country-map__layer--heat[href^="blob:"]', { state: 'attached' });
     assert.equal(await page.locator('.country-map__layer--satellite[href]').count(), 0, 'the satellite picture loads only when asked for');
-    const picture = page.waitForResponse((r) => /\/satellite\/.*\/NO\.webp$/.test(r.url()));
+    const picture = page.waitForResponse((r) => /\/satellite\/.*\/NO\.webp\?v=[0-9a-f]{10}$/.test(r.url()));
     await page.click('.country-map__bar >> text=Satellite');
     assert.equal((await picture).headers()['content-type'], 'image/webp');
     assert.equal(await layer(), 'satellite');
@@ -666,8 +666,12 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
   await check('sharp satellite: tiles load only when you zoom in, credit ESA, and a failed one keeps the picture', async () => {
     let asked = 0;
     page.on('request', (r) => { if (r.url().includes('/fixtures/satellite-NO-')) asked++; });
+    // A browser may still hold the first Norway drawing, from before Satellite existed, under its plain address.
+    // The app must ask for the current one by its stamp, or the Satellite button goes missing.
+    const drawing = page.waitForRequest((r) => r.url().includes('/outlines/'));
     await page.goto(`${url}places/NO`);
     await page.waitForSelector('.country-map__region[data-region="NO-46"]');
+    assert.match((await drawing).url(), /\/NO\.json\?v=[0-9a-f]{10}$/);
     await page.waitForSelector('.country-map__layer--satellite[href]', { state: 'attached' });
     assert.match(await page.textContent('.country-map__bar'), /ESA WorldCover/);
     const zoomIn = async (steps) => {

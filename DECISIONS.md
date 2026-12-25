@@ -53,6 +53,7 @@ Asked by Dmitry: a country view opened from the Atlas, like the Norway page in h
 - **Far-off islands** are drawn, but don't decide the first zoom; zooming out or dragging reaches them. **Land that belongs to no region** (north-east Greenland) is drawn faintly under the regions.
 - **Cost:** 4.7 MB more in the repository per map-data version.
 - **Alternatives:** a second MapLibre map (heavier on phones, world stretching); shapes on the data CDN (a manual upload for every fix).
+- **Saved copies (2026-12-25):** browsers keep drawings and satellite pictures for a day. A redrawn file used to keep its address, so someone who had opened the first version saw no Satellite button for up to a day. Their addresses now carry a stamp of the content, made at build time, so a new version always gets new files.
 
 ### D81. What the country page shows; outlines stand in for missing flags
 - **Outline flags (Dmitry):** a region without a flag we may use shows its own outline, black on white, at flag size, in both themes. Before, it showed the country's flag, which made such regions look alike. Tiny islands use their largest island, so there is always something to see. Only the country page does this for now; the map's region card still falls back to the country flag.
