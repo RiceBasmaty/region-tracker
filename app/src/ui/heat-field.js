@@ -1,12 +1,11 @@
-// The "Heat" picture of a country map: soft blobs around your cities, darker where they lie close
-// together. A blob's shade says how many of your cities are nearby, in the same five steps as the
-// regions (1, 2-3, 4-5, 6-9, 10+). The numbers here are pure; only `paintHeat` needs a browser.
+// The "Heat" layer of a country map: rounded areas around your cities, darker where they lie close
+// together. The shade says how many of your cities are nearby, in the same five steps as the regions
+// (1, 2-3, 4-5, 6-9, 10+). Pure numbers and shapes: the colours are in app.css.
 
 const REACH = 34;          // how far one city spreads, in drawing units (a country is 1000 across)
 const WOBBLE = 16;         // bends the edges a little, so blobs look like terrain, not circles
 const GRID = 0.5;          // values per drawing unit
 const MAX_SIDE = 700;      // values along the longest side, for countries with far-off islands
-const UPSCALE = 2;         // picture pixels per value
 export const HEAT_FROM = [0.3, 1.5, 3.5, 5.5, 9.5];   // cities nearby at which each step begins
 
 /** Smooth random numbers from 0 to 1, always the same for the same place. */
@@ -45,33 +44,61 @@ export function heatField(points, box) {
       }
     }
   }
-  return { width, height, values };
+  return { width, height, values, box };
 }
 
 /** Which step (0 = none, 1-5) a number of nearby cities falls in. */
 export const heatStepAt = (value) => HEAT_FROM.filter((from) => value >= from).length;
 
-/** The field as a picture (a PNG Blob), in five colours ([r, g, b] each) with soft edges. */
-export function paintHeat({ width, height, values }, colors) {
-  const canvas = document.createElement('canvas');
-  const w = canvas.width = width * UPSCALE, h = canvas.height = height * UPSCALE;
-  const ctx = canvas.getContext('2d');
-  const image = ctx.createImageData(w, h), out = image.data;
-  const SOFT = 0.05;       // half the width of an edge, as a share of the value where the step begins
-  for (let y = 0, o = 0; y < h; y++) {
-    const fy = Math.min(height - 1.001, y / UPSCALE), y0 = fy | 0, ty = fy - y0;
-    for (let x = 0; x < w; x++, o += 4) {
-      const fx = Math.min(width - 1.001, x / UPSCALE), x0 = fx | 0, tx = fx - x0, i = y0 * width + x0;
-      const f = (values[i] * (1 - tx) + values[i + 1] * tx) * (1 - ty) + (values[i + width] * (1 - tx) + values[i + width + 1] * tx) * ty;
-      if (f < HEAT_FROM[0] * (1 - SOFT)) continue;
-      let step = 0;
-      while (step < 4 && f >= HEAT_FROM[step + 1] * (1 - SOFT)) step++;
-      const edge = Math.min(1, (f / HEAT_FROM[step] - 1 + SOFT) / (2 * SOFT));
-      const c = colors[step], under = colors[step - 1] ?? c;
-      for (let n = 0; n < 3; n++) out[o + n] = under[n] + (c[n] - under[n]) * edge;
-      out[o + 3] = step ? 255 : 255 * edge;
+/**
+ * The area where the field reaches `level`, as an SVG path in drawing units: closed, smooth curves that
+ * stay sharp however far you zoom in (fill-rule evenodd, so holes stay open).
+ * Walks the cells of the grid ("marching squares"); every line runs with the shaded side on its left.
+ */
+export function heatPath({ width, height, values, box }, level) {
+  // One more row of nothing on every side, so a blob cut off by the grid's edge still closes.
+  const W = width + 2, H = height + 2;
+  const at = (x, y) => (x < 1 || y < 1 || x > width || y > height ? 0 : values[(y - 1) * width + x - 1]);
+  const across = (x, y) => 2 * (y * W + x), down = (x, y) => across(x, y) + 1;     // names of the grid lines a curve crosses
+  const next = new Map();
+  for (let y = 0; y < H - 1; y++) {
+    for (let x = 0; x < W - 1; x++) {
+      const va = at(x, y), vb = at(x + 1, y), vc = at(x + 1, y + 1), vd = at(x, y + 1);
+      const a = va >= level, b = vb >= level, c = vc >= level, d = vd >= level;
+      if (a === b && b === c && c === d) continue;
+      const top = across(x, y), right = down(x + 1, y), bottom = across(x, y + 1), left = down(x, y);
+      if (a === c && b === d) {                    // two opposite corners: joined or apart, by the middle of the cell
+        const joined = (va + vb + vc + vd) / 4 >= level;
+        if (a) { next.set(left, joined ? bottom : top); next.set(right, joined ? top : bottom); }
+        else { next.set(top, joined ? left : right); next.set(bottom, joined ? right : left); }
+        continue;
+      }
+      const from = b && !a ? top : c && !b ? right : d && !c ? bottom : left;
+      const to = a && !b ? top : b && !c ? right : c && !d ? bottom : left;
+      next.set(from, to);
     }
   }
-  ctx.putImageData(image, 0, 0);
-  return new Promise((done) => canvas.toBlob(done));      // encoded off the main thread
+  const sx = box[2] / width, sy = box[3] / height;
+  const point = (line) => {
+    const i = line >> 1, x = i % W, y = (i - x) / W, v = at(x, y);
+    const t = line & 1 ? (level - v) / (at(x, y + 1) - v) : (level - v) / (at(x + 1, y) - v);
+    return [box[0] + (x - 1 + (line & 1 ? 0 : t)) * sx, box[1] + (y - 1 + (line & 1 ? t : 0)) * sy];
+  };
+  const n = (v) => +v.toFixed(2);
+  let d = '';
+  while (next.size) {
+    const loop = [];
+    for (let line = next.keys().next().value; next.has(line);) {
+      loop.push(point(line));
+      const to = next.get(line);
+      next.delete(line);
+      line = to;
+    }
+    // Curves from middle to middle of the short lines, bending at each point.
+    const middle = (i) => { const p = loop[i % loop.length], q = loop[(i + 1) % loop.length]; return `${n((p[0] + q[0]) / 2)} ${n((p[1] + q[1]) / 2)}`; };
+    d += `M${middle(loop.length - 1)}`;
+    loop.forEach((p, i) => { d += `Q${n(p[0])} ${n(p[1])} ${middle(i)}`; });
+    d += 'Z';
+  }
+  return d;
 }

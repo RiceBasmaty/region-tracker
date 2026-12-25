@@ -627,7 +627,7 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     assert.equal(await layer(), 'regions');
     await page.click('.country-map__bar >> text=Heat');
     assert.equal(await layer(), 'heat');
-    await page.waitForSelector('.country-map__layer--heat[href^="blob:"]', { state: 'attached' });
+    await page.waitForSelector('.country-map__heat--1[d^="M"]', { state: 'attached' });
     assert.equal(await page.locator('.country-map__layer--satellite[href]').count(), 0, 'the satellite picture loads only when asked for');
     const picture = page.waitForResponse((r) => /\/satellite\/.*\/NO\.webp\?v=[0-9a-f]{10}$/.test(r.url()));
     await page.click('.country-map__bar >> text=Satellite');
@@ -836,15 +836,12 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     });
     // Leaving a country page while its files are still arriving must not leave its heat map to be drawn.
     const leftOver = await page.evaluate(async () => {
-      let pictures = 0;
-      const toBlob = HTMLCanvasElement.prototype.toBlob;
-      HTMLCanvasElement.prototype.toBlob = function (...args) { pictures++; return toBlob.apply(this, args); };
+      const drawn = () => performance.getEntriesByName('rt:heat-drawn').length, before = drawn();
       window.regionTracker.router.go('/places/FR');
       await new Promise((r) => setTimeout(r));
       window.regionTracker.router.go('/stats');
       await new Promise((r) => setTimeout(r, 1000));
-      HTMLCanvasElement.prototype.toBlob = toBlob;
-      return pictures;
+      return drawn() - before;
     });
     assert.equal(leftOver, 0, 'the country page kept drawing after you left it');
     assert.equal(await page.evaluate(() => window.regionTracker.state.store.visits.length), 1000);

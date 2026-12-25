@@ -64,7 +64,7 @@ Asked by Dmitry: a country view opened from the Atlas, like the Norway page in h
 
 ### D87. The country map has three layers: Heat, Regions, Satellite
 - **Decision (Dmitry):** as in his example. The page opens on Regions (Dmitry, after the review with traveller personas; it was Heat before); whichever layer you pick is remembered on the device.
-- **Heat** draws soft blobs around your cities, darker where several lie close together. The example measured days spent, which we don't record, so the shade counts **cities nearby**, in the same five steps as the regions (1, 2–3, 4–5, 6–9, 10+). "Nearby" is relative to the country's size on screen, not a fixed distance.
+- **Heat** draws rounded areas around your cities, darker where several lie close together. Their edges are drawn curves, not a picture, so they stay crisp at any zoom (2026-12-25; the first version was a small picture that blurred when enlarged). The example measured days spent, which we don't record, so the shade counts **cities nearby**, in the same five steps as the regions (1, 2–3, 4–5, 6–9, 10+). "Nearby" is relative to the country's size on screen, not a fixed distance.
 - **Satellite** is NASA's Blue Marble (public domain, credited on the map and in Profile), cut out along the country's outline. One picture per country, made by `pipeline/build_satellite.py` and shipped with the app; it's downloaded only when someone picks Satellite.
 - **Limits of Blue Marble:** a pixel is about 500 m, so it shows terrain, not streets, and gets soft when zoomed in. Countries under 60 km across (51 of 272, e.g. Monaco, Malta, Singapore) have no Satellite button.
 - **Cost:** 12 MB more in the repository.
@@ -74,6 +74,11 @@ Asked by Dmitry: a country view opened from the Atlas, like the Norway page in h
   - **Cost:** Norway is 323 MB and took 13 minutes. Going by that, the world is roughly 100–160 GB, or $2–3 a month, and 80–100 hours of (free, parallel) building; the largest countries would have to be built in parts. **The rest of the world waits for Dmitry's word.**
 - **Alternatives:** live satellite tiles from a commercial provider (sharp, but paid, with a key, and it sends users' views to a third party); EOX's ready-made Sentinel-2 mosaics (only the 2016 one is free for commercial use).
 - (D82–D86 are the nature places. This entry was briefly numbered D86 too.)
+
+### D93. Slim scroll bars that show only where you point
+- **Decision (Dmitry asked, 2026-12-25):** every scrolling panel has a slim scroll bar without a track, in the theme's colour. With a mouse it appears only in the panel you're pointing at or typing in; on touch screens the system's own fading bar stays.
+- **Reason:** the wide system bar cut the country page in two. The browser's own scrolling is kept, so keyboard, trackpad and screen readers work as before. The colour is `--color-scrollbar` in `tokens.css`.
+- **Alternatives:** hiding it completely (nothing would show that a panel scrolls); a hand-made scroll bar (more code, often breaks accessibility).
 
 ## Statistics, part 1: Overview and World (2026-12-24)
 

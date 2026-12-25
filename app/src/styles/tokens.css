@@ -231,6 +231,7 @@
   --color-border: var(--palette-chalk-line);
   --color-border-mid: var(--palette-chalk-line-mid);
   --color-border-strong: var(--palette-chalk-line-strong);
+  --color-scrollbar: var(--palette-chalk-line-strong);
   --color-accent: var(--palette-ink);              /* primary buttons, selected states: ink */
   --color-accent-text: var(--palette-chalk-paper);
   --color-accent-soft: var(--palette-chalk-sunk);
@@ -329,6 +330,7 @@
   --color-border: var(--palette-night-line);
   --color-border-mid: var(--palette-night-line-mid);
   --color-border-strong: var(--palette-night-line-strong);
+  --color-scrollbar: var(--palette-night-line-strong);
   --color-accent: var(--palette-night-ink);
   --color-accent-text: var(--palette-night-paper);
   --color-accent-soft: var(--palette-night-land);
@@ -409,6 +411,7 @@
     --color-border: var(--palette-night-line);
     --color-border-mid: var(--palette-night-line-mid);
     --color-border-strong: var(--palette-night-line-strong);
+    --color-scrollbar: var(--palette-night-line-strong);
     --color-accent: var(--palette-night-ink);
     --color-accent-text: var(--palette-night-paper);
     --color-accent-soft: var(--palette-night-land);

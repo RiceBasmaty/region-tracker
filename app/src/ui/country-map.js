@@ -7,7 +7,7 @@
 // readers use; here the regions react to pointers only.
 import { joinBoxes, placeOnOutline } from '../../../shared/outlines.ts';
 import { el } from './format.js';
-import { heatField, paintHeat } from './heat-field.js';
+import { HEAT_FROM, heatField, heatPath } from './heat-field.js';
 import { icon } from './icons.js';
 import { createSatelliteTiles } from './satellite-tiles.js';
 import { createSegmented } from './segmented.js';
@@ -42,7 +42,7 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
   let wanted = savedLayer();     // what the user chose; Satellite falls back to Heat where there's no picture
   let layer = wanted;
   let picture = null;            // address of the satellite picture
-  let heatKey = '';              // what the heat picture shows now
+  let heatKey = '';              // the cities the heat layer shows now
   let outline = null;
   let home = [0, 0, 1, 1];       // the first view
   let world = [0, 0, 1, 1];      // as far as you can zoom out
@@ -59,9 +59,8 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
   const defs = svgEl('defs');
   defs.append(shape, cut);
   const base = svgEl('use', { href: `#${shapeId}`, class: 'country-map__base' });
-  const layerImage = (name) => svgEl('image', { class: `country-map__layer country-map__layer--${name}`, 'clip-path': `url(#${shapeId}-cut)`, preserveAspectRatio: 'none' });
-  const heatImage = layerImage('heat');
-  const satelliteImage = layerImage('satellite');
+  const heatGroup = svgEl('g', { class: 'country-map__layer country-map__layer--heat', 'clip-path': `url(#${shapeId}-cut)` });
+  const satelliteImage = svgEl('image', { class: 'country-map__layer country-map__layer--satellite', 'clip-path': `url(#${shapeId}-cut)`, preserveAspectRatio: 'none' });
   const tileGroup = svgEl('g', { class: 'country-map__tiles' });
   const land = svgEl('g');
   const specks = svgEl('g');
@@ -69,7 +68,7 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
   const pickedLine = svgEl('path', { class: 'country-map__edge country-map__edge--selected' });
   const dots = svgEl('g');
   const svg = svgEl('svg', { class: 'country-map__drawing', role: 'img' });
-  svg.append(defs, base, satelliteImage, tileGroup, heatImage, rest, land, specks, hoverLine, pickedLine, dots);
+  svg.append(defs, base, satelliteImage, tileGroup, heatGroup, rest, land, specks, hoverLine, pickedLine, dots);
 
   const zoomButton = (name, label, onClick) => {
     const b = el('button', { type: 'button', className: 'map-button', 'aria-label': label, title: label, onClick });
@@ -232,38 +231,27 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
   satelliteImage.addEventListener('load', () => setCredit(''));
 
   // Drawn after the page itself has shown, and not at all if you've moved on by then.
-  let heatTimer = 0, heatUrl = null;
+  let heatTimer = 0;
   function clearHeat() {
     clearTimeout(heatTimer);
     heatKey = '';
-    heatImage.removeAttribute('href');
-    if (heatUrl) URL.revokeObjectURL(heatUrl);
-    heatUrl = null;
+    heatGroup.replaceChildren();
   }
   function drawHeat() {
     clearTimeout(heatTimer);
-    heatTimer = setTimeout(paintNow, 60);
+    heatTimer = setTimeout(heatNow, 60);
   }
-  async function paintNow() {
+  function heatNow() {
     if (!outline || layer !== 'heat' || !root.offsetParent) return;
-    const style = getComputedStyle(root);
-    const colors = [1, 2, 3, 4, 5].map((n) => style.getPropertyValue(`--map-heat-${n}`).trim());
-    const key = JSON.stringify([colors, cities.map((c) => c.at)]);
+    const key = JSON.stringify(cities.map((c) => c.at));
     if (key === heatKey) return;
     if (!cities.length) { clearHeat(); return; }
     heatKey = key;
-    const box = joinBoxes([outline.frame, ...cities.map(({ at: [x, y] }) => [x - 60, y - 60, 120, 120])]);
-    const rgb = colors.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
-    const picture = await paintHeat(heatField(cities.map((c) => c.at), box), rgb);
-    if (key !== heatKey || !picture) return;            // something newer is on its way
-    const old = heatUrl;
-    heatUrl = URL.createObjectURL(picture);
-    place(heatImage, box);
-    heatImage.setAttribute('href', heatUrl);
-    if (old) URL.revokeObjectURL(old);
+    const field = heatField(cities.map((c) => c.at), joinBoxes([outline.frame, ...cities.map(({ at: [x, y] }) => [x - 60, y - 60, 120, 120])]));
+    heatGroup.replaceChildren(...HEAT_FROM.map((from, i) => svgEl('path', { class: `country-map__heat country-map__heat--${i + 1}`, d: heatPath(field, from) })));
+    performance.mark('rt:heat-drawn');
   }
   const place = (image, [x, y, width, height]) => { for (const [k, v] of Object.entries({ x, y, width, height })) image.setAttribute(k, v); };
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawHeat);
 
   // ---------- regions ----------
   const regionAt = (e) => e.target.closest?.('[data-region]')?.dataset.region ?? null;
