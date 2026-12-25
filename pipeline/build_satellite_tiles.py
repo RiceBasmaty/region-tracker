@@ -55,7 +55,8 @@ BLOCK_LEVELS = 2                # one job = one tile this many zooms above the l
 WORKERS = 8                     # mostly waiting for downloads, so more than there are processors
 QUALITY = 45                    # of AVIF, about WebP 70
 UNIT = 40_075_017 / GRID        # metres in a world unit at the equator
-NARROW = 10_000                 # metres: water up to twice this wide between two shores is shown, and all enclosed water
+NARROW = 10_000                 # metres: water up to twice this wide between two shores is shown, and all enclosed water;
+#                                 less in a small country, where such wide arcs along the coast would catch the eye
 SEA = (85, 185, 320)            # reflectance of deep fjord water: ESA has no picture in the middle of some wide fjords
 STRIP = 300                     # metres of sea shown along an open coast
 CREDIT = '<a href="https://esa-worldcover.org">ESA WorldCover</a> 2021, contains modified Copernicus Sentinel data'
@@ -161,7 +162,7 @@ def fill(a):
 def tone(a):
     """Reflectance to screen colour: brighter midtones, a touch more colour, soft highlights."""
     r = np.clip(a.astype(np.float32) / 10000 - 0.01, 0, 1)
-    r = (np.log1p(12 * r) / math.log(13)) ** 0.7         # forests stay readable, deserts and ice keep their detail
+    r = (np.log1p(20 * r) / math.log(21)) ** 0.7         # forests stay readable, deserts and ice keep their detail
     grey = r.mean(axis=0, keepdims=True)
     return np.clip(np.rint((grey + (r - grey) * 1.22) * 255), 0, 255).astype(np.uint8)
 
@@ -210,12 +211,12 @@ def avif(pixels):
     return b.getvalue()
 
 
-CC, LAND, LAST, POOLS = None, None, None, None
+CC, LAND, LAST, POOLS, REACH = None, None, None, None, None
 
 
-def start(cc, land, last, pools):
-    global CC, LAND, LAST, POOLS
-    CC, LAND, LAST, POOLS = cc, shapely.from_wkb(land), last, shapely.from_wkb(pools)
+def start(cc, land, last, pools, reach):
+    global CC, LAND, LAST, POOLS, REACH
+    CC, LAND, LAST, POOLS, REACH = cc, shapely.from_wkb(land), last, shapely.from_wkb(pools), reach
     shapely.prepare(LAND)
 
 
@@ -223,10 +224,10 @@ def middle_latitude(land):
     return mercator_lat((land.bounds[1] + land.bounds[3]) / 2 / GRID)
 
 
-def enclosed(land):
+def enclosed(land, metres):
     """The middles of wide fjords and bays: water left open inside once the narrow parts are filled.
     Found on the whole country at once, because one block can't tell a bay from the sea."""
-    reach = NARROW / (UNIT * math.cos(math.radians(middle_latitude(land))))
+    reach = metres / (UNIT * math.cos(math.radians(middle_latitude(land))))
     rough = land.simplify(reach / 40)
     shape = rough.buffer(reach, quad_segs=6).buffer(-reach, quad_segs=6).union(rough)
     holes = [shapely.Polygon(r) for p in shapely.get_parts(shape) for r in p.interiors]
@@ -238,14 +239,37 @@ def touches(z, x, y):
     return LAND.intersects(shapely.box(x * s, y * s, (x + 1) * s, (y + 1) * s))
 
 
+def around(bbox):
+    """Country shapes in a box that may reach past the 180th meridian, in one piece."""
+    west, south, east, north = bbox
+    boxes = [(max(west, -180), min(east, 180), 0)]
+    if west < -180:
+        boxes.append((west + 360, 180, -GRID))
+    if east > 180:
+        boxes.append((-180, east - 360, GRID))
+    out = {}
+    for a, b, shift in boxes:
+        for cc, g in read_shapes([a, south, b, north], 1 << 30, lambda *_: True, "countries").items():
+            g = shapely.transform(g, lambda p: p + [shift, 0]) if shift else g
+            out[cc] = out[cc].union(g) if cc in out else g
+    if len(boxes) == 1:
+        return out
+    # As in build_outlines.py: close the hairline at the meridian, and drop the thread of "land" the source draws along it.
+    middle = 0 if west < -180 else GRID
+    near = shapely.box(middle - 600, 0, middle + 600, GRID)
+    for cc, g in out.items():
+        solid = g.intersection(near.buffer(200)).buffer(3).buffer(-43).buffer(41)
+        out[cc] = g.difference(near).union(solid.intersection(near))
+    return out
+
+
 def inside(west, south, east, north, x, y, s, px):
     """How much of every pixel to show, 0-255: the country's land, its narrow waters, and a strip along the coast."""
     unit = UNIT * math.cos(math.radians((south + north) / 2))        # metres in a world unit here
-    reach, strip = NARROW / unit, STRIP / unit
-    dlon = reach * 1.1 / GRID * 360
+    reach, strip = REACH / unit, STRIP / unit
+    dlon = max(reach, strip) * 1.1 / GRID * 360
     dlat = dlon * math.cos(math.radians(min(abs(south), abs(north))))
-    shapes = read_shapes([max(west - dlon, -180), max(south - dlat, -85), min(east + dlon, 180), min(north + dlat, 85)],
-                         1 << 30, lambda *_: True, "countries")
+    shapes = around([west - dlon, max(south - dlat, -85), east + dlon, min(north + dlat, 85)])
     if CC not in shapes:
         return np.zeros((px, px), np.uint8)
     ours = shapes.pop(CC)
@@ -325,11 +349,12 @@ def halve(image):
 def build(cc):
     land = country_shapes(cc, {cc}, 20_000, "countries")[cc]
     last = last_zoom(land)
-    pools = enclosed(land)
-    land = land.buffer(NARROW / UNIT)                 # blocks with only narrow water in them count too
+    reach = min(NARROW, math.sqrt(area(land)) * 1000 / 57)
+    pools = enclosed(land, reach)
+    land = land.buffer(max(reach, STRIP) / UNIT)                 # blocks with only narrow water in them count too
     top = last - BLOCK_LEVELS
     s = GRID / 2 ** top
-    start(cc, land.wkb, last, pools.wkb)
+    start(cc, land.wkb, last, pools.wkb, reach)
     x0, y0, x1, y1 = (int(v // s) for v in land.bounds)
     jobs = [(top, x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1) if touches(top, x, y)]
     print(f"{cc}: zoom {FIRST_ZOOM} to {last}, {len(jobs)} blocks", flush=True)
@@ -342,7 +367,7 @@ def build(cc):
             db.execute("insert into tiles values (?, ?)", (zxy_to_tileid(z, x % 2 ** z, y), data))
 
         level = {}
-        with Pool(WORKERS, maxtasksperchild=40, initializer=start, initargs=(cc, land.wkb, last, pools.wkb)) as pool:
+        with Pool(WORKERS, maxtasksperchild=40, initializer=start, initargs=(cc, land.wkb, last, pools.wkb, reach)) as pool:
             for n, ((_, x, y), tiles, image) in enumerate(pool.imap_unordered(block, jobs), 1):
                 for t in tiles:
                     keep(*t)

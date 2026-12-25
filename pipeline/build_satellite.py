@@ -69,18 +69,29 @@ def draw_sharp(cc):
     ground = 40_075_017 / TILE * math.cos(math.radians(outline["center"][1]))
     zoom = min(last, max(first, math.ceil(math.log2(ground / metres))))
     n = 2 ** zoom * TILE
-    x = ((lon + 180) / 360 * n).astype(int) % n
+    x = (lon + 180) / 360 * n - 0.5
     s = np.sin(np.radians(np.clip(lat, -85, 85)))
-    y = ((0.5 - np.log((1 + s) / (1 - s)) / (4 * math.pi)) * n).astype(int)
-    out = np.zeros((size[1], size[0], 4), np.uint8)
-    reader, key = Reader(byte_range(cc)), y // TILE * 2 ** zoom + x // TILE
-    for t in np.unique(key):
-        ty, tx = divmod(int(t), 2 ** zoom)
-        data = reader.get(zoom, tx, ty)
-        if data:
-            here = key == t
-            out[here] = np.asarray(Image.open(io.BytesIO(data)).convert("RGBA"))[y[here] % TILE, x[here] % TILE]
-    return save(cc, out)           # see-through where the tiles are, so the page doesn't cut this one out
+    y = ((0.5 - np.log((1 + s) / (1 - s)) / (4 * math.pi)) * n) - 0.5
+    x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
+    fx, fy = (x - x0)[..., None].astype(np.float32), (y - y0)[..., None].astype(np.float32)
+    reader, loaded = Reader(byte_range(cc)), {}
+    total = np.zeros((size[1], size[0], 4), np.float32)
+    for dx, wx in ((0, 1 - fx), (1, fx)):
+        for dy, wy in ((0, 1 - fy), (1, fy)):
+            cx, cy = (x0 + dx) % n, np.clip(y0 + dy, 0, n - 1)
+            value, key = np.zeros((*cx.shape, 4), np.float32), cy // TILE * 2 ** zoom + cx // TILE
+            for t in np.unique(key):
+                if t not in loaded:
+                    ty, tx = divmod(int(t), 2 ** zoom)
+                    data = reader.get(zoom, tx, ty)
+                    loaded[t] = np.asarray(Image.open(io.BytesIO(data)).convert("RGBA")) if data else None
+                if loaded[t] is not None:
+                    here = key == t
+                    value[here] = loaded[t][cy[here] % TILE, cx[here] % TILE]
+            value[..., :3] *= value[..., 3:]        # weighted by opacity, so the see-through sea doesn't tint the coast
+            total += value * wx * wy
+    total[..., :3] /= np.maximum(total[..., 3:], 1)
+    return save(cc, np.clip(np.rint(total), 0, 255).astype(np.uint8))   # see-through like the tiles, so the page doesn't cut this one out
 
 
 def save(cc, image):
@@ -152,7 +163,10 @@ def plan(cc):
     if not box:
         return None
     unit = outline["unit"]
-    k = PIXELS_PER_UNIT if cc in SHARP else min(PIXELS_PER_UNIT, unit / FINEST)
+    finest = FINEST
+    if cc in SHARP:
+        finest = 40_075_017 / TILE * math.cos(math.radians(outline["center"][1])) / 2 ** SHARP[cc]["zoom"][1]
+    k = min(PIXELS_PER_UNIT, unit / finest)
     size = (max(1, round(box[2] * k)), max(1, round(box[3] * k)))
     px, py = np.meshgrid((np.arange(size[0]) + 0.5) / k + box[0], (np.arange(size[1]) + 0.5) / k + box[1])
     lon, lat = unproject(px * unit + outline["origin"][0], py * unit + outline["origin"][1], outline["center"])
