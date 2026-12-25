@@ -1,7 +1,7 @@
 // Sharp satellite tiles for a country map, loaded only for what's in view and only once you zoom in
 // past what the still picture can show (D87). The tiles are ordinary web-map tiles (Web Mercator);
 // the country drawing has its own projection, so each tile is redrawn to fit before it's shown.
-import { PMTiles } from 'pmtiles';
+import { PMTiles, TileType } from 'pmtiles';
 import { placeFromOutline, placeOnOutline } from '../../../shared/outlines.ts';
 
 const TILE = 512;
@@ -9,6 +9,7 @@ const EQUATOR = 40_075_017;      // metres
 const PIECE = 32;                // exact positions are worked out every 32 px, and evenly in between
 const UNDER = 2;                 // zooms further out that lie underneath while the sharp ones load
 const MAX_TILES = 48;            // in one view, per zoom
+const KINDS = { [TileType.Webp]: 'image/webp', [TileType.Avif]: 'image/avif' };
 const KEEP = 160;                // tiles kept after they leave the view
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -143,7 +144,7 @@ export function createSatelliteTiles(group, { onChange }) {
       if (!wanted.has(key)) { tiles.delete(key); return; }      // scrolled away before it arrived
       if (!found) tile.state = 'empty';
       else {
-        const { canvas, box } = redraw(await createImageBitmap(new Blob([found.data], { type: 'image/webp' })), x, y, zoom, outline);
+        const { canvas, box } = redraw(await createImageBitmap(new Blob([found.data], { type: KINDS[(await archive.getHeader()).tileType] })), x, y, zoom, outline);
         const url = URL.createObjectURL(await canvas.convertToBlob({ type: 'image/webp', quality: 0.92 }));
         if (mine !== generation) { URL.revokeObjectURL(url); return; }
         const image = document.createElementNS(NS, 'image');

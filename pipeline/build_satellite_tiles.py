@@ -2,7 +2,7 @@
 
 Reads ESA's WorldCover Sentinel-2 composites (cloud-free, 10 m a pixel, CC BY 4.0) straight from their
 public bucket and writes dist-fixtures/satellite-<CC>-<hash>.pmtiles: ordinary web-map tiles (Web
-Mercator, 512 px WebP), only where the country has land. Neighbours and open sea are transparent; fjords,
+Mercator, 512 px AVIF), only where the country has land. Neighbours and open sea are transparent; fjords,
 straits and a strip along the coast stay, so the shoreline is the photographed one, not a drawn one.
 
     .venv/bin/python pipeline/build_satellite_tiles.py LU        a small country: a minute
@@ -47,11 +47,13 @@ BUCKET = "https://esa-worldcover-s2.s3.eu-central-1.amazonaws.com"
 YEARS = ("2021", "2020")        # the second fills holes in the first
 CELL = 12000                    # source pixels per degree
 TILE = 512
-GROUND = 20                     # metres a pixel at the last zoom, or finer
+GROUND = [(10_000, 10), (100_000, 20), (700_000, 40), (math.inf, 80)]
+#                                 a country up to so many km² gets so many metres a pixel at the last zoom, or finer:
+#                                 this keeps the whole world inside the CDN's free storage (D87)
 FIRST_ZOOM = 5
 BLOCK_LEVELS = 2                # one job = one tile this many zooms above the last (2048 px a side, under 1 GB of memory)
 WORKERS = 8                     # mostly waiting for downloads, so more than there are processors
-QUALITY = 76
+QUALITY = 45                    # of AVIF, about WebP 70
 UNIT = 40_075_017 / GRID        # metres in a world unit at the equator
 NARROW = 10_000                 # metres: water up to twice this wide between two shores is shown, and all enclosed water
 SEA = (85, 185, 320)            # reflectance of deep fjord water: ESA has no picture in the middle of some wide fjords
@@ -122,6 +124,15 @@ def read(west, south, east, north, step):
     return fill(out), x0 / size, -y0 / size, 1 / size
 
 
+def soften(v):
+    """Average each value with its neighbours, so a filled hole shows no squares."""
+    for axis in (1, 2):
+        p = np.pad(v, [(1, 1) if i == axis else (0, 0) for i in range(3)], mode="edge")
+        n = v.shape[axis]
+        v = (np.take(p, range(n), axis) + 2 * v + np.take(p, range(2, n + 2), axis)) / 4
+    return v
+
+
 def fill(a):
     """Small holes take the average of what's around them; holes with nothing near stay 0."""
     hole = (a == 0).all(axis=0)
@@ -139,7 +150,7 @@ def fill(a):
     for i in range(len(levels) - 2, -1, -1):
         v, w = levels[i]
         up, uw = levels[i + 1]
-        up = up.repeat(2, axis=1).repeat(2, axis=2)[:, :v.shape[1], :v.shape[2]]
+        up = soften(up.repeat(2, axis=1).repeat(2, axis=2))[:, :v.shape[1], :v.shape[2]]
         uw = uw.repeat(2, axis=0).repeat(2, axis=1)[:v.shape[1], :v.shape[2]]
         levels[i] = (np.where(w > 0, v, up), np.maximum(w, uw))
     out = a.copy()
@@ -149,9 +160,8 @@ def fill(a):
 
 def tone(a):
     """Reflectance to screen colour: brighter midtones, a touch more colour, soft highlights."""
-    r = np.clip((a.astype(np.float32) / 10000 - 0.01) / 0.36, 0, None)
-    r = (r / (1 + r * r * 0.55) ** 0.5) * 1.12
-    r = np.clip(r, 0, 1) ** (1 / 1.7)
+    r = np.clip(a.astype(np.float32) / 10000 - 0.01, 0, 1)
+    r = (np.log1p(12 * r) / math.log(13)) ** 0.7         # forests stay readable, deserts and ice keep their detail
     grey = r.mean(axis=0, keepdims=True)
     return np.clip(np.rint((grey + (r - grey) * 1.22) * 255), 0, 255).astype(np.uint8)
 
@@ -172,15 +182,31 @@ def mercator_lat(y):
     return math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y))))
 
 
+def area(land):
+    """Square kilometres, near enough to choose the detail."""
+    total = 0
+    for part in shapely.get_parts(land):
+        x0, y0, x1, y1 = part.bounds
+        cuts = np.linspace(y0, y1, max(2, math.ceil((y1 - y0) / GRID * 100)))        # Mercator grows towards the poles
+        for a, b in zip(cuts, cuts[1:]):
+            size = shapely.area(shapely.clip_by_rect(part, x0, a, x1, b))
+            total += size * (UNIT * math.cos(math.radians(mercator_lat((a + b) / 2 / GRID)))) ** 2 / 1e6
+    return total
+
+
 def last_zoom(land):
-    """The first zoom whose pixels are at most GROUND metres, half-way up the country."""
-    y = (land.bounds[1] + land.bounds[3]) / 2 / GRID
-    return math.ceil(math.log2(40_075_017 / TILE * math.cos(math.radians(mercator_lat(y))) / GROUND))
+    """The first zoom fine enough for a country of this size, half-way up the country."""
+    ground = next(metres for limit, metres in GROUND if area(land) <= limit)
+    return math.ceil(math.log2(40_075_017 / TILE * math.cos(math.radians(middle_latitude(land))) / ground))
 
 
-def webp(pixels):
+def avif(pixels):
+    seen = pixels[..., 3] > 0
+    if not seen.all():               # what's see-through gets one flat colour, which costs nothing
+        pixels = pixels.copy()
+        pixels[~seen, :3] = pixels[seen, :3].mean(axis=0)
     b = io.BytesIO()
-    Image.fromarray(pixels).save(b, "WEBP", quality=QUALITY, method=4)
+    Image.fromarray(pixels).save(b, "AVIF", quality=QUALITY, speed=8, max_threads=1)
     return b.getvalue()
 
 
@@ -226,16 +252,34 @@ def inside(west, south, east, north, x, y, s, px):
     # Our borders are too coarse to draw a coast at this zoom, so the picture does: grow the land over
     # its fjords, straits and bays, shrink it back to just outside the coast, and leave the neighbours out.
     shape = ours.buffer(reach, quad_segs=6).buffer(strip - reach, quad_segs=6).union(ours)
-    shape = shape.union(POOLS)
+    world = GRID * (x // (GRID // s))                # a block past the 180th meridian
+    shape = shape.union(shapely.transform(POOLS, lambda p: p - [world, 0]) if world else POOLS)
     if shapes:
         shape = shape.difference(shapely.union_all(list(shapes.values())))
     if shape.is_empty:
         return np.zeros((px, px), np.uint8)
-    world = GRID * (x // (GRID // s))                # a block past the 180th meridian
     window = rasterio.transform.from_origin(x * s - world, -y * s, s / px / 2, s / px / 2)
     fine = rasterio.features.rasterize([shapely.transform(shape, lambda p: p * [1, -1])], out_shape=(px * 2, px * 2),
                                        transform=window, default_value=255, dtype=np.uint8)
     return np.rint(fine.reshape(px, 2, px, 2).mean(axis=(1, 3))).astype(np.uint8)
+
+
+def unpictured(lons, lats):
+    """Where ESA has no file at all (far islands, the north of Greenland): left see-through, not painted as sea."""
+    out = np.zeros((len(lats), len(lons)), bool)
+    row, col = np.floor(lats).astype(int), np.floor(lons).astype(int)
+    for lat in np.unique(row):
+        for lon in np.unique(col):
+            if not any(cell_name(int(lon), int(lat)) in cells()[year] for year in YEARS):
+                out[np.ix_(row == lat, col == lon)] = True
+    return out
+
+
+def pool_mask(x, y, s, px):
+    if POOLS.is_empty or not POOLS.intersects(shapely.box(x * s, y * s, (x + 1) * s, (y + 1) * s)):
+        return np.zeros((px, px), bool)
+    return rasterio.features.rasterize([shapely.transform(POOLS, lambda p: p * [1, -1])], out_shape=(px, px), default_value=1,
+                                       transform=rasterio.transform.from_origin(x * s, -y * s, s / px, s / px), dtype=np.uint8) > 0
 
 
 def block(job):
@@ -258,6 +302,7 @@ def block(job):
     image = tone(sample(a, rows, cols)).transpose(1, 2, 0)
     wrap = 360 * (x // world)
     alpha = inside(west - wrap, south, east - wrap, north, x, y, GRID // world, px)
+    alpha[unpictured(lons, lats) & ~pool_mask(x, y, GRID // world, px)] = 0
     image = np.dstack([image, alpha])
     tiles = []
     for zoom in range(LAST, z - 1, -1):
@@ -266,7 +311,7 @@ def block(job):
             for j in range(k):
                 piece = image[j * TILE:(j + 1) * TILE, i * TILE:(i + 1) * TILE]
                 if piece[..., 3].any():
-                    tiles.append((zoom, x * k + i, y * k + j, webp(piece)))
+                    tiles.append((zoom, x * k + i, y * k + j, avif(piece)))
         if zoom > z:
             image = halve(image)
     return job, tiles, image
@@ -311,7 +356,8 @@ def build(cc):
                 big[y % 2 * TILE:(y % 2 + 1) * TILE, x % 2 * TILE:(x % 2 + 1) * TILE] = image
             level = {k: halve(v) for k, v in above.items()}
             for (x, y), image in level.items():
-                keep(z, x, y, webp(image))
+                if image[..., 3].any():
+                    keep(z, x, y, avif(image))
         db.commit()
         path = C.ROOT / "dist-fixtures" / f"satellite-{cc}.part"
         path.parent.mkdir(exist_ok=True)
@@ -321,11 +367,15 @@ def build(cc):
             w = Writer(f)
             for tile_id, data in db.execute("select id, data from tiles order by id"):
                 w.write_tile(tile_id, data)
-            w.finalize({"tile_type": TileType.WEBP, "tile_compression": Compression.NONE,
+            w.finalize({"tile_type": TileType.AVIF, "tile_compression": Compression.NONE,
                         "min_lon_e7": west, "min_lat_e7": south, "max_lon_e7": min(east, 1_800_000_000), "max_lat_e7": north,
                         "center_zoom": FIRST_ZOOM, "center_lon_e7": west, "center_lat_e7": south},
                        {"name": f"Utmark satellite, {cc}", "attribution": CREDIT})
         count = db.execute("select count(*) from tiles").fetchone()[0]
+    if not count:
+        path.unlink()
+        print(f"{cc}: ESA has no pictures here")
+        return
     digest = hashlib.sha256()
     with open(path, "rb") as f:
         while chunk := f.read(1 << 24):
