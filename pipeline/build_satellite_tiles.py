@@ -47,7 +47,7 @@ BUCKET = "https://esa-worldcover-s2.s3.eu-central-1.amazonaws.com"
 YEARS = ("2021", "2020")        # the second fills holes in the first
 CELL = 12000                    # source pixels per degree
 TILE = 512
-GROUND = [(10_000, 10), (100_000, 20), (700_000, 40), (math.inf, 80)]
+GROUND = [(10_000, 10), (100_000, 20), (math.inf, 40)]
 #                                 a country up to so many km² gets so many metres a pixel at the last zoom, or finer:
 #                                 this keeps the whole world inside the CDN's free storage (D87)
 FIRST_ZOOM = 5
@@ -124,9 +124,9 @@ def read(west, south, east, north, step, across=None):
                 hole = (part == 0).all(axis=0)
                 if year != YEARS[0] and not hole.any():
                     continue
-                for attempt in range(6):
+                for attempt in range(6):             # a new address each time, or a cut-off download comes from the cache
                     try:
-                        with rasterio.open(f"/vsicurl/{BUCKET}/{key}") as src:
+                        with rasterio.open(f"/vsicurl/{BUCKET}/{key}" + (f"?again={attempt}" if attempt else "")) as src:
                             got = src.read([1, 2, 3], window=Window((a - left) * across, (c - top) * step, (b - a) * across, (d - c) * step),
                                            out_shape=(3, d - c, b - a), resampling=Resampling.average if across > 1 else Resampling.nearest)
                         break

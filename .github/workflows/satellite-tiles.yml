@@ -17,6 +17,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   list:
@@ -85,6 +86,18 @@ jobs:
           pattern: satellite-*
           path: dist-fixtures
           merge-multiple: true
+      - name: Countries from an earlier run
+        run: |
+          earlier=$(jq -r '.earlierRun // empty' data/satellite-build.json)
+          test -n "$earlier" || exit 0
+          gh run download "$earlier" --pattern 'satellite-*' --dir earlier
+          for f in $(find earlier -name '*.pmtiles'); do
+            name=$(basename "$f"); cc=$(echo "$name" | cut -d- -f2)
+            ls dist-fixtures/satellite-$cc-*.pmtiles >/dev/null 2>&1 && continue      # built again in this run
+            mv "$f" dist-fixtures/ && grep -h "\"$name\"" earlier/*/*.txt >> dist-fixtures/earlier.txt
+          done
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Sizes
         run: |
           (cd dist-fixtures && ls -lS *.pmtiles | awk '{print $5, $9}')
