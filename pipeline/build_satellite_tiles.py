@@ -52,12 +52,13 @@ GROUND = [(10_000, 10), (100_000, 20), (700_000, 40), (math.inf, 80)]
 #                                 this keeps the whole world inside the CDN's free storage (D87)
 FIRST_ZOOM = 5
 BLOCK_LEVELS = 2                # one job = one tile this many zooms above the last (2048 px a side, under 1 GB of memory)
-WORKERS = 8                     # mostly waiting for downloads, so more than there are processors
+WORKERS = 6                     # mostly waiting for downloads, so more than there are processors
 QUALITY = 45                    # of AVIF, about WebP 70
 UNIT = 40_075_017 / GRID        # metres in a world unit at the equator
 NARROW = 10_000                 # metres: water up to twice this wide between two shores is shown, and all enclosed water;
 #                                 less in a small country, where such wide arcs along the coast would catch the eye
 SEA = (85, 185, 320)            # reflectance of deep fjord water: ESA has no picture in the middle of some wide fjords
+NEAR = 6                        # halvings: a hole's rim of about 2^6 values takes its neighbours' colour, the middle may become SEA
 STRIP = 300                     # metres of sea shown along an open coast
 CREDIT = '<a href="https://esa-worldcover.org">ESA WorldCover</a> 2021, contains modified Copernicus Sentinel data'
 
@@ -91,19 +92,20 @@ def cell_name(lon, lat):
     return f"{'N' if lat >= 0 else 'S'}{abs(lat):02d}{'E' if lon >= 0 else 'W'}{abs(lon):03d}"
 
 
-def read(west, south, east, north, step):
-    """Reflectance of a box as (3, rows, cols) at `step` source pixels per value, 0 where there's none.
-    Returns it with the exact lon, lat of the first value's corner and the size of a value in degrees."""
-    size = CELL // step
-    x0, x1 = math.floor(west * size), math.ceil(east * size)
+def read(west, south, east, north, step, across=None):
+    """Reflectance of a box as (3, rows, cols) at `step` source pixels per value (`across` for columns), 0 where
+    there's none. Returns it with the exact lon, lat of the first value's corner and its width and height in degrees."""
+    across = across or step
+    size, wide = CELL // step, CELL // across
+    x0, x1 = math.floor(west * wide), math.ceil(east * wide)
     y0, y1 = math.floor(-north * size), math.ceil(-south * size)         # rows count down from the equator
     out = np.zeros((3, y1 - y0, x1 - x0), np.uint16)
     for year in YEARS:
         for lat in range(math.floor(south), math.ceil(north)):
             for lon in range(math.floor(west), math.ceil(east)):
                 key = cells()[year].get(cell_name(lon, lat))
-                left, top = lon * size, -(lat + 1) * size
-                a, b = max(x0, left), min(x1, left + size)
+                left, top = lon * wide, -(lat + 1) * size
+                a, b = max(x0, left), min(x1, left + wide)
                 c, d = max(y0, top), min(y1, top + size)
                 if not key or a >= b or c >= d:
                     continue
@@ -114,15 +116,15 @@ def read(west, south, east, north, step):
                 for attempt in range(4):
                     try:
                         with rasterio.open(f"/vsicurl/{BUCKET}/{key}") as src:
-                            got = src.read([1, 2, 3], window=Window((a - left) * step, (c - top) * step, (b - a) * step, (d - c) * step),
-                                           out_shape=(3, d - c, b - a), resampling=Resampling.average if step > 1 else Resampling.nearest)
+                            got = src.read([1, 2, 3], window=Window((a - left) * across, (c - top) * step, (b - a) * across, (d - c) * step),
+                                           out_shape=(3, d - c, b - a), resampling=Resampling.average if across > 1 else Resampling.nearest)
                         break
                     except rasterio.errors.RasterioIOError:
                         if attempt == 3:
                             raise
                         time.sleep(3 ** attempt)
                 part[:, hole] = got[:, hole]
-    return fill(out), x0 / size, -y0 / size, 1 / size
+    return fill(out), x0 / wide, -y0 / size, 1 / wide, 1 / size
 
 
 def soften(v):
@@ -135,12 +137,13 @@ def soften(v):
 
 
 def fill(a):
-    """Small holes take the average of what's around them; holes with nothing near stay 0."""
+    """Holes take the average of what's around them. The middle of a large one in dark water takes SEA instead,
+    so two blocks that share it agree; on ice or land it keeps the surrounding colour."""
     hole = (a == 0).all(axis=0)
     if not hole.any() or hole.all():
         return a
     levels = [(a.astype(np.float32), (~hole).astype(np.float32))]
-    while min(levels[-1][1].shape) > 2 and len(levels) < 7:      # reaching 64 values into a hole
+    while min(levels[-1][1].shape) > 2:
         v, w = levels[-1]
         h, k = v.shape[1] + v.shape[1] % 2, v.shape[2] + v.shape[2] % 2
         v = np.pad(v * w, ((0, 0), (0, h - v.shape[1]), (0, k - v.shape[2])))
@@ -151,8 +154,12 @@ def fill(a):
     for i in range(len(levels) - 2, -1, -1):
         v, w = levels[i]
         up, uw = levels[i + 1]
-        up = soften(up.repeat(2, axis=1).repeat(2, axis=2))[:, :v.shape[1], :v.shape[2]]
+        up = up.repeat(2, axis=1).repeat(2, axis=2)[:, :v.shape[1], :v.shape[2]]
         uw = uw.repeat(2, axis=0).repeat(2, axis=1)[:v.shape[1], :v.shape[2]]
+        up = soften(up * uw) / np.maximum(soften(uw[None]), 1e-6) * (uw > 0)      # what's still empty doesn't count
+        if i >= NEAR:
+            water = (w == 0) & (up.max(axis=0) < 1500)
+            up = np.where(water, np.array(SEA, np.float32)[:, None, None], up)
         levels[i] = (np.where(w > 0, v, up), np.maximum(w, uw))
     out = a.copy()
     out[:, hole] = levels[0][0][:, hole]
@@ -317,11 +324,14 @@ def block(job):
     step = 1
     while step < 16 and CELL / (step * 2) >= px / (north - south) * 0.85:
         step *= 2
-    a, lon0, lat0, d = read(west, south, east, north, step)
+    across = step                    # degrees of longitude shrink towards the poles, and memory would run out
+    while across < 16 and CELL / (across * 2) >= px / (east - west) * 0.85:
+        across *= 2
+    a, lon0, lat0, dx, dy = read(west, south, east, north, step, across)
     lons = west + (np.arange(px) + 0.5) * (east - west) / px
     ys = np.pi * (1 - 2 * (y + (np.arange(px) + 0.5) / px) / world)
     lats = np.degrees(np.arctan(np.sinh(ys)))
-    rows, cols = (lat0 - lats) / d - 0.5, (lons - lon0) / d - 0.5
+    rows, cols = (lat0 - lats) / dy - 0.5, (lons - lon0) / dx - 0.5
     a[:, (a == 0).all(axis=0)] = np.array(SEA, a.dtype)[:, None]
     image = tone(sample(a, rows, cols)).transpose(1, 2, 0)
     wrap = 360 * (x // world)
