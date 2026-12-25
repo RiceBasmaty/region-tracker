@@ -63,6 +63,18 @@ STRIP = 300                     # metres of sea shown along an open coast
 CREDIT = '<a href="https://esa-worldcover.org">ESA WorldCover</a> 2021, contains modified Copernicus Sentinel data'
 
 
+def download(request):
+    """The body of an address or request, trying again when the network drops it."""
+    for attempt in range(6):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as res:
+                return res.read()
+        except OSError:
+            if attempt == 5:
+                raise
+            time.sleep(2 ** attempt)
+
+
 @lru_cache(maxsize=1)
 def cells():
     """{year: {"N60E005": key}} from the bucket's own listing."""
@@ -74,8 +86,7 @@ def cells():
         out[year], token = {}, None
         while True:
             more = "&continuation-token=" + urllib.parse.quote(token, safe="") if token else ""
-            with urllib.request.urlopen(f"{BUCKET}/?list-type=2&prefix=rgbnir/{year}/{more}", timeout=60) as res:
-                xml = res.read().decode()
+            xml = download(f"{BUCKET}/?list-type=2&prefix=rgbnir/{year}/{more}").decode()
             for key, name in re.findall(r"<Key>([^<]*_([NS]\d\d[EW]\d\d\d)_S2RGBNIR\.tif)</Key>", xml):
                 out[year][name] = key
             found = re.search(r"<NextContinuationToken>(.*?)<", xml)
@@ -113,14 +124,14 @@ def read(west, south, east, north, step, across=None):
                 hole = (part == 0).all(axis=0)
                 if year != YEARS[0] and not hole.any():
                     continue
-                for attempt in range(4):
+                for attempt in range(6):
                     try:
                         with rasterio.open(f"/vsicurl/{BUCKET}/{key}") as src:
                             got = src.read([1, 2, 3], window=Window((a - left) * across, (c - top) * step, (b - a) * across, (d - c) * step),
                                            out_shape=(3, d - c, b - a), resampling=Resampling.average if across > 1 else Resampling.nearest)
                         break
                     except rasterio.errors.RasterioIOError:
-                        if attempt == 3:
+                        if attempt == 5:
                             raise
                         time.sleep(3 ** attempt)
                 part[:, hole] = got[:, hole]
@@ -369,6 +380,7 @@ def build(cc):
     jobs = [(top, x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1) if touches(top, x, y)]
     print(f"{cc}: zoom {FIRST_ZOOM} to {last}, {len(jobs)} blocks", flush=True)
     began = time.time()
+    cells()                                           # once, before the workers all ask for it
     with tempfile.TemporaryDirectory(dir=C.ROOT) as tmp:
         db = sqlite3.connect(f"{tmp}/tiles.db")
         db.execute("create table tiles (id integer primary key, data blob)")
