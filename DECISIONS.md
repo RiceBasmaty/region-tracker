@@ -9,8 +9,44 @@ Newest first within each phase. Format: decision, reason, alternatives considere
 - **Reason:** the approved design has no separate continent screen, so this one reuses the country page's layout. One layout to learn, and one to maintain.
 - **Links:** the continent cards on Stats and the continent names on World open it. Antarctica has no countries, so it opens as the territory it is.
 - **Data:** the continent map files (D96) now hold one shape per country, so a country can be pointed at. The files are no larger.
-- **Not in this step:** country cards on World in place of the squares. They come from the mobile design, which already has them.
+- **On phones** it follows the phone layout (D101): the map on its colour, the text on a panel that slides over it. In Places, a continent's name above its cards opens the page; the buttons at the top still filter the cards.
+- **Not in this step:** country cards on World in place of the squares. They come from the phone layout, which already has them.
 - **Alternatives:** a map you can zoom, as on the country page (the live map does that already); sorting the countries still to go by name (less useful for choosing the next one).
+
+## The phone layout (2026-12-26)
+
+Dmitry approved the clickable phone design on 2026-12-26: same identity and colours, new layout, room for the map. It applies up to 760 px wide (`app/src/ui/screen.js`, `app/src/styles/mobile.css`); wider screens are unchanged.
+
+### D99. One kind of pull-up sheet
+- **Decision:** a region, the search, the map options and a region on a country page all open in the same sheet from the bottom. A region opens at half height, so the map stays in view; drag it up to read, down to go back, further down to close. The handle button and Escape do the same without dragging.
+- **How:** `app/src/ui/sheet.js`, our own 150 lines. At half height the whole sheet can be pulled; at full height its text scrolls and only its top part drags.
+- **Alternatives:** the browser's own `<dialog>` (no half height, and the map behind it can't be used); a library (more code to load for the same result).
+
+### D100. The map fills the screen; the tab bar floats, with a plus beside it
+- **Decision:** the map runs to every edge. On it sit only the number of regions, one button for map options (flat or globe, city dots, names, zoom, legend), and, once zoomed in, a button back to the whole world. Map, Places, Stats and Profile are in a floating bar; the round plus next to it opens the search from any page.
+- **The search sheet** first suggests the largest city of up to five regions you haven't been to, in the country you are looking at or were last in.
+- **Adding from Places or Stats** keeps you on that page. Adding from the map flies there.
+- **Credits:** the names of the data sources stay visible on the map; the licences are in the map options and on Profile.
+- **Alternatives:** the search box always on the map (takes the best place on the screen for something used now and then).
+
+### D101. Pages on a phone
+- **Decision:** a large title that shrinks when you scroll, grouped rows at least 44 px high, and cards that scroll sideways. Places shows your countries as cards by continent, with the grid and table of all 193 below. A country opens with its map on its continent colour and the text on a panel that slides over it; a region of it opens as a sheet.
+- **Costs:** the cards draw each country's outline when they come into view, so a long list stays quick.
+
+### D102. The iOS app will follow the same layout
+- **Decision:** the phone web layout is the pattern for the later iOS app (D46): the same four tabs, plus, sheets and titles, which all have an iOS counterpart. No iOS work now.
+- **Not proven yet:** dragging was tested in Chrome only, not on a real iPhone or in Safari.
+
+## Smoother map and globe (2026-12-26)
+
+### D98. The map draws only what you can see, and never blurs behind it while moving
+- **Decision:** the look stays the same, and each frame of a spin or zoom does about half the drawing work on the whole globe and about a third from zoom 3 up (counted in the browser with five saved cities: triangle corners sent to the graphics chip on a phone screen, 7.6 to 3.9 million on the whole globe, 4.6 to 1.5 million at zoom 3, 1.9 to 0.6 million at zoom 5).
+- **What was wasted:** the hover, selection and visited-country outlines were drawn for every region and country in every frame, fully transparent. The first two are now switched off as a layer (`line-layer-opacity`) until something is highlighted; the third holds only visited countries (a filter). Thin borders use plain corners instead of round ones.
+- **Also:** glass panels don't blur the map while it moves; the map isn't searched for the region under the mouse during a drag; map pieces are prepared by two background helpers instead of one outside Safari.
+- **Slow devices:** `app/src/map/smooth.js` measures frames during your own gestures. If a typical one takes over 24 ms, the map is drawn slightly less sharp, and goes back if that didn't help.
+- **Not proven yet:** test machines have no graphics card, so the gain in frames per second has to be judged on real phones.
+- **Next step if needed:** on the whole globe, most of the remaining work is MapLibre cutting out map tiles again for each data file (regions, countries, water). Combining the three files into one would remove most of it, but needs a new map-data upload.
+- **Alternatives:** lower sharpness for everyone (blurrier text on phones that don't need it); a different map library (a rewrite, for no clear gain).
 
 ## The latest design system in the app, step 2: Stats (2026-12-26)
 

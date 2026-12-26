@@ -11,10 +11,11 @@ import { countryFlag, placesLink } from './parts.js';
 import { continentBySlug, continentOf } from '../../../shared/continents.ts';
 import { el } from '../ui/format.js';
 import { icon } from '../ui/icons.js';
+import { PHONE } from '../ui/screen.js';
 
 const PAGES = [
-  { page: 'world', path: '', label: 'World', title: 'World', create: createWorldPage },
-  { page: 'list', path: '/list', label: 'Cities', title: 'Your cities', create: createCitiesPage },
+  { page: 'world', path: '', label: 'World', title: 'World', phone: 'Countries', create: createWorldPage },
+  { page: 'list', path: '/list', label: 'Cities', title: 'Your cities', phone: 'Cities', create: createCitiesPage },
 ];
 // Opened from a country the map, Places or Stats. Its map sits beside the page (above it on phones).
 const COUNTRY = { page: 'country', create: createCountryPage };
@@ -40,7 +41,12 @@ export function createPlacesView(root, ctx) {
   const top = el('div', { className: 'view__top' }, back, flag);
   const heading = el('div', { className: 'view__heading' }, title);
   const header = el('header', { className: 'view__header' }, top, heading, tabs);
-  const inner = el('div', { className: 'view__inner' }, header, body);
+  // Phones: over a country's map this row stays while you scroll, and takes over the title once that has gone (mobile.css).
+  const barBack = placesLink('', { className: 'round-button', 'aria-label': 'Places' });
+  barBack.innerHTML = icon('back');
+  const barTitle = el('span', { className: 'place-bar__title', 'aria-hidden': 'true' });
+  const bar = el('div', { className: 'place-bar', hidden: true }, el('div', { className: 'place-bar__row' }, barBack, barTitle));
+  const inner = el('div', { className: 'view__inner' }, bar, header, body);
   root.append(inner, aside);
 
   const current = () => (route.country ? COUNTRY : route.continent ? CONTINENT : PAGES.find((p) => p.page === (route.page ?? 'world')));
@@ -75,9 +81,12 @@ export function createPlacesView(root, ctx) {
     const known = !route.country || !ctx.getMeta() || Boolean(ctx.getMeta().countries[route.country]);
     const map = known ? page.aside : null;
     const name = route.country ? ctx.getMeta()?.countries?.[route.country]?.name ?? route.country : route.continent ? continentBySlug(route.continent).name : spec.title;
-    title.textContent = known ? name : 'Not found';
-    document.title = `${title.textContent} · Utmark`;
-    back.hidden = top.hidden = !isDetail();
+    document.title = `${known ? name : 'Not found'} · Utmark`;
+    // On phones the section's name stays and the switch beside it says which page this is.
+    title.textContent = !known ? 'Not found' : PHONE.matches && !isDetail() ? 'Places' : name;
+    links.forEach((a, i) => { a.textContent = PHONE.matches ? PAGES[i].phone : PAGES[i].label; });
+    bar.hidden = back.hidden = top.hidden = !isDetail();
+    barTitle.textContent = title.textContent;
     tabs.hidden = isDetail();
     flag.hidden = !route.country || !known;
     if (route.country) flag.replaceChildren(countryFlag(route.country, ctx.getFlags(), 'lg'));
@@ -102,9 +111,12 @@ export function createPlacesView(root, ctx) {
     if (active !== document.activeElement && root.contains(active)) active.focus({ preventScroll: true });
   }
 
+  PHONE.addEventListener('change', () => { ctx.regionSheet?.hide(); redraw(); });
+
   return {
     show(r) {
       route = r;
+      ctx.regionSheet?.hide({ restoreFocus: false });
       root.hidden = false;
       render();
       toTop();
@@ -113,7 +125,7 @@ export function createPlacesView(root, ctx) {
       if (!ctx.getMeta()) ctx.metaReady().then(redraw).catch(() => {});
       if (!ctx.getFlags()) ctx.flagsReady().then(redraw);
     },
-    hide() { root.hidden = true; unsubscribe?.(); unsubscribe = null; },
+    hide() { ctx.regionSheet?.hide({ restoreFocus: false }); root.hidden = true; unsubscribe?.(); unsubscribe = null; },
     focus() { title.focus(); },
   };
 }

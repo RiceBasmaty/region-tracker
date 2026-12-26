@@ -15,7 +15,7 @@
   <body>
     <a class="skip-link" href="#content">Skip to content</a>
 
-    <!-- Left bar on the ground (desktop, folds to a rail); a bottom tab bar on phones (D72). -->
+    <!-- Left bar on the ground (desktop, folds to a rail); a floating tab bar on phones (D72, D99). -->
     <nav class="nav" aria-label="Main">
       <a class="nav__brand nav__row" href="/" data-route aria-label="Utmark, map">
         <span class="nav__icon"><span class="mark" aria-hidden="true"></span></span>
@@ -36,6 +36,8 @@
           <span class="nav__icon" data-icon="profile"></span><span class="nav__label">Profile</span>
         </a>
       </div>
+      <!-- Phones: search for a place to add, from every section. -->
+      <button class="nav__add" id="add-button" type="button" aria-label="Add a city"><span data-icon="plus" data-size="26"></span></button>
       <div class="nav__grow"></div>
       <div class="nav__totals" id="nav-totals" hidden>
         <p>So far</p>
@@ -86,6 +88,19 @@
       <section id="view-places" class="view" aria-labelledby="places-title" hidden></section>
       <section id="view-stats" class="view" aria-labelledby="stats-title" hidden></section>
       <section id="view-profile" class="view" aria-labelledby="profile-title" hidden></section>
+      <!-- Phones: pull-up sheets (D99). Search, the switches and the legend move in here (src/ui/phone.js). -->
+      <div class="scrim" id="scrim" hidden></div>
+      <section id="add-sheet" class="add-sheet" role="dialog" aria-modal="true" aria-label="Add a city" hidden>
+        <div class="add-sheet__bar"></div>
+        <div class="bottom-sheet__body" data-sheet-scroll>
+          <div class="add-sheet__results"></div>
+          <div class="add-sheet__ideas"></div>
+        </div>
+      </section>
+      <section id="map-options" role="dialog" aria-modal="true" aria-labelledby="map-options-title" hidden>
+        <div class="bottom-sheet__bar"><h2 class="bottom-sheet__title" id="map-options-title" tabindex="-1">Map</h2></div>
+      </section>
+      <section id="region-sheet" role="dialog" aria-labelledby="region-sheet-title" hidden></section>
       <div id="notices" class="notices"></div>
       <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
     </main>

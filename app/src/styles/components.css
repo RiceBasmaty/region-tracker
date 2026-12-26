@@ -3,7 +3,7 @@
  * Values come only from tokens.css (tests/styles.test.js enforces it), so a new design system
  * restyles everything by changing tokens, and a component looks the same on every screen.
  *
- *   Surfaces   .glass (floating over the map), .card (popover; a bottom sheet on phones), .panel
+ *   Surfaces   .glass (floating over the map), .card (popover; a pull-up sheet on phones), .panel
  *   Type       .display (Utmark Display titles), .figure (numbers in the display face), .mono (data)
  *   Actions    .button (--primary ink, --quiet outline, --small), .icon-button, .chip, .toast__action, .notice__action
  *   Inputs     .field (text, search, select), .switch, .segmented (a choice of 2–3)
@@ -20,13 +20,15 @@
   box-shadow: var(--shadow-control);
   border-radius: var(--radius-md);
 }
+/* While the map moves, blurring it again for every frame is what makes it stutter, and nobody can see it. */
+.is-map-moving .glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 @keyframes slide-in {
   from { opacity: 0; transform: translateY(var(--motion-distance)); }
   to { opacity: 1; transform: none; }
 }
 
-/* Card: the region popover. Paper-raised, a mid line edge, a soft long shadow. */
+/* Card: the region popover (on phones a pull-up sheet, mobile.css). Paper-raised, a mid line edge, a soft long shadow. */
 .card {
   position: absolute; z-index: var(--z-floating);
   width: var(--card-width); overflow: auto;
@@ -36,14 +38,6 @@
   animation: slide-in var(--duration-normal) var(--easing-glide);
 }
 .card[hidden] { display: none; }
-@media (max-width: 760px) {
-  .card {
-    top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: var(--sheet-max-height);
-    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-    padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
-  }
-}
-
 /* Panel: a section on a screen (Profile sections, the cities list). Tile: one number. */
 .panel {
   margin-top: var(--space-6); padding: var(--space-5) var(--space-5) var(--space-4);

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 
 const read = (f) => readFileSync(new URL(`../app/src/styles/${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const tokens = read('tokens.css');
-const STYLE_FILES = ['components.css', 'app.css'];
+const STYLE_FILES = ['components.css', 'app.css', 'mobile.css'];
 
 // What the rules may not contain once @media and @container conditions and the standard .visually-hidden rule are set aside.
 const strip = (css) => css

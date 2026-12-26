@@ -1,11 +1,12 @@
 // The map: tiles, hover, click-to-select, theme and projection switching.
 // Everything the rest of the app needs goes through the small API returned here.
-import { Map as MapLibreMap, AttributionControl, addProtocol, setWorkerUrl } from 'maplibre-gl';
+import { Map as MapLibreMap, AttributionControl, addProtocol, setWorkerUrl, setWorkerCount, getWorkerCount } from 'maplibre-gl';
 // MapLibre 6 finds its worker relative to its own file at runtime, which a bundler cannot see;
 // importing it with ?url makes Vite ship the file (hashed, cacheable) and gives us its address.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Protocol } from 'pmtiles';
-import { buildStyle, themedPaint, sky, labelFeatures, LABEL_LAYERS, PLACE_LAYERS } from './style.js';
+import { buildStyle, themedPaint, sky, labelFeatures, visitedCountriesFilter, LABEL_LAYERS, PLACE_LAYERS } from './style.js';
+import { keepSmooth } from './smooth.js';
 import { ZoomControl } from '../ui/zoom-control.js';
 import { ATTRIBUTION, GLYPHS_URL, INITIAL_CENTER, initialZoom, dataUrl, DATA_VERSION } from '../config.js';
 
@@ -27,6 +28,9 @@ export function webglSupported() {
 export function createRegionMap({ container, tokens, projection, showPlaces = true, showLabels = true, onSelect, onCityClick, onHover, onError }) {
   if (!protocolAdded) {
     setWorkerUrl(new URL(workerUrl, location.href).href);
+    // Map pieces are prepared in the background. MapLibre uses one helper outside Safari; a second
+    // one makes new pieces appear sooner while zooming. Left alone on devices with few cores.
+    if ((navigator.hardwareConcurrency ?? 1) >= 4) setWorkerCount(Math.max(2, getWorkerCount()));
     // metadata:false - the attribution is shown once by our own AttributionControl text.
     addProtocol('pmtiles', new Protocol({ metadata: false }).tile);
     protocolAdded = true;
@@ -62,6 +66,15 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
   map.once('load', () => { container.dataset.state = 'loaded'; performance.mark('rt:map-loaded'); });
   map.once('idle', () => { container.dataset.state = 'ready'; performance.mark('rt:map-ready'); });
 
+  // ---- smooth movement ----
+  // While the map moves, the glass panels above it stop blurring what is behind them (components.css):
+  // the browser would otherwise blur the map again for every frame.
+  map.on('movestart', () => container.parentElement.classList.add('is-map-moving'));
+  map.on('moveend', () => container.parentElement.classList.remove('is-map-moving'));
+  keepSmooth(map);
+  /** Draw a highlight layer only while something is highlighted (style.js, "cost per frame"). */
+  const drawLayer = (layer, on) => { if (map.getLayer(layer)) map.setPaintProperty(layer, 'line-layer-opacity', on ? 1 : 0); };
+
   // ---- hover ----
   let hovered = null;
   const setHover = (id) => {
@@ -69,6 +82,7 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
     if (hovered != null) map.setFeatureState({ ...REGION, id: hovered }, { hover: false });
     hovered = id;
     if (id != null) map.setFeatureState({ ...REGION, id }, { hover: true });
+    drawLayer('regions-hover-line', id != null);
   };
   // On the globe the pointer can sit in empty space next to the planet. MapLibre still
   // reports the region "behind" that point, so every pointer action first checks that it
@@ -78,17 +92,24 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
     const back = map.project(map.unproject(point));
     return Math.hypot(back.x - point.x, back.y - point.y) < 2;
   };
-  map.on('mousemove', 'regions-fill', (e) => {
-    const id = onSurface(e.point) ? (e.features?.[0]?.id ?? null) : null;
+  const clearHover = () => { setHover(null); canvas.style.cursor = ''; onHover?.(null); };
+  // Finding what is under the pointer is only worth it when the map is still, and once per frame.
+  let pointer = null;
+  function lookUnderPointer() {
+    const point = pointer;
+    pointer = null;
+    if (!point || !styleReady || map.isMoving()) return;
+    const id = onSurface(point) ? (map.queryRenderedFeatures(point, { layers: ['regions-fill'] })[0]?.id ?? null) : null;
     setHover(id);
-    canvas.style.cursor = id != null ? 'pointer' : '';
-    onHover?.(id, e.point);
+    canvas.style.cursor = id != null || cityAt(point) ? 'pointer' : '';
+    onHover?.(id, point);
+  }
+  map.on('mousemove', (e) => {
+    if (!pointer) requestAnimationFrame(lookUnderPointer);
+    pointer = e.point;
   });
-  map.on('mouseleave', 'regions-fill', () => {
-    setHover(null);
-    canvas.style.cursor = '';
-    onHover?.(null);
-  });
+  map.on('mouseout', () => { pointer = null; clearHover(); });
+  map.on('movestart', clearHover);
 
   // ---- selection ----
   let selected = null;
@@ -96,6 +117,7 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
     if (selected != null) map.setFeatureState({ ...REGION, id: selected }, { selected: false });
     selected = id;
     if (id != null) map.setFeatureState({ ...REGION, id }, { selected: true });
+    drawLayer('regions-selected-line', id != null);
   }
   // A city dot under the pointer (with a finger-sized margin) wins over the region around it.
   function cityAt(point) {
@@ -112,8 +134,6 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
     return { cityId: typeof p.id === 'string' && p.id.startsWith('gn:') ? p.id : `gn:${p.id}`, name: p.name,
              regionId: p.rid ?? p.regionId, lon, lat };
   }
-  map.on('mousemove', (e) => { if (cityAt(e.point)) canvas.style.cursor = 'pointer'; });
-
   map.on('click', (e) => {
     const city = cityAt(e.point);
     if (city && onCityClick) { onCityClick(city); return; }
@@ -141,6 +161,7 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
   // which must not divert updates into a queue that is only drained once.
   let styleReady = false;
   let pending = null;
+  let outlined = '';
   /** @param {Map<string|number, object>} next  id -> feature state; ids missing from it are cleared */
   function applyVisited(target, next, cleared) {
     const prev = visitedState.get(target);
@@ -162,6 +183,9 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
     if (!styleReady) { pending = { regions, countries, cities }; return; }
     applyVisited(REGION, new Map(regions.map(([id, step]) => [id, { step }])), { step: 0 });
     applyVisited(COUNTRY, flags(countries), { visited: false });
+    // A new filter makes the map prepare its country pieces again, so only when the list changed.
+    const list = [...countries].sort();
+    if (list.join() !== outlined) { outlined = list.join(); map.setFilter('countries-visited-line', visitedCountriesFilter(list)); }
     applyVisited(PLACE, flags(cities.map((v) => placeId(v.cityId))), { visited: false });
     map.getSource('visited-cities')?.setData({
       type: 'FeatureCollection',
@@ -183,11 +207,24 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
       for (const l of LABEL_LAYERS) set(l, labels);
       for (const l of PLACE_LAYERS) set(l, places && (l === 'places-dots' || labels));
     },
-    /** Fly to a city: close enough to see its region, never zooming out if already closer. */
-    flyTo({ lon, lat }) {
+    /** The whole world again, over the place you were looking at. */
+    showWorld() {
+      const to = { center: [map.getCenter().lng, INITIAL_CENTER[1]], zoom: initialZoom(container.clientWidth, container.clientHeight) };
+      if (reducedMotion()) map.jumpTo(to); else map.flyTo({ ...to, speed: 1.4, essential: false });
+    },
+    /** Is the map zoomed in past the whole world? */
+    get isClose() { return map.getZoom() > initialZoom(container.clientWidth, container.clientHeight) + 0.7; },
+    /** Move a place up if the lower `covered` pixels, where a sheet is, hide it. */
+    keepInView(lngLat, covered) {
+      const y = map.project(lngLat).y, free = container.clientHeight - covered;
+      if (y > free * 0.8) map.panBy([0, y - free / 2], { animate: !reducedMotion() });
+    },
+    /** Fly to a city: close enough to see its region, never zooming out if already closer. `covered`: as in showPlace. */
+    flyTo({ lon, lat }, { covered = 0 } = {}) {
       const zoom = Math.max(map.getZoom(), 5.5);
-      if (reducedMotion()) map.jumpTo({ center: [lon, lat], zoom });
-      else map.flyTo({ center: [lon, lat], zoom, speed: 1.4, curve: 1.5, essential: false });
+      const offset = [0, -covered / 2];
+      if (reducedMotion()) map.easeTo({ center: [lon, lat], zoom, offset, animate: false });
+      else map.flyTo({ center: [lon, lat], zoom, offset, speed: 1.4, curve: 1.5, essential: false });
     },
     /** Show a whole region or country: { bbox, label } from the map data. `covered`: pixels at the bottom hidden by the card (phones). */
     showPlace({ bbox, label }, { animate = false, covered = 0 } = {}) {

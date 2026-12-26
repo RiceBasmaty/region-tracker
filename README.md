@@ -16,6 +16,7 @@ Product brief and rules: [`CLAUDE.md`](CLAUDE.md). The plan for the remaining ph
 - MVP phase 5 (design glow-up, done ahead of statistics): the Utmark design system everywhere. Left bar that folds to a rail (`[`), paper sheet, glass map controls, Utmark map style, regions shaded by how many of your cities are in them (D72–D76).
 - MVP phase 3 (statistics), part 1: built. Stats (`/stats`), World grid and table (`/places`), cities list (`/places/list`) (D77–D79, D88).
 - The latest design system, step by step: colours, shading and country pages (D94, D95), Stats with Records (D96, D97), continent pages (D103). Next: country cards on World, share images.
+- Phone layout: full-screen map, floating tab bar with a plus, pull-up sheets (D99–D102). All of it is in `app/src/styles/mobile.css`, `app/src/ui/phone.js` and `app/src/ui/sheet.js`.
 - Country page (`/places/NO`): built, in the latest design (D94, D95). A drawn map on the continent's colour with Regions, Heat and Satellite, which can be pulled apart; regions that open in place to add and remove cities (D80, D87).
 - Next: statistics part 2 (Continent pages, Records, share images). See [`ROADMAP.md`](ROADMAP.md).
 

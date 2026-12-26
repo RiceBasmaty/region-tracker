@@ -30,5 +30,9 @@ export function createProjectionToggle(root, { value, onChange }) {
     }
   }
   set(value, false);
-  return { set };
+  return {
+    set,
+    /** In the phone's map options the flat map is called Flat: the sheet itself is already called Map. */
+    callFlat(label) { buttons[0].textContent = label; },
+  };
 }

@@ -11,6 +11,7 @@ import { joinBoxes, placeOnOutline } from '../../../shared/outlines.ts';
 import { el } from './format.js';
 import { busiest, HEAT_FROM, heatField, heatPath } from './heat-field.js';
 import { icon } from './icons.js';
+import { PHONE } from './screen.js';
 import { createSatelliteTiles } from './satellite-tiles.js';
 import { createSegmented } from './segmented.js';
 import { VISIT_STEPS } from '../../../shared/visits.ts';
@@ -21,6 +22,7 @@ const svgEl = (tag, attrs = {}) => {
   for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
   return node;
 };
+const UNDER_COUNTRY = 236;   // px on phones: the big number, its text, the switch and the edge of the text sheet
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const DOT = 3.4;          // city dot radius, in screen pixels
@@ -133,6 +135,8 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
   function stage() {
     const [w, h] = size();
     if (!top) return [w * 0.25, h * 0.13, w * 0.66, h * 0.66];
+    // Phones: the number is under the country, not beside it.
+    if (PHONE.matches) return [w * 0.07, top + 16, w * 0.86, Math.max(120, h - top - 16 - UNDER_COUNTRY)];
     const left = w <= NARROW ? 0.28 : 0.3;
     return [w * left, top, w * (0.9 - left), Math.max(80, h - top - (w <= NARROW ? 174 : 120))];
   }
@@ -433,7 +437,7 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
   function spread([x, y, w, h]) {
     const [pw, ph] = size(), k0 = w / pw, grow = 1 + reach();
     const [bx, by, bw, bh] = [middle[0] - (outline.frame[2] / 2) * grow, middle[1] - (outline.frame[3] / 2) * grow, outline.frame[2] * grow, outline.frame[3] * grow];
-    const clear = top ? { l: 16, t: top, r: 16, b: 84 } : { l: 16, t: 76, r: 68, b: 24 };
+    const clear = top ? { l: 16, t: top, r: 16, b: PHONE.matches ? UNDER_COUNTRY : 84 } : { l: 16, t: 76, r: 68, b: 24 };
     const k = Math.max(k0, bw / Math.max(1, pw - clear.l - clear.r), bh / Math.max(1, ph - clear.t - clear.b));
     // The same middle on screen, then moved just enough.
     const sx = (middle[0] - x) / k0, sy = (middle[1] - y) / k0;
@@ -442,8 +446,9 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
   }
 
   function firstView() {
+    const middleOf = PHONE.matches ? 0.5 : 1;       // on phones in the middle; else against the right side, clear of the number
     const boxes = [outline.frame, ...cities.map(({ at: [x, y] }) => [x, y, 0, 0])];
-    home = apart ? spread(fitBox(joinBoxes(boxes), stage(), 1)) : fitBox(joinBoxes(boxes), stage(), 1);
+    home = apart ? spread(fitBox(joinBoxes(boxes), stage(), middleOf)) : fitBox(joinBoxes(boxes), stage(), middleOf);
     const all = fitBox(joinBoxes([outline.frame, ...Object.values(outline.regions).map((r) => r.box)]), stage(), 0.5);
     world = all[2] > home[2] ? all : home;
   }

@@ -78,9 +78,9 @@ export function createCitiesPage(ctx) {
         el('span', { className: 'city-row__place', text: place }),
         el('span', { className: 'city-row__date', text: `Added ${formatDate(v.addedAt)}` })),
       el('div', { className: 'city-row__actions' },
-        el('button', { type: 'button', className: 'button button--quiet button--small', text: 'Show on map', 'aria-label': `Show ${v.name} on the map`, onClick: () => ctx.showOnMap(v) }),
+        el('button', { type: 'button', className: 'button button--quiet button--small', 'aria-label': `Show ${v.name} on the map`, onClick: () => ctx.showOnMap(v) }, slot('map', 20), el('span', { text: 'Show on map' })),
         el('button', { type: 'button', className: 'icon-button city-row__remove', 'aria-label': `Remove ${v.name}`, title: 'Remove', onClick: () => remove(v) },
-          removeIcon())));
+          slot('close', 16))));
   }
 
   async function remove(v) {
@@ -107,8 +107,8 @@ export function createCitiesPage(ctx) {
   return { root, render: renderList };
 }
 
-function removeIcon() {
+function slot(name, size) {
   const span = el('span', { className: 'icon-slot' });
-  span.innerHTML = icon('close', 16);
+  span.innerHTML = icon(name, size);
   return span;
 }

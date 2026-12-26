@@ -59,31 +59,35 @@ export function createProfileView(root, ctx) {
 
     el('section', { className: 'panel', 'aria-labelledby': 'p-appearance' },
       el('h2', { className: 'panel__title', id: 'p-appearance', text: 'Appearance' }),
-      setting('Theme', 'Device follows your phone or computer.', themeRoot),
-      setting('Distance', null, unitsRoot)),
+      el('div', { className: 'panel__body' },
+        setting('Theme', 'Device follows your phone or computer.', themeRoot),
+        setting('Distance', null, unitsRoot))),
 
     el('section', { className: 'panel', 'aria-labelledby': 'p-home' },
       el('h2', { className: 'panel__title', id: 'p-home', text: 'Home city' }),
-      el('p', { className: 'panel__text', text: 'Optional. Statistics will use it later, for example to show how far you’ve travelled from home.' }),
-      el('div', { className: 'setting__row' }, homeValue, homeClear),
-      homeSearch),
+      el('div', { className: 'panel__body' },
+        el('p', { className: 'panel__text', text: 'Optional. Statistics will use it later, for example to show how far you’ve travelled from home.' }),
+        el('div', { className: 'setting__row' }, homeValue, homeClear),
+        homeSearch)),
 
     el('section', { className: 'panel', 'aria-labelledby': 'p-data' },
       el('h2', { className: 'panel__title', id: 'p-data', text: 'Your data' }),
-      storageLine,
-      el('div', { className: 'button-row' }, exportJson, exportCsv, importButton, importInput),
-      el('p', { className: 'panel__text', text: 'Importing adds cities from a Utmark export to your list. Cities you already have are skipped; nothing is deleted.' }),
-      importResult),
+      el('div', { className: 'panel__body' },
+        storageLine,
+        el('div', { className: 'button-row' }, exportJson, exportCsv, importButton, importInput),
+        el('p', { className: 'panel__text', text: 'Importing adds cities from a Utmark export to your list. Cities you already have are skipped; nothing is deleted.' }),
+        importResult)),
 
     el('section', { className: 'panel', 'aria-labelledby': 'p-about' },
       el('h2', { className: 'panel__title', id: 'p-about', text: 'About and credits' }),
-      el('p', { className: 'panel__text', text: 'Utmark turns the cities you’ve visited into filled-in regions on a world map. Your cities are saved only on this device unless you export them.' }),
-      el('dl', { className: 'credits' }, CREDITS.flatMap(([what, who, licence, href]) => [
-        el('dt', { text: what }),
-        el('dd', {}, el('a', { href, target: '_blank', rel: 'noopener', text: who }), ` · ${licence}`),
-      ])),
-      flagCredits,
-      el('p', { className: 'panel__meta', text: `App ${ctx.appVersion} · map data ${DATA_VERSION}` }))));
+      el('div', { className: 'panel__body' },
+        el('p', { className: 'panel__text', text: 'Utmark turns the cities you’ve visited into filled-in regions on a world map. Your cities are saved only on this device unless you export them.' }),
+        el('dl', { className: 'credits' }, CREDITS.flatMap(([what, who, licence, href]) => [
+          el('dt', { text: what }),
+          el('dd', {}, el('a', { href, target: '_blank', rel: 'noopener', text: who }), ` · ${licence}`),
+        ])),
+        flagCredits,
+        el('p', { className: 'panel__meta', text: `App ${ctx.appVersion} · map data ${DATA_VERSION}` })))));
 
   // Flag credits (D64), generated from the flag list of the current map data; filled in once it loads.
   function renderFlagCredits() {
