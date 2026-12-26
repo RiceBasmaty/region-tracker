@@ -20,6 +20,8 @@
   box-shadow: var(--shadow-control);
   border-radius: var(--radius-md);
 }
+/* While the map moves, blurring it again for every frame is what makes it stutter, and nobody can see it. */
+.is-map-moving .glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 @keyframes slide-in {
   from { opacity: 0; transform: translateY(var(--motion-distance)); }

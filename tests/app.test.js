@@ -2,7 +2,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildStyle, themedPaint, labelFeatures } from '../app/src/map/style.js';
+import { buildStyle, themedPaint, labelFeatures, visitedCountriesFilter } from '../app/src/map/style.js';
 import { describeRegion, flagFor } from '../app/src/ui/region-model.js';
 
 const tokens = new Proxy({}, { get: (_, k) => (String(k).endsWith('opacity') ? 0.5 : `#token-${String(k)}`) });
@@ -14,6 +14,12 @@ describe('map style', () => {
   });
   test('regions are keyed by their id property (feature-state needs it)', () => {
     assert.equal(style.sources.regions.promoteId, 'id');
+  });
+  test('highlight outlines start switched off: drawn but invisible lines made the map stutter (D98)', () => {
+    for (const id of ['regions-hover-line', 'regions-selected-line']) {
+      assert.equal(style.layers.find((l) => l.id === id).paint['line-layer-opacity'], 0, id);
+    }
+    assert.deepEqual(style.layers.find((l) => l.id === 'countries-visited-line').filter, visitedCountriesFilter([]));
   });
   test('themed paint covers only real layers, so a theme switch cannot fail', () => {
     const ids = new Set(style.layers.map((l) => l.id));

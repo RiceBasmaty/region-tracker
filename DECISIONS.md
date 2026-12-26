@@ -2,6 +2,17 @@
 
 Newest first within each phase. Format: decision, reason, alternatives considered.
 
+## Smoother map and globe (2026-12-26)
+
+### D98. The map draws only what you can see, and never blurs behind it while moving
+- **Decision:** the look stays the same, and each frame of a spin or zoom does about half the drawing work on the whole globe and about a third from zoom 3 up (counted in the browser with five saved cities: triangles sent to the graphics chip on a phone screen, 7.6 to 3.9 million on the whole globe, 4.6 to 1.5 million at zoom 3, 1.9 to 0.6 million at zoom 5).
+- **What was wasted:** the hover, selection and visited-country outlines were drawn for every region and country in every frame, fully transparent. The first two are now switched off as a layer (`line-layer-opacity`) until something is highlighted; the third holds only visited countries (a filter). Thin borders use plain corners instead of round ones.
+- **Also:** glass panels don't blur the map while it moves; the map isn't searched for the region under the mouse during a drag; map pieces are prepared by two background helpers instead of one outside Safari.
+- **Slow devices:** `app/src/map/smooth.js` measures frames during your own gestures. If a typical one takes over 24 ms, the map is drawn slightly less sharp, and goes back if that didn't help.
+- **Not proven yet:** test machines have no graphics card, so the gain in frames per second has to be judged on real phones.
+- **Next step if needed:** on the whole globe, most of the remaining work is MapLibre cutting out map tiles again for each data file (regions, countries, water). Combining the three files into one would remove most of it, but needs a new map-data upload.
+- **Alternatives:** lower sharpness for everyone (blurrier text on phones that don't need it); a different map library (a rewrite, for no clear gain).
+
 ## The latest design system in the app, step 1 (2026-12-26)
 Dmitry approved the design system file and the clickable prototype on 2026-12-25 and asked to bring them into the app. It goes in steps, each on a preview link first. Step 1 is the colours, the map's shading and the country page.
 
