@@ -10,9 +10,7 @@
  *   Lists      .list-row (+ __text, __title, __meta, __actions), .empty
  *   Feedback   .notice (--warning, --danger), .toast, .tag, .status-dot
  *   Media      .flag (--sm, --md, --lg; --contain for square/upright flags; --outline for a region's shape; --none for the neutral placeholder), .icon
- *   Data       .legend (the five heat steps), .progress (--ink), .segments, .heat-dot
- */
-
+ *   Data       .legend (the three visited steps), .progress, 
 /* ---------- surfaces ---------- */
 /* Glass: paper-raised at 88%, blurred, with a hairline edge. Only over the map. */
 .glass, .tooltip {
@@ -109,6 +107,25 @@
 .icon-button:hover { background: var(--color-surface-sunk); color: var(--color-text); }
 .icon-button--small { width: var(--control-height-xs); height: var(--control-height-xs); }
 
+/* Square button on a page: a 44px icon with an outline (add, share, pull apart). --primary and pressed: ink. */
+.square-button {
+  display: inline-grid; place-items: center; flex: none;
+  width: var(--square-button-size); height: var(--square-button-size); padding: 0; border: 0; border-radius: var(--radius-md);
+  background: var(--color-surface); color: var(--color-text); box-shadow: inset 0 0 0 var(--border-width) var(--color-border-strong); cursor: pointer;
+  transition: background var(--duration-fast) var(--easing), color var(--duration-fast) var(--easing), opacity var(--duration-fast) var(--easing);
+}
+.square-button:hover { background: var(--color-surface-sunk); }
+.square-button--primary, .square-button[aria-pressed="true"] { background: var(--color-accent); color: var(--color-accent-text); box-shadow: none; }
+.square-button--primary:hover, .square-button[aria-pressed="true"]:hover { background: var(--color-accent); opacity: 0.86; }
+.square-button[hidden] { display: none; }
+
+/* A saved city: a check that turns into a minus when you're about to remove it. */
+.check-button { display: inline-grid; place-items: center; flex: none; width: var(--square-button-size); height: var(--square-button-size); padding: 0; border: 0; border-radius: var(--radius-md); background: none; color: var(--color-text); cursor: pointer; }
+.check-button > * { grid-area: 1 / 1; }
+.check-button > :last-child, .check-button:is(:hover, :focus-visible) > :first-child { visibility: hidden; }
+.check-button:is(:hover, :focus-visible) > :last-child { visibility: visible; }
+.check-button:hover { background: var(--color-surface-sunk); }
+
 /* Chip: a one-tap suggestion ("+ Lyon"). Utmark: dashed outline, ink on hover. */
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .chip {
@@ -155,7 +172,7 @@
 .switch:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-width); }
 
 /* Segmented control: a choice of 2–3 options (Map | Globe, System | Light | Dark).
-   A sunk track; the chosen option is a raised paper tab. */
+   A sunk track; the chosen option is ink. */
 .segmented {
   display: inline-flex; flex: none; padding: var(--segmented-inset); gap: var(--switch-gap);
   border-radius: var(--radius-control); background: var(--color-surface-sunk);
@@ -168,7 +185,7 @@
   cursor: pointer; transition: background var(--duration-fast) var(--easing), color var(--duration-fast) var(--easing);
 }
 .segmented__option:hover { color: var(--color-text); }
-.segmented__option[aria-pressed="true"] { background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-pill); }
+.segmented__option[aria-pressed="true"] { background: var(--color-accent); color: var(--color-accent-text); }
 .segmented--flat { height: auto; }
 @media (max-width: 760px) {
   .segmented__option { min-width: 0; padding: 0 var(--space-2); }
@@ -289,46 +306,37 @@
 
 /* ---------- data: progress ---------- */
 .progress { --progress: 0; display: block; height: var(--progress-height); border-radius: var(--radius-pill); background: var(--color-surface-sunk); box-shadow: inset 0 0 0 var(--border-width) var(--color-border); overflow: hidden; }
-.progress__fill { display: block; height: 100%; width: calc(var(--progress) * 100%); border-radius: inherit; background: var(--color-heat-4); }
+.progress__fill { display: block; height: 100%; width: calc(var(--progress) * 100%); border-radius: inherit; background: var(--color-text); }
 
-.progress--ink .progress__fill { background: var(--color-text); }
 
 /* One segment per region. */
-.segments { display: flex; gap: var(--switch-gap); height: var(--legend-swatch-height); }
-.segments i { flex: 1; min-width: 0; background: var(--color-border); }
-.segments .is-done { background: var(--color-text); }
-.segments i:first-child { border-radius: var(--radius-xs) 0 0 var(--radius-xs); }
-.segments i:last-child { border-radius: 0 var(--radius-xs) var(--radius-xs) 0; }
-.segments i:only-child { border-radius: var(--radius-xs); }
 
 /* A dot in the map's shade: how many cities (D73). */
-.heat-dot { flex: none; width: var(--dot-size); height: var(--dot-size); border-radius: 50%; background: var(--color-border-mid); }
-.heat-dot[data-heat="1"] { background: var(--color-heat-1); }
-.heat-dot[data-heat="2"] { background: var(--color-heat-2); }
-.heat-dot[data-heat="3"] { background: var(--color-heat-3); }
-.heat-dot[data-heat="4"] { background: var(--color-heat-4); }
-.heat-dot[data-heat="5"] { background: var(--color-heat-5); }
 
-/* ---------- data: the heat legend (1, 2–3, 4–5, 6–9, 10+ cities) ---------- */
+/* ---------- data: the shade legend (1–2, 3–4, 5+ cities) ---------- */
 .legend { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--color-text-muted); font-size: var(--font-size-xs); white-space: nowrap; }
-.legend__steps { display: flex; gap: var(--switch-gap); margin: 0; padding: 0; list-style: none; }
-.legend__step {
-  display: flex; flex-direction: column; align-items: center; gap: var(--switch-gap);
-  font-family: var(--font-mono); font-size: var(--font-size-2xs); color: var(--color-text-faint);
-}
-.legend__step i { display: block; width: var(--legend-swatch-width); height: var(--legend-swatch-height); border-radius: var(--switch-gap); }
-.legend__step:first-child i { border-radius: var(--radius-xs) var(--switch-gap) var(--switch-gap) var(--radius-xs); }
-.legend__step:last-child i { border-radius: var(--switch-gap) var(--radius-xs) var(--radius-xs) var(--switch-gap); }
-.legend__step--1 i { background: var(--color-heat-1); }
-.legend__step--2 i { background: var(--color-heat-2); }
-.legend__step--3 i { background: var(--color-heat-3); }
-.legend__step--4 i { background: var(--color-heat-4); }
-.legend__step--5 i { background: var(--color-heat-5); }
+.legend__steps { display: flex; gap: var(--space-1) var(--space-3); margin: 0; padding: 0; list-style: none; }
+.legend__step { display: flex; align-items: center; gap: var(--space-2); }
+.legend__step i { display: block; flex: none; width: var(--legend-swatch-width); height: var(--legend-swatch-height); border-radius: var(--radius-xs); }
+.legend__step[hidden] { display: none; }
+.legend__step--0 i { background: var(--map-land); box-shadow: inset 0 0 0 var(--border-width) var(--color-border-strong); }
+.legend__step--1 i { background: var(--color-visited-1); }
+.legend__step--2 i { background: var(--color-visited-2); }
+.legend__step--3 i { background: var(--color-visited-3); }
+/* On a country's or continent's own page: that continent's shades. */
+.legend--continent .legend__step--0 i { background: var(--continent-land); box-shadow: none; }
+.legend--continent .legend__step--1 i { background: var(--continent-1); }
+.legend--continent .legend__step--2 i { background: var(--continent-2); }
+.legend--continent .legend__step--3 i { background: var(--continent-3); }
+
+/* ---------- data: a region's shape, in its shade ---------- */
+.region-mark { flex: none; width: var(--region-mark-width); aspect-ratio: 3 / 2; }
+.region-mark path { fill: var(--continent-land); stroke: var(--color-border-strong); stroke-width: 0.6; fill-rule: evenodd; }
+.region-mark[data-step="1"] path { fill: var(--continent-1); }
+.region-mark[data-step="2"] path { fill: var(--continent-2); }
+.region-mark[data-step="3"] path { fill: var(--continent-3); }
+.region-mark[data-step="newest"] path { fill: var(--continent-spark); }
 /* The world view has one colour for every visited region (D92). */
-.legend__far { display: none; align-items: center; gap: var(--space-2); }
-.legend__far i { width: var(--legend-swatch-width); height: var(--legend-swatch-height); border-radius: var(--radius-xs); background: var(--color-heat-far); }
-.legend[data-far="true"] .legend__far { display: inline-flex; }
-.legend[data-far="true"] :is(.legend__title, .legend__steps) { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .card, .toast { animation: none; }

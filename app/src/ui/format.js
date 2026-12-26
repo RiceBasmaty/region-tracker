@@ -13,12 +13,6 @@ export function countsLine(s) {
 const KM_PER_MILE = 1.609344;
 /** A distance in the user's units: { value: "1,760", unit: "km" } */
 export const distance = (km, units) => ({ value: formatNumber(Math.round(units === 'mi' ? km / KM_PER_MILE : km)), unit: units === 'mi' ? 'miles' : 'km' });
-/** "385,207 km²" or "148,729 sq mi"; tiny places keep a decimal. */
-export function formatArea(km2, units) {
-  const n = units === 'mi' ? km2 / KM_PER_MILE ** 2 : km2;
-  return `${formatNumber(n < 10 ? Math.round(n * 10) / 10 : Math.round(n))} ${units === 'mi' ? 'sq mi' : 'km²'}`;
-}
-
 /** "5 Dec 2026" */
 const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });   // slow to create: once, not per row
 export function formatDate(iso) {

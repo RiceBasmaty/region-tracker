@@ -55,9 +55,14 @@ const PAIRS = [
   ['map-place-dot-stroke', 'map-land', 3],         // hollow rings of other cities (UI marks)
   ['map-region-line', 'map-land', 1.25],
   // country codes on the world grid's shades (Stats)
-  ['color-on-heat-light', 'color-heat-1', 4.5], ['color-on-heat-light', 'color-heat-2', 4.5], ['color-on-heat-light', 'color-heat-3', 4.5],
-  ['color-on-heat-dark', 'color-heat-4', 4.5], ['color-on-heat-dark', 'color-heat-5', 4.5],
+  ['color-on-visited-1', 'color-visited-1', 4.5], ['color-on-visited-2', 'color-visited-2', 4.5], ['color-on-visited-3', 'color-visited-3', 4.5],
   ['color-text-muted', 'color-surface-sunk', 4.5],
+  ['color-visited-1', 'map-land', 3], ['color-visited-2', 'color-visited-1', 1.7], ['color-visited-3', 'color-visited-2', 1.7],   // visited stands out, and each step from the last
+  // Every continent (D94): text on its ground; not visited, visited and the steps can be told apart.
+  ...['europe', 'africa', 'asia', 'north-america', 'south-america', 'oceania', 'antarctica'].flatMap((c) => [
+    ['color-on-continent', `${c}-ground`, 4.5], [`${c}-1`, `${c}-land`, 2.1],
+    [`${c}-2`, `${c}-1`, 1.4], [`${c}-3`, `${c}-2`, 1.4], // the spark differs in hue; "New" is always written too
+  ]),
 ];
 
 for (const [name, theme] of [['light', light], ['dark', dark]]) {
@@ -79,6 +84,14 @@ test('every map token used by the app exists in both themes', async () => {
     assert.ok(light[`map-${t}`], `light --map-${t}`);
     // fonts and text sizes are the same in both themes; colours must be defined for dark too
     if (!/^(font|text)-/.test(t)) assert.ok(darkOnly[`map-${t}`], `dark --map-${t}`);
+  }
+});
+
+test('every continent of the shared list has its colours', async () => {
+  const { CONTINENTS } = await import('../shared/continents.ts');
+  for (const { slug } of CONTINENTS) {
+    assert.match(css, new RegExp(`\\[data-continent="${slug}"\\]`));
+    for (const k of ['ground', 'land', '1', '2', '3', 'spark']) assert.ok(light[`${slug}-${k}`] && darkOnly[`${slug}-${k}`], `${slug}-${k}`);
   }
 });
 

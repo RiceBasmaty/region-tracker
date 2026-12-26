@@ -2,6 +2,26 @@
 
 Newest first within each phase. Format: decision, reason, alternatives considered.
 
+## The latest design system in the app, step 1 (2026-12-26)
+Dmitry approved the design system file and the clickable prototype on 2026-12-25 and asked to bring them into the app. It goes in steps, each on a preview link first. Step 1 is the colours, the map's shading and the country page.
+
+### D94. Three shades instead of five, and a palette for each continent
+- **Decision:** a visited region has one of three shades: 1–2, 3–4 or 5 and more cities. The main map uses three blues, in both themes and at every zoom. The World grid uses the same three for up to a third, two thirds and more of a country's regions.
+- **Continent colours** (ground, not visited, three shades, one spark) are for a continent's or country's own page. They are never used on the main map, buttons, menus or forms. The continent's name is always written, because Europe and Oceania look alike to some colour-blind people.
+- **Replaces:** the five steps of D73 and D78, the violet night scale, and the single colour of the zoomed-out map (D92). D92 existed because five pale shades couldn't be told apart from afar. The new lightest shade is as strong as the old single colour nearly was (3 to 1 against white land), so it isn't needed.
+- **Also:** the chosen option of a switch, and progress bars, are ink instead of paper and blue.
+- **How:** `VISIT_STEPS` in `shared/visits.ts`; colours in `tokens.css`; an element with `data-continent` gets that continent's set as `--continent-*`. Contrast is tested for every continent in both themes.
+- **Alternatives:** keep one strong colour from afar with three shades up close (the legend would keep changing, and the prototype shows shades everywhere).
+
+### D95. The country page: one big number, three views, and regions that come apart
+- **Decision:** the drawn map stands on its continent's colour with one big number: Regions "8 down, 7 to go", Heat "23 cities, most around Oslo", Satellite "67% of the land seen", where regions not visited yet are faded. A button pulls the country apart into its regions, in all three views. Regions move, and never change shape or size.
+- **The region reached last** has the continent's spark colour and says "New", until the app is opened again. Nothing extra is stored: it follows from the dates cities were added.
+- **The list:** each region shows its own shape in its shade, and opens in place with your cities (a check removes one, with Undo) and the largest others (a plus adds one). This replaces the separate Cities section, the region flags in the list and the "x of y explored" block. A region's flag still shows on the card you get when you pick it.
+- **On phones and tablets** the title and the map share one coloured panel, with the switch under your thumb.
+- **Left for later:** the share button (with the share images) and the count of landmarks (with nature places).
+- **How:** moving is one CSS number (`--apart`), so it costs nothing at rest. Heat and Satellite are cut into one piece per region only while pulled apart.
+- **Alternatives:** redrawing with a graphics library (heavier, for the same look); keeping region flags in the list (many regions have none, and a flag stands for a country in the new system).
+
 ## Sections after the persona check (2026-12-24)
 
 Asked by Dmitry: a quality check with traveller personas, with an invitation to challenge the sections. Findings: [Utmark persona check](https://claude.ai/artifact/4KT5jmY8TVfLTsMWr2nvD9).
@@ -35,7 +55,7 @@ Asked by Dmitry: a quality check with traveller personas, with an invitation to 
 - **Decision:** with the left bar open, the box at the bottom left shows only the shade legend, since the bar already shows your counts. With the bar folded, the counts come back. Where the legend and the credits don't fit side by side, the legend moves up above the credits. Phones are unchanged.
 - **Reason:** the credits covered part of the legend on windows up to 1440 px wide, and the licences require them to stay visible.
 
-### D92. The world view shows visited regions in one strong colour ✅ *Dmitry, 2026-12-24*
+### D92. The world view shows visited regions in one strong colour ✅ *Dmitry, 2026-12-24* (replaced by D94)
 - **Decision:** zoomed out, every visited region has one strong colour (blue; violet at night) and the city dots shrink to points. Zooming in turns that colour into the five shades by number of cities (D73). The legend follows: "Visited" from afar, the shades up close.
 - **The five shades are deeper too**, everywhere they're used: map, legend, region card, Places and the country page. One city was only slightly darker than unvisited land (contrast 1.3 to 1); it's now 1.8 to 1, and 2.4 at night.
 - **Reason:** on a globe most regions are a few pixels wide. Five pale shades under black dots hid where you've been. Chosen from [four options side by side](https://claude.ai/artifact/SWynHJ7aym3JouEtbMrpht).

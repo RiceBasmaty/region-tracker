@@ -25,7 +25,7 @@ export function createWorldPage(ctx) {
   // ---------- grid ----------
   // The headings stay the same elements between redraws, so focus and scroll targets survive.
   const headings = new Map(CONTINENTS.map((c) => [c.slug, el('h2', { className: 'world__title', id: `world-${c.slug}`, tabindex: '-1', text: c.name })]));
-  const legend = el('div', { className: 'legend', role: 'img', 'aria-label': 'Square shade: share of the country’s regions you’ve visited, in five steps from 1 to 100 percent.' },
+  const legend = el('div', { className: 'legend', role: 'img', 'aria-label': 'Square shade: share of the country’s regions you’ve visited, in three steps: up to 33, 66 and 100 percent.' },
     el('span', { className: 'legend__title', text: 'Regions explored' }),
     el('ol', { className: 'legend__steps' }, ...EXPLORED_STEPS.map((label, i) => el('li', { className: `legend__step legend__step--${i + 1}` }, el('i'), label.split('–')[1]))));
   const grid = el('div', { className: 'world' });
