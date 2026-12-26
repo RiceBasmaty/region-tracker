@@ -30,13 +30,14 @@ describe('country outlines', () => {
     }
   });
   test('continent maps (D96): every region of the continent, or known to lie outside the picture', () => {
-    const OUTSIDE = { europe: 10, oceania: 4 };         // Russia's far east; Pitcairn, Midway and two far atolls
+    const OUTSIDE = { europe: 7, oceania: 1 };         // Russia's far east; Midway
     for (const { slug, un, other } of CONTINENTS.filter((c) => c.un.length)) {
       const file = new URL(`../app/public/continents/v${DATA_VERSION}/${slug}.json`, import.meta.url);
       const map = JSON.parse(readFileSync(file, 'utf8'));
       const missing = [...un, ...other].filter((cc) => existsSync(new URL(`${cc}.json`, DIR))).flatMap((cc) => Object.keys(read(cc).regions)).filter((id) => !map.regions[id]);
       assert.equal(missing.length, OUTSIDE[slug] ?? 0, `${slug}: ${missing.join(' ')}`);
-      assert.match(map.land, /^M/);
+      for (const [cc, d] of Object.entries(map.land)) assert.ok(/^M/.test(d) && [...un, ...other].includes(cc), cc);
+      assert.deepEqual(un.filter((cc) => !map.land[cc]).length <= 6, true, `${slug}: countries without a shape`);
       for (const id of map.tiny) assert.ok(map.regions[id], id);
       assert.ok(statSync(file).size < 150_000, `${slug} is too large`);
     }

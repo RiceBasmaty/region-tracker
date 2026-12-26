@@ -35,11 +35,15 @@ export function countryPicture(outline, shades, { apart = 0 } = {}) {
   return svg;
 }
 
-/** A continent from its file (D96): all its countries, with your regions in their shades. */
-export function continentPicture({ land, regions, tiny }, shades) {
+/**
+ * A continent from its file (D96): all its countries, with your regions in their shades. With `countries`,
+ * each country also gets a shape of its own on top, to point at.
+ */
+export function continentPicture({ land, regions, tiny }, shades, { countries = false } = {}) {
   const svg = drawing([0, 0, 1000, 1000], '');
   const small = new Set(tiny), over = [];
-  svg.append(node('path', { d: land }));
+  const all = Object.values(land).join('');
+  svg.append(node('path', { d: all }));
   for (const [id, step] of shades) {
     if (!regions[id]) continue;
     const path = node('path', small.has(id) ? { d: regions[id], class: 'small-map__tiny' } : { d: regions[id] });
@@ -47,6 +51,13 @@ export function continentPicture({ land, regions, tiny }, shades) {
     if (small.has(id)) over.push(path); else svg.append(path);
   }
   // The borders would hide the smallest regions (Tokyo, Cairo): those go on top, a little heavier.
-  svg.append(node('path', { d: land, class: 'small-map__borders' }), ...over);
+  svg.append(node('path', { d: all, class: 'small-map__borders' }), ...over);
+  if (countries) {
+    for (const [cc, d] of Object.entries(land)) {
+      const outline = node('path', { d, class: 'small-map__outline' });
+      outline.dataset.country = cc;
+      svg.append(outline);
+    }
+  }
   return svg;
 }

@@ -1,6 +1,5 @@
 // World (/places): "Where exactly have I been?" All 193 UN member states, as a grid of
 // squares by continent or as a sortable table. Territories sit apart (D16).
-import { CONTINENTS } from '../../../../shared/continents.ts';
 import { continentProgress, countryRows, EXPLORED_STEPS } from '../../../../shared/stats.ts';
 import { createSegmented } from '../../ui/segmented.js';
 import { el, formatNumber, plural } from '../../ui/format.js';
@@ -23,8 +22,6 @@ export function createWorldPage(ctx) {
   let rows = [];
 
   // ---------- grid ----------
-  // The headings stay the same elements between redraws, so focus and scroll targets survive.
-  const headings = new Map(CONTINENTS.map((c) => [c.slug, el('h2', { className: 'world__title', id: `world-${c.slug}`, tabindex: '-1', text: c.name })]));
   const legend = el('div', { className: 'legend', role: 'img', 'aria-label': 'Square shade: share of the country’s regions you’ve visited, in three steps: up to 33, 66 and 100 percent.' },
     el('span', { className: 'legend__title', text: 'Regions explored' }),
     el('ol', { className: 'legend__steps' }, ...EXPLORED_STEPS.map((label, i) => el('li', { className: `legend__step legend__step--${i + 1}` }, el('i'), label.split('–')[1]))));
@@ -55,7 +52,8 @@ export function createWorldPage(ctx) {
     grid.replaceChildren(...continentProgress(rows).map((c) => {
       const mine = rows.filter((r) => r.isUnMember && r.continent === c.continent);
       return el('section', { className: 'world__continent', 'aria-labelledby': `world-${c.continent.slug}` },
-        el('div', { className: 'world__header' }, headings.get(c.continent.slug),
+        el('div', { className: 'world__header' },
+          el('h2', { className: 'world__title', id: `world-${c.continent.slug}` }, mine.length ? placesLink(`/${c.continent.slug}`, { className: 'world__link', text: c.continent.name }) : c.continent.name),
           el('span', { className: 'world__count', text: mine.length ? `${c.countries} of ${c.totalCountries}` : c.cities ? 'Visited' : 'Not visited yet' })),
         mine.length ? el('ul', { className: 'squares' }, ...mine.map(square))
           : el('p', { className: 'list-status', text: 'No countries here. Antarctica counts as a territory.' }));
@@ -107,7 +105,7 @@ export function createWorldPage(ctx) {
   // ---------- page ----------
   const toggle = el('div');
   const gridPart = el('div', { className: 'stats-page' }, legend, grid);
-  const segmented = createSegmented(toggle, { label: 'Show countries as', value: mode, options: [['grid', 'Grid'], ['table', 'Table']], onChange: (v) => { mode = v; showMode(); } });
+  createSegmented(toggle, { label: 'Show countries as', value: mode, options: [['grid', 'Grid'], ['table', 'Table']], onChange: (v) => { mode = v; showMode(); } });
   const summary = el('p', { className: 'world__summary' });
   const content = el('div', { className: 'stats-page' }, el('div', { className: 'world__bar' }, summary, toggle), gridPart, tablePanel, territories);
   const loading = el('p', { className: 'list-status', role: 'status', text: 'Loading countries…' });
@@ -120,13 +118,11 @@ export function createWorldPage(ctx) {
 
   return {
     root,
-    heading: (slug) => headings.get(slug) ?? null,
-    render(route) {
+    render() {
       const meta = ctx.getMeta();
       loading.hidden = Boolean(meta);
       content.hidden = !meta;
       if (!meta) return;
-      if (route.continent && mode !== 'grid') { mode = 'grid'; segmented.set(mode); }   // the address points at a grid section
       rows = countryRows(ctx.store?.visits ?? [], meta.countries);
       const un = rows.filter((r) => r.isUnMember);
       summary.textContent = `${un.filter((r) => r.cities).length} of ${un.length} countries`;

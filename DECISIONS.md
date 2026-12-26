@@ -2,6 +2,16 @@
 
 Newest first within each phase. Format: decision, reason, alternatives considered.
 
+## The latest design system in the app, step 3: continent pages (2026-12-26)
+
+### D103. Every continent gets its own page
+- **Decision:** `/places/europe` opens a page of its own, laid out like a country's: the map on the continent's colour with one big number ("8 down, 35 to go"), three figures (regions, cities, share of the land), the countries and territories you've been to, and the ones still to go, closest to where you've been first. Pointing at a country on the map shows its name and count; a click opens it.
+- **Reason:** the approved design has no separate continent screen, so this one reuses the country page's layout. One layout to learn, and one to maintain.
+- **Links:** the continent cards on Stats and the continent names on World open it. Antarctica has no countries, so it opens as the territory it is.
+- **Data:** the continent map files (D96) now hold one shape per country, so a country can be pointed at. The files are no larger.
+- **Not in this step:** country cards on World in place of the squares. They come from the mobile design, which already has them.
+- **Alternatives:** a map you can zoom, as on the country page (the live map does that already); sorting the countries still to go by name (less useful for choosing the next one).
+
 ## The latest design system in the app, step 2: Stats (2026-12-26)
 
 ### D96. Stats in the new design, with a map of each continent

@@ -27,6 +27,9 @@ describe('addresses (D49)', () => {
     '/places/FR/extra': { name: 'map', unknown: true },
   };
   for (const [path, route] of Object.entries(cases)) test(path, () => assert.deepEqual(parseRoute(path), route));
+  test('Antarctica has no countries: its address opens it as a territory (D103)', () => {
+    assert.deepEqual(parseRoute('/places/antarctica'), { name: 'places', country: 'AQ' });
+  });
   test('every route round-trips through its address', () => {
     for (const r of [{ name: 'map' }, { name: 'places' }, { name: 'places', country: 'SE' }, { name: 'places', page: 'list' }, { name: 'places', continent: 'asia' }, { name: 'stats' }, { name: 'profile' }]) {
       assert.ok(sameRoute(parseRoute(routePath(r)), r));

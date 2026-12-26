@@ -1,7 +1,7 @@
 // A tiny history router for the sections (D49, D88):
 //   /            Map
 //   /places      Places: every country (World)
-//                /places/europe   the same page at that continent, until continents get their own page
+//                /places/europe   one continent; Antarctica has no countries, so it opens as a territory
 //                /places/list     the cities list
 //                /places/FR       one country
 //   /stats       Stats, one page
@@ -23,6 +23,7 @@ function parsePlace(part) {
   if (part === '') return { name: 'places' };
   if (part === 'list') return { name: 'places', page: 'list' };
   if (COUNTRY.test(part)) return { name: 'places', country: part.toUpperCase() };
+  if (part === 'antarctica') return { name: 'places', country: 'AQ' };
   if (continentBySlug(part)) return { name: 'places', continent: part };
   return null;
 }

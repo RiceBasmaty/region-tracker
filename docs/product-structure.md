@@ -2,7 +2,7 @@
 
 Decided by Dmitry: a Places tab and a one-page Stats on 2026-12-24 (DECISIONS D88, replacing the Stats hub of D66), seven continents (D68). Why: [Utmark persona check](https://claude.ai/artifact/4KT5jmY8TVfLTsMWr2nvD9).
 
-**Built so far (2026-12-26):** the Places tab with World, the list (labelled Cities) and country pages; Stats as one page with the headline, the newest region, continents, "Almost there", the first five records and a wall of all your regions (D96, D97). Until continents get their own page, `/places/europe` opens World at that continent. Next: Continent pages, share images.
+**Built so far (2026-12-26):** the Places tab with World, the list (labelled Cities) and country pages; Stats as one page with the headline, the newest region, continents, "Almost there", the first five records and a wall of all your regions (D96, D97). Every continent has its own page (D103). Next: country cards on World, share images.
 
 ## Top-level sections (tabs)
 
@@ -39,7 +39,7 @@ A region page can come later at `/places/FR/IDF`.
 ## Pages
 
 - **World `/places`:** 193 UN members as squares grouped by continent; switch to a sortable countries table (regions visited of total, %, cities). Territories in their own section (D16).
-- **Continent `/places/<slug>`:** countries visited of total, the continent grid, countries ranked by completeness, a small map, Share.
+- **Continent `/places/<slug>`:** its map with countries visited of total; regions, cities, % of the land; the countries you've been to and the ones to go, closest first (D103); Share later. Antarctica opens as a territory.
 - **Country `/places/FR`:** flag, name, continent, regions visited of total, % of land; the country's drawn map; every region with its cities (unvisited after); Add a city; Show on map; Share. No region pages in the MVP.
 - **List `/places/list`:** every saved place with search, filters, sort, show on map, remove with Undo. Nature places join it with a filter (D84).
 - **Stats `/stats`:** one page, no inner tabs. Headline (countries of 193; regions, cities, territories); % of Earth's land in visited regions; continents; records; "Almost there"; the newest region (D96); Share. Empty state sends the user to the map.
