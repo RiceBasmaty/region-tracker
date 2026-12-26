@@ -61,7 +61,7 @@ Visited cities:
 
 ## Design and quality bar
 
-- The **Utmark design system** (D72): chalk (light) and night (dark) themes, Utmark Display / Inter / Geist Mono, left bar + paper sheet shell, glass map controls, sentence case, no emoji. All colours, type, spacing and radii live in **one design-tokens file** (`app/src/styles/tokens.css`) so the look can be changed in one place. The map's one colour scale shades regions by city count (D73).
+- The **Utmark design system** (D72): chalk (light) and night (dark) themes, Utmark Display / Inter / Geist Mono, left bar + paper sheet shell, glass map controls, sentence case, no emoji. All colours, type, spacing and radii live in **one design-tokens file** (`app/src/styles/tokens.css`) so the look can be changed in one place. The map's one colour scale shades regions by city count, in three steps: 1–2, 3–4, 5+ (D94). Continent palettes are only for a continent's or country's own page (D94, D95).
 - Performance budget: first map frame under 2 s on a mid-range phone on 4G; search suggestions under 100 ms after a keystroke.
 - Accessibility: WCAG 2.1 AA contrast, full keyboard use, screen-reader labels on search, list and popups.
 - Responsive: works on a phone and a desktop.

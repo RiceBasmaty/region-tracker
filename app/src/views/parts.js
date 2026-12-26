@@ -18,12 +18,6 @@ export function progressBar(part, total) {
   return bar;
 }
 
-/** Progress with one segment per region; a plain bar when there are too many to tell apart. */
-export function regionBar(part, total) {
-  if (total > 40) { const bar = progressBar(part, total); bar.classList.add('progress--ink'); return bar; }
-  return el('span', { className: 'segments', 'aria-hidden': 'true' }, ...Array.from({ length: total }, (_, i) => el('i', { className: i < part ? 'is-done' : '' })));
-}
-
 /** A country's flag; the neutral shape while the flag list loads or where there is none (D64). */
 export const countryFlag = (cc, flags, size = 'sm') => flagImage(flagFor(cc, cc, flags) ?? { code: null }, size);
 
@@ -37,6 +31,18 @@ export function regionFlag(rid, cc, { flags, flagsDone, outline }, size = 'md') 
   const flag = flagFor(rid, cc, flags);
   if (flag?.kind === 'region') return flagImage(flag, size, drawn);
   return flags || flagsDone ? drawn() : flagImage({ code: null }, size);
+}
+
+/** A region's shape in its shade on its continent's scale; decorative, the name is next to it. */
+export function regionMark(mark, step) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'region-mark');
+  svg.setAttribute('viewBox', '0 0 60 40');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.dataset.step = step;
+  if (mark) { const path = document.createElementNS(NS, 'path'); path.setAttribute('d', mark); svg.append(path); }
+  return svg;
 }
 
 export const panel = (id, heading, ...children) =>

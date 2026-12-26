@@ -1,12 +1,12 @@
 // The "Heat" layer of a country map: rounded areas around your cities, darker where they lie close
-// together. The shade says how many of your cities are nearby, in the same five steps as the regions
-// (1, 2-3, 4-5, 6-9, 10+). Pure numbers and shapes: the colours are in app.css.
+// together. The shade says how many of your cities are nearby, in the same three steps as the regions
+// (1-2, 3-4, 5+). Pure numbers and shapes: the colours are in app.css.
 
 const REACH = 34;          // how far one city spreads, in drawing units (a country is 1000 across)
 const WOBBLE = 16;         // bends the edges a little, so blobs look like terrain, not circles
 const GRID = 0.5;          // values per drawing unit
 const MAX_SIDE = 700;      // values along the longest side, for countries with far-off islands
-export const HEAT_FROM = [0.3, 1.5, 3.5, 5.5, 9.5];   // cities nearby at which each step begins
+export const HEAT_FROM = [0.3, 2.5, 4.5];   // cities nearby at which each step begins
 
 /** Smooth random numbers from 0 to 1, always the same for the same place. */
 function noise(x, y) {
@@ -47,7 +47,17 @@ export function heatField(points, box) {
   return { width, height, values, box };
 }
 
-/** Which step (0 = none, 1-5) a number of nearby cities falls in. */
+/** Where the points lie closest together: the first one listed there (cities come largest first); -1 when there are none. */
+export function busiest(points) {
+  let best = -1, most = 0;
+  points.forEach(([x, y], i) => {
+    const near = points.reduce((sum, [px, py]) => sum + Math.exp(-((px - x) ** 2 + (py - y) ** 2) / (2 * REACH * REACH)), 0);
+    if (near > most + 1e-9) { most = near; best = i; }
+  });
+  return best < 0 ? -1 : points.findIndex(([x, y]) => Math.hypot(x - points[best][0], y - points[best][1]) <= REACH);
+}
+
+/** Which step (0 = none, 1-3) a number of nearby cities falls in. */
 export const heatStepAt = (value) => HEAT_FROM.filter((from) => value >= from).length;
 
 /**

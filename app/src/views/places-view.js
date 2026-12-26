@@ -1,11 +1,15 @@
 // Places (D88): where you've been, from the world down to one country, and the full list. This file is
 // the frame: title, page links, and which page is showing. The pages are in ./places/ and share one shape,
-// { root, render(route), aside? }: they draw everything again from the saved cities, and keep no numbers.
+// { root, render(route), aside?, actions?, subtitle?, setTop? }: they draw everything again from the saved
+// cities, and keep no numbers. `actions` and `subtitle` go in the title; `setTop` hears how much of the
+// map the title covers where the map lies above the text.
 import { createCitiesPage } from './places/cities-page.js';
 import { createCountryPage } from './places/country-page.js';
 import { createWorldPage } from './places/world-page.js';
 import { countryFlag, placesLink } from './parts.js';
+import { continentOf } from '../../../shared/continents.ts';
 import { el } from '../ui/format.js';
+import { icon } from '../ui/icons.js';
 
 const PAGES = [
   { page: 'world', path: '', label: 'World', title: 'World', create: createWorldPage },
@@ -22,28 +26,55 @@ export function createPlacesView(root, ctx) {
   const pages = {};
 
   const title = el('h1', { className: 'view__title', id: 'places-title', tabindex: '-1' });
-  const back = placesLink('', { className: 'view__back', text: '← World', hidden: true });
+  const back = placesLink('', { className: 'view__back', hidden: true });
+  const arrow = el('span', { className: 'icon-slot' });
+  arrow.innerHTML = icon('back', 18);
+  back.append(arrow, 'Places');
   const flag = el('span', { className: 'view__flag', hidden: true });
   const links = PAGES.map((p) => placesLink(p.path, { className: 'page-tabs__link', text: p.label }));
   const tabs = el('nav', { className: 'page-tabs', 'aria-label': 'Places pages' }, ...links);
   const body = el('div');
   const aside = el('div', { className: 'view__aside', hidden: true });
-  const inner = el('div', { className: 'view__inner' }, el('header', { className: 'view__header' }, back, el('div', { className: 'view__heading' }, title, flag), tabs), body);
+  const top = el('div', { className: 'view__top' }, back, flag);
+  const heading = el('div', { className: 'view__heading' }, title);
+  const header = el('header', { className: 'view__header' }, top, heading, tabs);
+  const inner = el('div', { className: 'view__inner' }, header, body);
   root.append(inner, aside);
 
   const current = () => (route.country ? COUNTRY : PAGES.find((p) => p.page === (route.page ?? 'world')));
   // The country page scrolls beside its map; the others scroll as a whole.
   const toTop = () => { root.scrollTop = 0; inner.scrollTop = 0; };
 
+  /** Long names get smaller until their longest word fits; words are never broken. */
+  function fitTitle() {
+    title.style.fontSize = '';
+    const room = heading.clientWidth - (heading.children.length > 1 ? heading.lastElementChild.offsetWidth + parseFloat(getComputedStyle(heading).columnGap) : 0);
+    const size = parseFloat(getComputedStyle(title).fontSize);
+    title.classList.add('is-measured');        // as narrow as its longest word
+    const word = title.offsetWidth;
+    title.classList.remove('is-measured');
+    if (route.country && room > 0 && word > room) title.style.fontSize = `${Math.floor(size * (room / word))}px`;
+  }
+  function measure() {
+    if (root.hidden || !header.offsetHeight) return;
+    fitTitle();
+    // Over the map on narrow screens: the map and the text start below it.
+    const over = !aside.hidden && getComputedStyle(aside).position === 'absolute';
+    root.style.setProperty('--title-height', `${header.offsetHeight}px`);
+    pages[current().page]?.setTop?.(over ? header.offsetHeight : 0);
+  }
+  new ResizeObserver(measure).observe(header);
+  document.fonts?.ready.then(measure);
+
   function render() {
     const spec = current();
     const page = pages[spec.page] ??= spec.create({ ...ctx, toTop });
     const known = !route.country || !ctx.getMeta() || Boolean(ctx.getMeta().countries[route.country]);
     const map = known ? page.aside : null;
-    const heading = route.country ? ctx.getMeta()?.countries?.[route.country]?.name ?? route.country : spec.title;
-    title.textContent = known ? heading : 'Not found';
+    const name = route.country ? ctx.getMeta()?.countries?.[route.country]?.name ?? route.country : spec.title;
+    title.textContent = known ? name : 'Not found';
     document.title = `${title.textContent} · Utmark`;
-    back.hidden = !route.country;
+    back.hidden = top.hidden = !route.country;
     tabs.hidden = Boolean(route.country);
     flag.hidden = !route.country || !known;
     if (route.country) flag.replaceChildren(countryFlag(route.country, ctx.getFlags(), 'lg'));
@@ -52,7 +83,13 @@ export function createPlacesView(root, ctx) {
     if (map && aside.firstChild !== map) aside.replaceChildren(map);
     links.forEach((a, i) => { if (PAGES[i] === spec) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (body.firstChild !== page.root) body.replaceChildren(page.root);
+    heading.replaceChildren(title, ...(known && page.actions ? [page.actions] : []));
+    if (known && page.subtitle) heading.after(page.subtitle); else header.querySelector('.view__subtitle')?.remove();
+    const continent = known && route.country ? continentOf(route.country) : null;
+    if (continent) header.dataset.continent = root.dataset.continent = continent.slug;
+    else { delete header.dataset.continent; delete root.dataset.continent; }
     page.render(route);
+    measure();
   }
   const redraw = () => { if (!root.hidden) render(); };
 

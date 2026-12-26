@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { addVisit, removeVisit, restoreVisit, deriveVisited, heatStep, regionHeat, liveVisits, stats, toVisit, upgradeV1Visit } from '../shared/visits.ts';
+import { addVisit, removeVisit, restoreVisit, deriveVisited, newestRegion, regionSteps, visitStep, liveVisits, stats, toVisit, upgradeV1Visit } from '../shared/visits.ts';
 
 const remove = (records, id) => removeVisit(records, id, 'T-removed').records;
 
@@ -102,15 +102,22 @@ describe('visits', () => {
   });
 });
 
-describe('region shading by city count (D73)', () => {
-  test('steps start at 1, 2, 4, 6 and 10 cities', () => {
-    assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 9, 10, 250].map(heatStep), [0, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+describe('region shading by city count (D94)', () => {
+  test('steps start at 1, 3 and 5 cities', () => {
+    assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 9, 10, 250].map(visitStep), [0, 1, 1, 2, 2, 3, 3, 3, 3, 3]);
   });
-  test('regionHeat gives each visited region its step; removed cities do not count', () => {
+  test('newestRegion: the region reached last since the app was opened; a later city in an old region is not one', () => {
+    const at = (cityId, regionId, addedAt, deletedAt = null) => ({ cityId, name: cityId, lat: 0, lon: 0, countryIso: 'FR', regionId, source: 'map', addedAt, updatedAt: addedAt, deletedAt });
+    const visits = [at('a', 'FR-IDF', '2026-12-01T10:00:00.000Z'), at('b', 'FR-IDF', '2026-12-02T12:00:00.000Z'), at('c', 'FR-BRE', '2026-12-02T10:00:00.000Z'), at('d', 'FR-NOR', '2026-12-02T11:00:00.000Z')];
+    assert.equal(newestRegion(visits, '2026-12-02T00:00:00.000Z'), 'FR-NOR');
+    assert.equal(newestRegion(visits, '2026-12-03T00:00:00.000Z'), null);
+    assert.equal(newestRegion([...visits.slice(0, 3), at('d', 'FR-NOR', '2026-12-02T11:00:00.000Z', '2026-12-02T11:30:00.000Z')], '2026-12-02T00:00:00.000Z'), 'FR-BRE');
+  });
+  test('regionSteps gives each visited region its step; removed cities do not count', () => {
     const v = (id, rid) => toVisit({ cityId: id, name: id, lat: 0, lon: 0, countryIso: rid.slice(0, 2), regionId: rid });
-    const records = [v('gn:1', 'FR-IDF'), v('gn:2', 'FR-IDF'), v('gn:3', 'SE-AB')];
+    const records = [v('gn:1', 'FR-IDF'), v('gn:2', 'FR-IDF'), v('gn:4', 'FR-IDF'), v('gn:3', 'SE-AB')];
     const removed = removeVisit(records, 'gn:2').records;
-    assert.deepEqual(new Map(regionHeat(deriveVisited(records))), new Map([['FR-IDF', 2], ['SE-AB', 1]]));
-    assert.deepEqual(new Map(regionHeat(deriveVisited(removed))), new Map([['FR-IDF', 1], ['SE-AB', 1]]));
+    assert.deepEqual(new Map(regionSteps(deriveVisited(records))), new Map([['FR-IDF', 2], ['SE-AB', 1]]));
+    assert.deepEqual(new Map(regionSteps(deriveVisited(removed))), new Map([['FR-IDF', 1], ['SE-AB', 1]]));
   });
 });

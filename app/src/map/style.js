@@ -3,7 +3,7 @@
 //
 // Look: the Utmark map spec (D72): white land on a pale sea, quiet grey borders, ink for facts
 // (your city dots, explored borders), and one colour scale: a region's shade says how many of
-// your cities are in it (heat steps 1-5, D73). Labels are Inter only, sentence case.
+// your cities are in it (three steps, D94). Labels are Inter only, sentence case.
 //
 // Text hierarchy (D43), by size and weight only. Symbol layers later in the list win label
 // collisions, so the order below IS the priority order: country > visited cities > capitals and
@@ -21,17 +21,12 @@ const font = (t, weight) => [t[`font-${weight}`]];
 const byTier = (cap, big, med, town, village) => ['match', ['get', 'tier'], CAPITAL, cap, BIG, big, MEDIUM, med, TOWN, town, village];
 const grow = (base, from, to, factor = 1.18) => ['interpolate', ['linear'], ['zoom'], from, base, to, base * factor];
 
-// feature-state "heat": 0 = not visited, 1-5 = the step for the number of cities saved there
-// (shared/visits.ts heatStep). The fill stays in place at opacity 0 so clicks and hover find regions.
-const heat = ['coalesce', ['feature-state', 'heat'], 0];
-const visited = ['>', heat, 0];
-/** On the world view regions are too small for five shades: one strong colour, which turns into the shades between these zooms (D92). */
-const FAR = [3, 4];
-/** Zoomed out this far, the legend explains the one colour instead of the shades. */
-export const isFar = (zoom) => zoom < (FAR[0] + FAR[1]) / 2;
+// feature-state "step": 0 = not visited, 1-3 = the step for the number of cities saved there
+// (shared/visits.ts visitStep). The fill stays in place at opacity 0 so clicks and hover find regions.
+const step = ['coalesce', ['feature-state', 'step'], 0];
+const visited = ['>', step, 0];
 function regionFillColor(t) {
-  const shades = ['step', heat, t['heat-1'], 2, t['heat-2'], 3, t['heat-3'], 4, t['heat-4'], 5, t['heat-5']];
-  return ['interpolate', ['linear'], ['zoom'], FAR[0], t['heat-far'], FAR[1], shades];
+  return ['step', step, t['visited-1'], 2, t['visited-2'], 3, t['visited-3']];
 }
 function regionFillOpacity(t) {
   return ['case', visited, t['visited-opacity'], 0];

@@ -3,7 +3,7 @@
 // Desktop: floating card; phone: bottom sheet (CSS). Text is always set with textContent.
 import { filterPlaces } from './region-model.js';
 import { dataUrl } from '../config.js';
-import { heatStep } from '../../../shared/visits.ts';
+import { visitStep } from '../../../shared/visits.ts';
 import { icon } from './icons.js';
 
 const el = (tag, cls, text) => {
@@ -99,7 +99,7 @@ export function createRegionCard(root, { onClose, onAdd, onRemove }) {
     const status = el('p', `card__status${model.visited ? ' is-visited' : ''}`);
     const shade = model.shadeCities === undefined ? model.cities.length : model.shadeCities;
     if (shade != null) {
-      status.dataset.heat = String(heatStep(shade));   // the swatch matches the map's shade
+      status.dataset.step = String(visitStep(shade));   // the swatch matches the map's shade
       status.append(el('span', 'status-dot'));
     }
     status.append(document.createTextNode(model.status));

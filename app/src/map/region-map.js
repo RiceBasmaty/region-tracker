@@ -5,7 +5,7 @@ import { Map as MapLibreMap, AttributionControl, addProtocol, setWorkerUrl } fro
 // importing it with ?url makes Vite ship the file (hashed, cacheable) and gives us its address.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Protocol } from 'pmtiles';
-import { buildStyle, themedPaint, sky, labelFeatures, LABEL_LAYERS, PLACE_LAYERS, isFar } from './style.js';
+import { buildStyle, themedPaint, sky, labelFeatures, LABEL_LAYERS, PLACE_LAYERS } from './style.js';
 import { ZoomControl } from '../ui/zoom-control.js';
 import { ATTRIBUTION, GLYPHS_URL, INITIAL_CENTER, initialZoom, dataUrl, DATA_VERSION } from '../config.js';
 
@@ -24,7 +24,7 @@ export function webglSupported() {
   } catch { return false; }
 }
 
-export function createRegionMap({ container, tokens, projection, showPlaces = true, showLabels = true, onSelect, onCityClick, onHover, onError, onFar }) {
+export function createRegionMap({ container, tokens, projection, showPlaces = true, showLabels = true, onSelect, onCityClick, onHover, onError }) {
   if (!protocolAdded) {
     setWorkerUrl(new URL(workerUrl, location.href).href);
     // metadata:false - the attribution is shown once by our own AttributionControl text.
@@ -124,12 +124,6 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
     onSelect?.(id, e.lngLat);
   });
 
-  // ---- the world view shows one colour, closer views five shades: the legend follows (D92) ----
-  let far = null;
-  const checkFar = () => { const next = isFar(map.getZoom()); if (next !== far) onFar?.(far = next); };
-  map.on('zoom', checkFar);
-  checkFar();
-
   // ---- errors: tell the app, which shows a polite message ----
   map.on('error', (e) => {
     // Cancelled requests are normal while the view moves; they are not failures.
@@ -140,7 +134,7 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
 
   // Visited regions/countries are feature-state (no re-styling). Calls made before the
   // style has loaded are remembered and applied on 'load'.
-  // Regions carry a heat step (1-5, by the number of your cities there, D73); countries and
+  // Regions carry a step (1-3, by the number of your cities there, D94); countries and
   // places a plain visited flag.
   const visitedState = new Map([[REGION, new Map()], [COUNTRY, new Map()], [PLACE, new Map()]]);
   // Our own "ready" flag: map.isStyleLoaded() is briefly false while tiles load (e.g. mid-flight),
@@ -160,13 +154,13 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
   const flags = (ids) => new Map(ids.map((id) => [id, { visited: true }]));
   /**
    * @param {object} v
-   * @param {Array<[string, number]>} v.regions  [regionId, heat step 1-5]
+   * @param {Array<[string, number]>} v.regions  [regionId, step 1-3]
    * @param {string[]} v.countries
    * @param {Array<{cityId: string, name: string, regionId: string, lon: number, lat: number}>} v.cities
    */
   function setVisited({ regions, countries, cities }) {
     if (!styleReady) { pending = { regions, countries, cities }; return; }
-    applyVisited(REGION, new Map(regions.map(([id, step]) => [id, { heat: step }])), { heat: 0 });
+    applyVisited(REGION, new Map(regions.map(([id, step]) => [id, { step }])), { step: 0 });
     applyVisited(COUNTRY, flags(countries), { visited: false });
     applyVisited(PLACE, flags(cities.map((v) => placeId(v.cityId))), { visited: false });
     map.getSource('visited-cities')?.setData({

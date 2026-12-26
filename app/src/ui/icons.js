@@ -1,6 +1,8 @@
 // Utmark icons (design system, assets/Icons): 24px grid, 1.75px stroke, round caps, currentColor.
 // 20px in navigation and map controls, 16px inline. Decorative: the button or link carries the label.
 const PATHS = {
+"apart": "<path d=\"M12 4v16M8.5 12h-6m3-3-3 3 3 3M15.5 12h6m-3-3 3 3-3 3\"/>",
+"join": "<path d=\"M12 4v16M2.5 12h6m-3-3 3 3-3 3M21.5 12h-6m3-3-3 3 3 3\"/>",
 "back": "<path d=\"M19.5 12h-15M10.5 6 4.5 12l6 6\"/>",
 "check": "<path d=\"M4.5 12.8 9.4 17.5 19.5 6.5\"/>",
 "chevron-right": "<path d=\"M9.5 5.5 16 12l-6.5 6.5\"/>",

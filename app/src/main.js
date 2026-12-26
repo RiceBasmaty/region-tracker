@@ -19,7 +19,7 @@ import { createVisitsStore } from './data/visits-store.js';
 import { createProfileStore, applyTheme, themeHint } from './data/profile-store.js';
 import { createSearchIndex } from './data/search-index.js';
 import { createPlaceSearch } from './data/place-search.js';
-import { deriveVisited, regionHeat, stats } from '../../shared/visits.ts';
+import { deriveVisited, regionSteps, stats } from '../../shared/visits.ts';
 import { countsLine, formatNumber } from './ui/format.js';
 import { createRouter } from './router.js';
 import { createNav } from './ui/nav.js';
@@ -27,7 +27,6 @@ import { fillIcons } from './ui/icons.js';
 import { dataUrl, DATA_VERSION, APP_VERSION } from './config.js';
 
 const $ = (sel) => document.querySelector(sel);
-const LEGEND_LABEL = $('#legend').getAttribute('aria-label');
 applyTheme(themeHint()); // before the map reads its colours
 fillIcons();
 const nav = createNav($('.nav'));
@@ -102,11 +101,6 @@ function start() {
       tooltip.style.transform = `translate(${point.x + 14}px, ${point.y + 14}px)`;
       tooltip.hidden = false;
     },
-    onFar(far) {
-      const legend = $('#legend');
-      legend.dataset.far = String(far);
-      legend.setAttribute('aria-label', far ? 'Coloured regions are the ones you’ve visited. Zoom in to see how many of your cities are in each.' : LEGEND_LABEL);
-    },
     onError({ kind, error }) {
       console.warn('[map]', kind, error);
       if (notices.has('no-data')) return;
@@ -156,7 +150,7 @@ function start() {
   function renderVisits() {
     renderCounter();
     const visited = deriveVisited(visits());
-    rm.setVisited({ regions: regionHeat(visited), countries: [...visited.countries.keys()], cities: visits() });
+    rm.setVisited({ regions: regionSteps(visited), countries: [...visited.countries.keys()], cities: visits() });
     if (state.selected) card.update(cardModel(state.selected));
     search.refresh();
     cityPopup.refresh();
@@ -312,6 +306,7 @@ function start() {
     if (mapLoaded) show(); else rm.map.once('load', show);
   }
   const views = {};
+  const openedAt = new Date().toISOString();     // a region is "new" until the app is opened again
   const viewRoots = { places: $('#view-places'), stats: $('#view-stats'), profile: $('#view-profile') };
   const loaders = {
     stats: () => import('./views/stats-view.js').then(({ createStatsView }) => createStatsView(viewRoots.stats, {
@@ -322,6 +317,7 @@ function start() {
       getUnits: () => state.profile?.profile.units ?? 'km',
       showOnMap(v) { onMap(() => { rm.flyTo(v); selectRegion(v.regionId); }); },
       showRegion(rid) { onMap(() => { rm.showPlace(state.meta.regions[rid]); selectRegion(rid); }); },
+      addCity: (city) => addCity(city, { fly: false, source: 'map' }), removeCity, openedAt,
       /** The country on the map, with the search box ready for a city there. */
       addCityIn(cc) { onMap(() => { closeCard(); rm.showPlace(state.meta.countries[cc]); }); $('#search-input').focus(); },
     })),

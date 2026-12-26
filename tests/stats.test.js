@@ -58,7 +58,7 @@ describe('stats pages', () => {
     assert.deepEqual([[0, 5], [1, 1000], [999, 1000], [5, 5], [1, 3], [1, 0]].map(([a, b]) => displayPercent(a, b)), [0, 1, 99, 100, 33, 0]);
   });
   test('shade steps are 20% wide', () => {
-    assert.deepEqual([[0, 10], [2, 10], [3, 10], [4, 10], [6, 10], [8, 10], [9, 10], [10, 10]].map(([a, b]) => exploredStep(a, b)), [0, 1, 2, 2, 3, 4, 5, 5]);
+    assert.deepEqual([[0, 10], [2, 10], [3, 10], [4, 10], [6, 10], [8, 10], [9, 10], [10, 10]].map(([a, b]) => exploredStep(a, b)), [0, 1, 1, 2, 2, 3, 3, 3]);
   });
   test('a row for every country, visited or not', () => {
     const rows = rowsOf(all);
@@ -137,7 +137,7 @@ describe('country page (D80)', () => {
 
   test('regions: most cities first; not visited: neighbours of visited ones first, then the closest', () => {
     const d = countryDetail(all, 'FR', meta, near);
-    assert.deepEqual(d.visited.map((r) => [r.name, r.cities.map((c) => c.name), r.heat]), [['Île-de-France', ['Paris', 'Versailles'], 2], ['Brittany', ['Rennes'], 1]]);
+    assert.deepEqual(d.visited.map((r) => [r.name, r.cities.map((c) => c.name), r.step]), [['Île-de-France', ['Paris', 'Versailles'], 1], ['Brittany', ['Rennes'], 1]]);
     assert.deepEqual(names(d.unvisited), ['Corsica', 'Provence']);
     assert.deepEqual(names(countryDetail(all, 'FR', meta).unvisited), ['Provence', 'Corsica'], 'by distance while the outlines load');
   });
