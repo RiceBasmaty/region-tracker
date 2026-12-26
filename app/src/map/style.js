@@ -31,6 +31,17 @@ function regionFillColor(t) {
 function regionFillOpacity(t) {
   return ['case', visited, t['visited-opacity'], 0];
 }
+// ---- cost per frame ----
+// Every frame of a pan or zoom draws every line on screen again, also the invisible ones: a line
+// whose opacity depends on feature-state is sent to the graphics chip even when the answer is 0.
+// The hover and selection outlines therefore start switched off as a whole layer, and
+// region-map.js switches them on only while there is something to outline.
+const OFF = { 'line-layer-opacity': 0, 'line-layer-opacity-transition': { duration: 0, delay: 0 } };
+// Round corners need several extra triangles each; under 2px they look the same as plain ones.
+const THIN = { 'line-join': 'miter' };
+/** @param {string[]} ids  ISO codes of the visited countries */
+export const visitedCountriesFilter = (ids) => ['in', ['get', 'id'], ['literal', ids]];
+
 const isState = (name) => ['boolean', ['feature-state', name], false];
 const placeColor = (t) => byTier(t['label-city'], t['label-city'], t['label-city'], t['place-label'], t['place-label']);
 
@@ -138,30 +149,32 @@ export function buildStyle({ tokens: t, regionsUrl, countriesUrl, placesUrl, wat
       },
       {
         id: 'regions-line', type: 'line', source: 'regions', 'source-layer': 'regions',
-        layout: { 'line-join': 'round' },
+        layout: THIN,
         paint: { ...paint['regions-line'], 'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.3, 5, 0.7, 8, 1.1] },
       },
       {
         id: 'countries-line', type: 'line', source: 'countries', 'source-layer': 'countries',
-        layout: { 'line-join': 'round' },
+        layout: THIN,
         paint: { ...paint['countries-line'], 'line-width': ['interpolate', ['linear'], ['zoom'], 1, 0.5, 5, 1, 8, 1.4] },
       },
       {
         id: 'countries-visited-line', type: 'line', source: 'countries', 'source-layer': 'countries',
-        layout: { 'line-join': 'round' },
+        // Only the visited countries' outlines are prepared and drawn; region-map.js keeps the list.
+        filter: visitedCountriesFilter([]),
+        layout: THIN,
         // a touch thinner than the spec (0.9/1.6/2.2): country outlines include coasts, and fjords at 1.6px read as a scribble
         paint: { ...paint['countries-visited-line'], 'line-width': ['interpolate', ['linear'], ['zoom'], 1, 0.8, 5, 1.2, 8, 1.8] },
       },
       {
         id: 'regions-hover-line', type: 'line', source: 'regions', 'source-layer': 'regions',
-        layout: { 'line-join': 'round' },
-        paint: { ...paint['regions-hover-line'], 'line-width': 1.25 },
+        layout: THIN,
+        paint: { ...paint['regions-hover-line'], 'line-width': 1.25, ...OFF },
       },
       {
         id: 'regions-selected-line', type: 'line', source: 'regions', 'source-layer': 'regions',
         layout: { 'line-join': 'round' },
         paint: { ...paint['regions-selected-line'], 'line-width': 2.4,
-                 'line-opacity': ['case', isState('selected'), 1, 0] },
+                 'line-opacity': ['case', isState('selected'), 1, 0], ...OFF },
       },
       {
         id: 'places-dots', type: 'circle', source: 'places', 'source-layer': 'places',
