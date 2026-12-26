@@ -5,7 +5,7 @@ Newest first within each phase. Format: decision, reason, alternatives considere
 ## Smoother map and globe (2026-12-26)
 
 ### D98. The map draws only what you can see, and never blurs behind it while moving
-- **Decision:** the look stays the same, and each frame of a spin or zoom does about half the drawing work on the whole globe and about a third from zoom 3 up (counted in the browser with five saved cities: triangles sent to the graphics chip on a phone screen, 7.6 to 3.9 million on the whole globe, 4.6 to 1.5 million at zoom 3, 1.9 to 0.6 million at zoom 5).
+- **Decision:** the look stays the same, and each frame of a spin or zoom does about half the drawing work on the whole globe and about a third from zoom 3 up (counted in the browser with five saved cities: triangle corners sent to the graphics chip on a phone screen, 7.6 to 3.9 million on the whole globe, 4.6 to 1.5 million at zoom 3, 1.9 to 0.6 million at zoom 5).
 - **What was wasted:** the hover, selection and visited-country outlines were drawn for every region and country in every frame, fully transparent. The first two are now switched off as a layer (`line-layer-opacity`) until something is highlighted; the third holds only visited countries (a filter). Thin borders use plain corners instead of round ones.
 - **Also:** glass panels don't blur the map while it moves; the map isn't searched for the region under the mouse during a drag; map pieces are prepared by two background helpers instead of one outside Safari.
 - **Slow devices:** `app/src/map/smooth.js` measures frames during your own gestures. If a typical one takes over 24 ms, the map is drawn slightly less sharp, and goes back if that didn't help.
