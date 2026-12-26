@@ -2,6 +2,24 @@
 
 Newest first within each phase. Format: decision, reason, alternatives considered.
 
+## The latest design system in the app, step 2: Stats (2026-12-26)
+
+### D96. Stats in the new design, with a map of each continent
+- **Decision:** the page follows the approved prototype: your countries as one very large number; a card with the region you reached last, in its country pulled apart; six continent cards with your regions on them; "Almost there" and Records side by side; and a dark wall with the true shape of every region you've visited. It has two columns on a computer and one on a phone.
+- **Continent colours on Stats:** cards about one country or continent wear that continent's colours (D94 kept them to a continent's or country's own page). The main map, buttons and menus still never do.
+- **The newest region** here is always the last one you reached. On the country page it is marked only until the app is opened again (D95).
+- **New data:** one small map file per continent (`pipeline/build_continents.py`, about 25 KB each to download), made from the same published borders as the live map. A tiny region (Tokyo, Cairo) is drawn a little heavier, so it can always be seen. Fourteen regions lie outside the pictures: Russia's far east and four remote Pacific territories or atolls. They still count.
+- **Speed:** numbers show at once; each drawing loads when you scroll near it, and only for places you've been to.
+- **Left out for now:** the share button (with the share images) and landmarks (with nature places). In their place is the share of the world's land.
+- **Gone from the page:** "Recently added" (the newest card and the cities list cover it) and "Most regions".
+- **Alternatives:** draw the continents from the country files (several MB for a frequent traveller); use the live map for each card (six maps on one page is too heavy for a phone).
+
+### D97. The first five records, and a wider "Almost there"
+- **Records:** furthest north, furthest south, the two cities furthest apart, the biggest city, and the region with the most cities. All follow from the saved cities; nothing extra is stored. They appear from the second city.
+- **Biggest city** needs populations, which saved cities don't have. The app ships one small list of the 5,861 cities with 100,000 people or more (`pipeline/build_big_cities.py`, 31 KB to download). Without a city that large, the record is left out.
+- **Almost there** shows the five countries where you've visited the largest share of regions, instead of only those with one or two regions left, which almost nobody would see. A country needs at least four regions, two of them visited.
+- **Alternatives:** save the population with each city (a change to everyone's saved data, and it would go out of date); more records at once (hemispheres, time zones, smallest city), kept for later.
+
 ## The latest design system in the app, step 1 (2026-12-26)
 Dmitry approved the design system file and the clickable prototype on 2026-12-25 and asked to bring them into the app. It goes in steps, each on a preview link first. Step 1 is the colours, the map's shading and the country page.
 

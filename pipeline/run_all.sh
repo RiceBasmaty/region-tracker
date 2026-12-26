@@ -32,8 +32,8 @@ step "4/7 cities";      $PY build_cities.py > /dev/null
                         $PY build_flags.py
 step "5/7 map tiles";   $PY build_tiles.py
 step "6/7 publish";     $PY publish.py
-                        # country drawings and satellite pictures for the Stats pages, shipped with the app (D80, D87); need every country
-                        if [ -z "${PIPELINE_SAMPLE:-}" ]; then $PY build_outlines.py; $PY build_satellite.py; fi
+                        # country drawings, satellite pictures, continent maps and city sizes, shipped with the app (D80, D87, D96, D97); need every country
+                        if [ -z "${PIPELINE_SAMPLE:-}" ]; then $PY build_outlines.py; $PY build_satellite.py; $PY build_continents.py; $PY build_big_cities.py; fi
 cd "$ROOT"
 step "7/7 tests";       $PY -m pytest -q pipeline/tests
                         npm test --silent

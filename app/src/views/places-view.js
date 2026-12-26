@@ -91,7 +91,13 @@ export function createPlacesView(root, ctx) {
     page.render(route);
     measure();
   }
-  const redraw = () => { if (!root.hidden) render(); };
+  function redraw() {
+    if (root.hidden) return;
+    const active = document.activeElement;
+    render();
+    // A page may put back the same heading it had: moving it loses the keyboard's place.
+    if (active !== document.activeElement && root.contains(active)) active.focus({ preventScroll: true });
+  }
 
   /** /places/europe opens the World page at Europe. */
   const target = () => (route.continent ? pages.world?.heading(route.continent) : null);

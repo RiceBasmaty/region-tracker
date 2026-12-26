@@ -62,7 +62,9 @@ const PAIRS = [
   ...['europe', 'africa', 'asia', 'north-america', 'south-america', 'oceania', 'antarctica'].flatMap((c) => [
     ['color-on-continent', `${c}-ground`, 4.5], [`${c}-1`, `${c}-land`, 2.1],
     [`${c}-2`, `${c}-1`, 1.4], [`${c}-3`, `${c}-2`, 1.4], // the spark differs in hue; "New" is always written too
+    [`${c}-wall`, 'color-wall', 3], [`${c}-wall-spark`, 'color-wall', 3],     // a region on the wall (Stats)
   ]),
+  ['color-on-wall', 'color-wall', 4.5],
 ];
 
 for (const [name, theme] of [['light', light], ['dark', dark]]) {
@@ -91,7 +93,7 @@ test('every continent of the shared list has its colours', async () => {
   const { CONTINENTS } = await import('../shared/continents.ts');
   for (const { slug } of CONTINENTS) {
     assert.match(css, new RegExp(`\\[data-continent="${slug}"\\]`));
-    for (const k of ['ground', 'land', '1', '2', '3', 'spark']) assert.ok(light[`${slug}-${k}`] && darkOnly[`${slug}-${k}`], `${slug}-${k}`);
+    for (const k of ['ground', 'land', '1', '2', '3', 'spark', 'wall', 'wall-spark']) assert.ok(light[`${slug}-${k}`] && darkOnly[`${slug}-${k}`], `${slug}-${k}`);
   }
 });
 

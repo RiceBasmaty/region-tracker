@@ -3,14 +3,6 @@ import { flagFor } from '../ui/region-model.js';
 import { flagImage, outlineFlag } from '../ui/region-card.js';
 import { el } from '../ui/format.js';
 
-/** A figure in the display face with a label under it. */
-export function statTile(value, label, hint) {
-  return el('div', { className: 'tile', role: 'listitem' },
-    el('span', { className: 'tile__value', text: value }),
-    el('span', { className: 'tile__label', text: label }),
-    hint ? el('span', { className: 'tile__hint', text: hint }) : null);
-}
-
 /** A progress bar. Decorative: the numbers are always written next to it. */
 export function progressBar(part, total) {
   const bar = el('span', { className: 'progress', 'aria-hidden': 'true' }, el('span', { className: 'progress__fill' }));
@@ -49,4 +41,4 @@ export const panel = (id, heading, ...children) =>
   el('section', { className: 'panel', 'aria-labelledby': id }, el('h2', { className: 'panel__title', id, text: heading }), ...children);
 
 /** A link inside Places: '' is World, '/FR' a country, '/europe' a continent, '/list' the cities. */
-export const placesLink = (path, props, ...children) => el('a', { href: `/places${path}`, dataset: { route: '' }, ...props }, ...children);
+export const placesLink = (path, { dataset, ...props } = {}, ...children) => el('a', { href: `/places${path}`, ...props, dataset: { ...dataset, route: '' } }, ...children);

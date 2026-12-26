@@ -43,12 +43,15 @@ export function satelliteTiles(cc) {
   return t ? { url: new URL(cdnUrl(`fixtures/${t.file}`), location.href).href, zoom: t.zoom } : null;
 }
 
-/** The drawn map of one country (D80). Shipped with the app, one small file per country, kept once loaded. */
-const outlines = new Map();
-export function loadOutline(cc) {
-  if (!outlines.has(cc)) {
-    outlines.set(cc, getJson(drawingUrl(`outlines/v${DATA_VERSION}/${cc}.json`))
-      .catch((err) => { outlines.delete(cc); throw err; }));
-  }
-  return outlines.get(cc);
+/** Files shipped with the app, kept once loaded. A failed one is asked for again next time. */
+const kept = new Map();
+function loadDrawing(path) {
+  if (!kept.has(path)) kept.set(path, getJson(drawingUrl(path)).catch((err) => { kept.delete(path); throw err; }));
+  return kept.get(path);
 }
+/** The drawn map of one country (D80): one small file per country. */
+export const loadOutline = (cc) => loadDrawing(`outlines/v${DATA_VERSION}/${cc}.json`);
+/** The small map of one continent (D96): { land, regions: { regionId: path } } in a 1000 x 1000 box. */
+export const loadContinentMap = (slug) => loadDrawing(`continents/v${DATA_VERSION}/${slug}.json`);
+/** Thousands of people in each of the world's larger cities, by GeoNames id (D97). */
+export const loadBigCities = () => loadDrawing(`big-cities/v${DATA_VERSION}.json`);
