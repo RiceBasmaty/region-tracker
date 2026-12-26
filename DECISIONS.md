@@ -72,6 +72,22 @@ Dmitry approved the clickable phone design on 2026-12-26: same identity and colo
 - **Almost there** shows the five countries where you've visited the largest share of regions, instead of only those with one or two regions left, which almost nobody would see. A country needs at least four regions, two of them visited.
 - **Alternatives:** save the population with each city (a change to everyone's saved data, and it would go out of date); more records at once (hemispheres, time zones, smallest city), kept for later.
 
+## Launch plan (2026-12-26)
+
+From the [Utmark launch plan](https://claude.ai/artifact/SXvfRk6RmUEjaqhQAAW4jz), which lists what is left and what is still proposed.
+
+### D107. Web first, then the app stores ✅ *Dmitry, 2026-12-26*
+- **Decision:** the web version launches first, after a beta. The iPhone and Android apps follow a few weeks later as part of the same launch. This replaces the part of D46 that left store apps until after the MVP.
+- **Reason:** a web fix is live in minutes, while a store update can wait for review. Real users also find problems before the app reviewers do.
+- **Cost:** people who want a store app wait a few weeks longer.
+- **Alternatives:** everything on one day (a store rejection would delay all of it); web only (no store apps planned).
+- **Still open:** how the apps are built. The proposal is to wrap this web app, after a test of the globe on a real iPhone.
+
+### D108. Accounts and sync come before nature places ✅ *Dmitry, 2026-12-26*
+- **Decision:** nature places are built during the web beta and become the first big update. This replaces D85. Only the `kind` field on a saved place (D69) is added earlier, before sync, so saved data never has to be converted.
+- **Reason:** saved cities exist only in the browser, and Safari deletes them after 7 days without a visit unless the site is on the home screen. Only accounts fully fix that. The list of nature places (D86) is ready and loses nothing by waiting.
+- **Alternatives:** nature first, as D85 said (both launches move later, and saved cities stay at risk for longer).
+
 ## The latest design system in the app, step 1 (2026-12-26)
 Dmitry approved the design system file and the clickable prototype on 2026-12-25 and asked to bring them into the app. It goes in steps, each on a preview link first. Step 1 is the colours, the map's shading and the country page.
 
@@ -219,7 +235,7 @@ Asked by Dmitry: add nature landmarks (Everest, Yellowstone), decide the technic
 - **Country page:** a Nature list, placed above Cities where you have more nature places than cities (Iceland), plus well-known places to add in one tap.
 - **Alternatives:** a separate icon per type on the map (five new shapes to learn, noisy next to cities); a Nature tab in Stats (empty for many people, splits one trip over two pages).
 
-### D85. Nature places are built right after Statistics, before accounts ✅ *Dmitry, 2026-12-24*
+### D85. Nature places are built right after Statistics, before accounts ✅ *Dmitry, 2026-12-24* (replaced by D108)
 - **Decision:** the feature moves from "after launch" (D69) to straight after MVP 3 is finished, as its own phase, "Nature places". The `kind` field on visits comes with it, so it is still in place before sync.
 - **Reason:** Records, Places and the country page are being built now, so they're designed once for both kinds of place.
 - **Cost:** accounts, sync and launch move back by the time this phase takes.
@@ -402,7 +418,7 @@ Dmitry wrote the MVP plan in the shared doc *Regions — MVP North Star* (with a
 - **Kept on purpose:** internal names stay `region-tracker`: the browser storage name, the tab-sync channel, the `regionTracker` console helper, and the name inside the map-tile files.
 - **Reason:** renaming the browser storage would make every saved city disappear. Users never see the other names, and changing the tile name would change the map data for no gain.
 
-### D46. The MVP is an installable web app (PWA); no iOS app yet
+### D46. The MVP is an installable web app (PWA); no iOS app yet (store apps: replaced by D107)
 - **Decision (Dmitry):** the MVP ships as a web app that can be added to the home screen and works offline. How to build iOS (a native shell around the web app, or native Swift) is decided after the MVP.
 - **Reason:** one product to finish and test first. Installed web apps are also exempt from Safari's 7-day storage limit.
 - **Cost:** none now. The shared core and the platform-neutral data (PMTiles, JSON, the database API) keep the iOS option open.
