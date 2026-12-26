@@ -2,6 +2,30 @@
 
 Newest first within each phase. Format: decision, reason, alternatives considered.
 
+## The phone layout (2026-12-26)
+
+Dmitry approved the clickable phone design on 2026-12-26: same identity and colours, new layout, room for the map. It applies up to 760 px wide (`app/src/ui/screen.js`, `app/src/styles/mobile.css`); wider screens are unchanged.
+
+### D99. One kind of pull-up sheet
+- **Decision:** a region, the search, the map options and a region on a country page all open in the same sheet from the bottom. A region opens at half height, so the map stays in view; drag it up to read, down to go back, further down to close. The handle button and Escape do the same without dragging.
+- **How:** `app/src/ui/sheet.js`, our own 150 lines. At half height the whole sheet can be pulled; at full height its text scrolls and only its top part drags.
+- **Alternatives:** the browser's own `<dialog>` (no half height, and the map behind it can't be used); a library (more code to load for the same result).
+
+### D100. The map fills the screen; the tab bar floats, with a plus beside it
+- **Decision:** the map runs to every edge. On it sit only the number of regions, one button for map options (flat or globe, city dots, names, zoom, legend), and, once zoomed in, a button back to the whole world. Map, Places, Stats and Profile are in a floating bar; the round plus next to it opens the search from any page.
+- **The search sheet** first suggests the largest city of up to five regions you haven't been to, in the country you are looking at or were last in.
+- **Adding from Places or Stats** keeps you on that page. Adding from the map flies there.
+- **Credits:** the names of the data sources stay visible on the map; the licences are in the map options and on Profile.
+- **Alternatives:** the search box always on the map (takes the best place on the screen for something used now and then).
+
+### D101. Pages on a phone
+- **Decision:** a large title that shrinks when you scroll, grouped rows at least 44 px high, and cards that scroll sideways. Places shows your countries as cards by continent, with the grid and table of all 193 below. A country opens with its map on its continent colour and the text on a panel that slides over it; a region of it opens as a sheet.
+- **Costs:** the cards draw each country's outline when they come into view, so a long list stays quick.
+
+### D102. The iOS app will follow the same layout
+- **Decision:** the phone web layout is the pattern for the later iOS app (D46): the same four tabs, plus, sheets and titles, which all have an iOS counterpart. No iOS work now.
+- **Not proven yet:** dragging was tested in Chrome only, not on a real iPhone or in Safari.
+
 ## Smoother map and globe (2026-12-26)
 
 ### D98. The map draws only what you can see, and never blurs behind it while moving

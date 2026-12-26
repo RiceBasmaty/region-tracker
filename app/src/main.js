@@ -2,6 +2,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import './styles/tokens.css';
 import './styles/components.css';
 import './styles/app.css';
+import './styles/mobile.css';
 import { readMapTokens } from './map/tokens.js';
 import { createRegionMap, webglSupported } from './map/region-map.js';
 import { createRegionCard } from './ui/region-card.js';
@@ -20,10 +21,12 @@ import { createProfileStore, applyTheme, themeHint } from './data/profile-store.
 import { createSearchIndex } from './data/search-index.js';
 import { createPlaceSearch } from './data/place-search.js';
 import { deriveVisited, regionSteps, stats } from '../../shared/visits.ts';
-import { countsLine, formatNumber } from './ui/format.js';
+import { countsLine, el, formatNumber } from './ui/format.js';
 import { createRouter } from './router.js';
 import { createNav } from './ui/nav.js';
 import { fillIcons } from './ui/icons.js';
+import { createPhone, createRegionSheet } from './ui/phone.js';
+import { PHONE } from './ui/screen.js';
 import { dataUrl, DATA_VERSION, APP_VERSION } from './config.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -88,11 +91,12 @@ function start() {
       tooltip.hidden = true;
       cityPopup.open(city);
     },
-    onSelect(id) {
+    onSelect(id, at) {
       cityPopup.close();
       state.selected = id;
       if (id == null) return card.hide();
       openCard(id);
+      if (PHONE.matches) rm.keepInView(at, phone.covered());     // the card must not hide the region you tapped
     },
     onHover(id, point) {
       if (id == null || !state.meta) { tooltip.hidden = true; return; }
@@ -114,8 +118,9 @@ function start() {
     },
   });
 
-  createProjectionToggle($('#projection-toggle'), { value: projection, onChange: (v) => rm.setProjection(v) });
-  rm.addControl(new MapDisplayControl({ value: display, onChange: (v) => { rm.setDisplay(v); if (!v.places) cityPopup.close(); } }));
+  const projectionToggle = createProjectionToggle($('#projection-toggle'), { value: projection, onChange: (v) => rm.setProjection(v) });
+  const mapDisplay = new MapDisplayControl({ value: display, onChange: (v) => { rm.setDisplay(v); if (!v.places) cityPopup.close(); } });
+  rm.addControl(mapDisplay);
 
   // ---------- tap a city on the map: popup with Add / Remove (D35) ----------
   const regionOf = (rid) => state.meta?.regions?.[rid];
@@ -138,13 +143,16 @@ function start() {
   function renderCounter() {
     const n = visits().length;
     counter.hidden = n === 0;
+    phone.setEmpty(Boolean(state.store) && n === 0);
     if (!n) { nav.setTotals(null); return; }
     const s = stats(visits(), state.meta?.countries ?? null);
     nav.setTotals([{ value: formatNumber(s.countries), label: s.countries === 1 ? 'country' : 'countries' },
                    { value: formatNumber(s.regions), label: s.regions === 1 ? 'region' : 'regions' },
                    { value: formatNumber(s.cities), label: s.cities === 1 ? 'city' : 'cities' }]);
     const line = countsLine(s);
-    counter.textContent = line;
+    // On a phone only the regions, as a button on the map (D99).
+    if (PHONE.matches) counter.replaceChildren(el('b', { text: formatNumber(s.regions) }), s.regions === 1 ? ' region' : ' regions');
+    else counter.textContent = line;
     counter.setAttribute('aria-label', `${line}. Open your stats`);
   }
   function renderVisits() {
@@ -181,9 +189,27 @@ function start() {
   const search = createSearchBox($('#search'), {
     index: placeSearch,
     isVisited: (cityId) => state.store?.has(cityId) ?? false,
-    onPick: (s) => (s.cityId ? addCity(s, { source: 'search' }) : openPlace(s)),
+    onPick: pickPlace,
     hotkey: () => router.current?.name === 'map',
+    keepOpen: () => PHONE.matches,
   });
+
+  /** Picked in the search, or an idea on the phone's search sheet, which opens from every section. */
+  function pickPlace(s) {
+    phone.closeAdd();
+    const show = () => (s.cityId ? addCity(s, { source: 'search' }) : openPlace(s));
+    if (router.current.name === 'map') show();
+    else if (s.cityId && s.countryIso === router.current.country) addCity(s, { fly: false, source: 'search' });   // its own page shows it
+    else onMap(show);
+  }
+
+  const phone = createPhone({
+    rm, search, projection: projectionToggle, display: mapDisplay, visits, getMeta: () => state.meta, onPick: pickPlace,
+    country: () => router.current?.country ?? visits().at(-1)?.countryIso ?? null,
+    countryCities: (cc) => ensureMeta().then(() => placeSearch.countryCities(cc)),
+  });
+  PHONE.addEventListener('change', renderCounter);
+  const regionSheet = createRegionSheet({ onClose: () => regionSheet.hide() });
 
   /** A region, country or area picked in the search: go there and offer its cities. Nothing is saved (D90). */
   function openPlace(p) {
@@ -196,8 +222,8 @@ function start() {
     state.selected = id;
     openCard(id);
     const box = p.kind === 'area' ? { bbox: placeSearch.area(p.id).bbox } : cc ? state.meta.countries[cc] : state.meta.regions[rid];
-    // On a phone the card covers the lower part of the map, and grows when its cities arrive.
-    rm.showPlace(box, { animate: true, covered: matchMedia('(max-width: 760px)').matches ? $('#map').clientHeight * 0.6 : 0 });
+    // On a phone the card covers the lower part of the map.
+    rm.showPlace(box, { animate: true, covered: phone.covered() });
   }
 
   // The device store. On the map it opens after the first frame (saved cities are drawn on top
@@ -312,13 +338,14 @@ function start() {
     stats: () => import('./views/stats-view.js').then(({ createStatsView }) => createStatsView(viewRoots.stats, {
       store: state.store, getMeta: () => state.meta, metaReady: ensureMeta, getUnits: () => state.profile?.profile.units ?? 'km',
       /** Back to the map, with the search box ready. */
-      addCity() { router.go('/'); closeCard(); $('#search-input').focus(); },
+      addCity() { if (PHONE.matches) return phone.openAdd(); router.go('/'); closeCard(); $('#search-input').focus(); },
     })),
     places: () => import('./views/places-view.js').then(({ createPlacesView }) => createPlacesView(viewRoots.places, {
       store: state.store, getMeta: () => state.meta, metaReady: ensureMeta, getFlags: () => state.flags, flagsReady: ensureFlags, toast,
       getUnits: () => state.profile?.profile.units ?? 'km',
-      showOnMap(v) { onMap(() => { rm.flyTo(v); selectRegion(v.regionId); }); },
-      showRegion(rid) { onMap(() => { rm.showPlace(state.meta.regions[rid]); selectRegion(rid); }); },
+      showOnMap(v) { onMap(() => { rm.flyTo(v, { covered: phone.covered() }); selectRegion(v.regionId); }); },
+      showRegion(rid) { onMap(() => { rm.showPlace(state.meta.regions[rid], { covered: phone.covered() }); selectRegion(rid); }); },
+      regionSheet,
       addCity: (city) => addCity(city, { fly: false, source: 'map' }), removeCity, openedAt,
       /** The country on the map, with the search box ready for a city there. */
       addCityIn(cc) { onMap(() => { closeCard(); rm.showPlace(state.meta.countries[cc]); }); $('#search-input').focus(); },
@@ -333,6 +360,8 @@ function start() {
 
   async function showRoute(route, previous) {
     const seq = ++routeSeq;
+    phone.closeAdd();
+    if (route.name !== 'map' && PHONE.matches) closeCard();      // a sheet belongs to its own screen
     document.body.dataset.route = route.name;
     nav.setSection(route.name);
     const isMap = route.name === 'map';

@@ -1,7 +1,9 @@
 // The left bar (D72, Utmark AppShell): logo, Map · Places · Stats · Profile on a sliding pill, your totals,
 // and "Fold menu" at its foot. It folds to a 76px rail with the "[" key or that row, and the
-// choice is remembered on this device. Under 760px the same links become a bottom tab bar (CSS).
+// choice is remembered on this device. Under 760px the same links become a floating tab bar with a
+// round plus beside it (mobile.css, phone.js).
 import { fillIcons } from './icons.js';
+import { PHONE } from './screen.js';
 
 const KEY = 'utmark:nav';
 const root = document.documentElement;
@@ -36,7 +38,7 @@ export function createNav(nav) {
 
   // Folded: a small name tag beside each row, on hover and keyboard focus.
   function showTip(row) {
-    if (!folded() || matchMedia('(max-width: 760px)').matches) return;
+    if (!folded() || PHONE.matches) return;
     const label = row.getAttribute('aria-label') ?? row.querySelector('.nav__label')?.textContent ?? '';
     const r = row.getBoundingClientRect();
     tip.textContent = label.replace(/, map$/, '');
