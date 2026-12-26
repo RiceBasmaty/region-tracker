@@ -119,7 +119,7 @@ pipeline/run_all.sh --clean    # same, after deleting previous output
 pipeline/run_all.sh --sample   # small test dataset: 11 countries, ~1 minute (D63); output in dist-sample/
 ```
 
-Sharp satellite tiles for zooming in (D87) are built on GitHub: name the countries in `data/satellite-build.json` and push. When the run is done, copy the line from its summary into `data/satellite-tiles.json` and run `build_satellite.py` for those countries. Set the list back to `[]` before merging, or the merge builds them again.
+Sharp satellite tiles for zooming in (D87) are built on GitHub: name the countries in `data/satellite-build.json` (one entry may hold several: `"LU BE NL"`) and push. The run uploads only if everything fits the free storage. When it's done, copy the lines from its summary into `data/satellite-tiles.json`, then run `build_outlines.py` and `build_satellite.py` for those countries. If a few entries failed, fix them and name only those, with the numbers of the earlier runs as `earlierRuns`, newest first: their finished countries are uploaded too. Set the list back to `[]` before merging, or the merge builds them again.
 
 The sample is cut from a full download with `cd pipeline && ../.venv/bin/python make_sample.py` and published with `npm run upload:data -- --fixture dist-sample/fixtures/<file>`. Re-cut it only when the inputs change (a new Overture release or GeoNames refresh).
 

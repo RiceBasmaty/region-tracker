@@ -47,7 +47,7 @@ BUCKET = "https://esa-worldcover-s2.s3.eu-central-1.amazonaws.com"
 YEARS = ("2021", "2020")        # the second fills holes in the first
 CELL = 12000                    # source pixels per degree
 TILE = 512
-GROUND = [(10_000, 10), (100_000, 20), (math.inf, 40)]
+GROUND = [(10_000, 10), (100_000, 20), (9_000_000, 40), (math.inf, 80)]
 #                                 a country up to so many km² gets so many metres a pixel at the last zoom, or finer:
 #                                 this keeps the whole world inside the CDN's free storage (D87)
 FIRST_ZOOM = 5

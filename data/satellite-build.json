@@ -1,18 +1,13 @@
 {
   "countries": [
-    "US",
     "RU",
     "CA",
-    "CN",
-    "AU MN",
-    "BR IN",
-    "KZ AR CD",
-    "ID DZ MX IR ZM",
-    "GL SA CL LY SD ZA",
-    "PE ML TD TR AO NE EG CO PK",
-    "BO MR ET VE NA MZ NG TZ",
-    "SO PH MY ER GT XP SM"
+    "US",
+    "CN"
   ],
-  "why": "Name countries here and push to build their tiles (earlierRun: also upload what that run built); set it back to [] before merging.",
-  "earlierRun": "51847467752"
+  "earlierRuns": [
+    "51854039787",
+    "51847467752"
+  ],
+  "why": "Name countries here and push to build their tiles (earlierRuns: also upload what those runs built); set it back to [] before merging."
 }
