@@ -120,7 +120,10 @@
   --font-size-stat: 2rem;      /* 32px: stat-m */
   --font-size-place: 4rem;     /* 64px: a country's name on its own page (48px on narrow screens) */
   --font-size-number: 13rem;   /* at most: the big number on a country's map */
-  --font-size-hero: 5.5rem;    /* 88px: the one big number on the Stats overview */
+  --font-size-heading: 1.875rem;   /* 30px: titles of the blocks on Stats */
+  --font-size-headline: 2.5rem;    /* 40px: the title of the newest region's card (32px on phones) */
+  --font-size-card-number: 8.25rem;   /* 132px: the number on that card */
+  --font-size-hero: 18.75rem;  /* 300px, at most: your countries on Stats (190px on phones) */
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-bold: 600;
@@ -145,6 +148,7 @@
   --space-10: 40px;
   --space-12: 48px;
   --space-15: 60px;    /* a two-line row */
+  --space-16: 64px;
 
   /* Shape */
   --radius-xs: 4px;
@@ -208,7 +212,12 @@
   --sheet-max-height: 70%;           /* region card as a bottom sheet on phones */
   --popover-width: 248px;
   --tile-min-width: 140px;
-  --tile-wide-width: 240px;           /* two columns in the Stats blocks */
+  --wide-view-width: 1240px;         /* Stats: wide enough for two columns of cards */
+  --newest-card-height: 500px;       /* the newest region's card on Stats (440px on phones) */
+  --continent-card-height: 330px;    /* a continent on Stats (214px on phones) */
+  --thumb-size: 48px;                /* a country's shape on its continent's colour, in a list */
+  --wall-cell: 58px;                 /* a region on the wall of all your regions */
+  --wall-cell-height: 48px;
   --square-size: 40px;               /* a country in the world grid */
   --progress-height: 6px;
   --progress-width: 72px;            /* the bar in a table cell */
@@ -277,13 +286,16 @@
   /* Continent colours are for a country's or continent's own page, never for the main map,
      buttons, menus or forms. A [data-continent] element gets its set as --continent-* (below). */
   --color-on-continent: var(--palette-ink);
-  --europe-ground: var(--palette-europe-ground); --europe-land: var(--palette-europe-land); --europe-1: var(--palette-europe-1); --europe-2: var(--palette-europe-2); --europe-3: var(--palette-europe-3); --europe-spark: var(--palette-europe-spark);
-  --africa-ground: var(--palette-africa-ground); --africa-land: var(--palette-africa-land); --africa-1: var(--palette-africa-1); --africa-2: var(--palette-africa-2); --africa-3: var(--palette-africa-3); --africa-spark: var(--palette-africa-spark);
-  --asia-ground: var(--palette-asia-ground); --asia-land: var(--palette-asia-land); --asia-1: var(--palette-asia-1); --asia-2: var(--palette-asia-2); --asia-3: var(--palette-asia-3); --asia-spark: var(--palette-asia-spark);
-  --north-america-ground: var(--palette-north-america-ground); --north-america-land: var(--palette-north-america-land); --north-america-1: var(--palette-north-america-1); --north-america-2: var(--palette-north-america-2); --north-america-3: var(--palette-north-america-3); --north-america-spark: var(--palette-north-america-spark);
-  --south-america-ground: var(--palette-south-america-ground); --south-america-land: var(--palette-south-america-land); --south-america-1: var(--palette-south-america-1); --south-america-2: var(--palette-south-america-2); --south-america-3: var(--palette-south-america-3); --south-america-spark: var(--palette-south-america-spark);
-  --oceania-ground: var(--palette-oceania-ground); --oceania-land: var(--palette-oceania-land); --oceania-1: var(--palette-oceania-1); --oceania-2: var(--palette-oceania-2); --oceania-3: var(--palette-oceania-3); --oceania-spark: var(--palette-oceania-spark);
-  --antarctica-ground: var(--palette-antarctica-ground); --antarctica-land: var(--palette-antarctica-land); --antarctica-1: var(--palette-antarctica-1); --antarctica-2: var(--palette-antarctica-2); --antarctica-3: var(--palette-antarctica-3); --antarctica-spark: var(--palette-antarctica-spark);
+  --color-wall: var(--palette-ink);                /* the dark panel with every region you've visited */
+  --color-on-wall: var(--palette-night-ink);
+  --color-wall-hover: var(--palette-edge-dark);
+  --europe-ground: var(--palette-europe-ground); --europe-land: var(--palette-europe-land); --europe-1: var(--palette-europe-1); --europe-2: var(--palette-europe-2); --europe-3: var(--palette-europe-3); --europe-spark: var(--palette-europe-spark); --europe-wall: var(--palette-europe-ground); --europe-wall-spark: var(--palette-night-europe-spark);
+  --africa-ground: var(--palette-africa-ground); --africa-land: var(--palette-africa-land); --africa-1: var(--palette-africa-1); --africa-2: var(--palette-africa-2); --africa-3: var(--palette-africa-3); --africa-spark: var(--palette-africa-spark); --africa-wall: var(--palette-africa-ground); --africa-wall-spark: var(--palette-night-africa-spark);
+  --asia-ground: var(--palette-asia-ground); --asia-land: var(--palette-asia-land); --asia-1: var(--palette-asia-1); --asia-2: var(--palette-asia-2); --asia-3: var(--palette-asia-3); --asia-spark: var(--palette-asia-spark); --asia-wall: var(--palette-asia-ground); --asia-wall-spark: var(--palette-night-asia-spark);
+  --north-america-ground: var(--palette-north-america-ground); --north-america-land: var(--palette-north-america-land); --north-america-1: var(--palette-north-america-1); --north-america-2: var(--palette-north-america-2); --north-america-3: var(--palette-north-america-3); --north-america-spark: var(--palette-north-america-spark); --north-america-wall: var(--palette-north-america-ground); --north-america-wall-spark: var(--palette-night-north-america-spark);
+  --south-america-ground: var(--palette-south-america-ground); --south-america-land: var(--palette-south-america-land); --south-america-1: var(--palette-south-america-1); --south-america-2: var(--palette-south-america-2); --south-america-3: var(--palette-south-america-3); --south-america-spark: var(--palette-south-america-spark); --south-america-wall: var(--palette-south-america-ground); --south-america-wall-spark: var(--palette-night-south-america-spark);
+  --oceania-ground: var(--palette-oceania-ground); --oceania-land: var(--palette-oceania-land); --oceania-1: var(--palette-oceania-1); --oceania-2: var(--palette-oceania-2); --oceania-3: var(--palette-oceania-3); --oceania-spark: var(--palette-oceania-spark); --oceania-wall: var(--palette-oceania-ground); --oceania-wall-spark: var(--palette-night-oceania-spark);
+  --antarctica-ground: var(--palette-antarctica-ground); --antarctica-land: var(--palette-antarctica-land); --antarctica-1: var(--palette-antarctica-1); --antarctica-2: var(--palette-antarctica-2); --antarctica-3: var(--palette-antarctica-3); --antarctica-spark: var(--palette-antarctica-spark); --antarctica-wall: var(--palette-antarctica-ground); --antarctica-wall-spark: var(--palette-night-antarctica-spark);
   --shadow-sheet: 0 1px 0 rgba(22, 25, 28, 0.04), 0 18px 40px -24px rgba(22, 25, 28, 0.22);
   --shadow-card: 0 0 0 1px var(--color-border-mid), 0 18px 40px -16px rgba(22, 25, 28, 0.28);
   --shadow-control: inset 0 0 0 1px var(--color-border), 0 6px 18px -12px rgba(0, 0, 0, 0.35);
@@ -379,13 +391,16 @@
   --color-on-visited-2: var(--palette-ink);
   --color-on-visited-3: var(--palette-ink);
   --color-on-continent: var(--palette-night-ink);
-  --europe-ground: var(--palette-night-europe-ground); --europe-land: var(--palette-night-europe-land); --europe-1: var(--palette-night-europe-1); --europe-2: var(--palette-night-europe-2); --europe-3: var(--palette-night-europe-3); --europe-spark: var(--palette-night-europe-spark);
-  --africa-ground: var(--palette-night-africa-ground); --africa-land: var(--palette-night-africa-land); --africa-1: var(--palette-night-africa-1); --africa-2: var(--palette-night-africa-2); --africa-3: var(--palette-night-africa-3); --africa-spark: var(--palette-night-africa-spark);
-  --asia-ground: var(--palette-night-asia-ground); --asia-land: var(--palette-night-asia-land); --asia-1: var(--palette-night-asia-1); --asia-2: var(--palette-night-asia-2); --asia-3: var(--palette-night-asia-3); --asia-spark: var(--palette-night-asia-spark);
-  --north-america-ground: var(--palette-night-north-america-ground); --north-america-land: var(--palette-night-north-america-land); --north-america-1: var(--palette-night-north-america-1); --north-america-2: var(--palette-night-north-america-2); --north-america-3: var(--palette-night-north-america-3); --north-america-spark: var(--palette-night-north-america-spark);
-  --south-america-ground: var(--palette-night-south-america-ground); --south-america-land: var(--palette-night-south-america-land); --south-america-1: var(--palette-night-south-america-1); --south-america-2: var(--palette-night-south-america-2); --south-america-3: var(--palette-night-south-america-3); --south-america-spark: var(--palette-night-south-america-spark);
-  --oceania-ground: var(--palette-night-oceania-ground); --oceania-land: var(--palette-night-oceania-land); --oceania-1: var(--palette-night-oceania-1); --oceania-2: var(--palette-night-oceania-2); --oceania-3: var(--palette-night-oceania-3); --oceania-spark: var(--palette-night-oceania-spark);
-  --antarctica-ground: var(--palette-night-antarctica-ground); --antarctica-land: var(--palette-night-antarctica-land); --antarctica-1: var(--palette-night-antarctica-1); --antarctica-2: var(--palette-night-antarctica-2); --antarctica-3: var(--palette-night-antarctica-3); --antarctica-spark: var(--palette-night-antarctica-spark);
+  --color-wall: var(--palette-night-raised);
+  --color-on-wall: var(--palette-night-ink);
+  --color-wall-hover: var(--palette-edge-dark);
+  --europe-ground: var(--palette-night-europe-ground); --europe-land: var(--palette-night-europe-land); --europe-1: var(--palette-night-europe-1); --europe-2: var(--palette-night-europe-2); --europe-3: var(--palette-night-europe-3); --europe-spark: var(--palette-night-europe-spark); --europe-wall: var(--palette-night-europe-2); --europe-wall-spark: var(--palette-night-europe-spark);
+  --africa-ground: var(--palette-night-africa-ground); --africa-land: var(--palette-night-africa-land); --africa-1: var(--palette-night-africa-1); --africa-2: var(--palette-night-africa-2); --africa-3: var(--palette-night-africa-3); --africa-spark: var(--palette-night-africa-spark); --africa-wall: var(--palette-night-africa-2); --africa-wall-spark: var(--palette-night-africa-spark);
+  --asia-ground: var(--palette-night-asia-ground); --asia-land: var(--palette-night-asia-land); --asia-1: var(--palette-night-asia-1); --asia-2: var(--palette-night-asia-2); --asia-3: var(--palette-night-asia-3); --asia-spark: var(--palette-night-asia-spark); --asia-wall: var(--palette-night-asia-2); --asia-wall-spark: var(--palette-night-asia-spark);
+  --north-america-ground: var(--palette-night-north-america-ground); --north-america-land: var(--palette-night-north-america-land); --north-america-1: var(--palette-night-north-america-1); --north-america-2: var(--palette-night-north-america-2); --north-america-3: var(--palette-night-north-america-3); --north-america-spark: var(--palette-night-north-america-spark); --north-america-wall: var(--palette-night-north-america-2); --north-america-wall-spark: var(--palette-night-north-america-spark);
+  --south-america-ground: var(--palette-night-south-america-ground); --south-america-land: var(--palette-night-south-america-land); --south-america-1: var(--palette-night-south-america-1); --south-america-2: var(--palette-night-south-america-2); --south-america-3: var(--palette-night-south-america-3); --south-america-spark: var(--palette-night-south-america-spark); --south-america-wall: var(--palette-night-south-america-2); --south-america-wall-spark: var(--palette-night-south-america-spark);
+  --oceania-ground: var(--palette-night-oceania-ground); --oceania-land: var(--palette-night-oceania-land); --oceania-1: var(--palette-night-oceania-1); --oceania-2: var(--palette-night-oceania-2); --oceania-3: var(--palette-night-oceania-3); --oceania-spark: var(--palette-night-oceania-spark); --oceania-wall: var(--palette-night-oceania-2); --oceania-wall-spark: var(--palette-night-oceania-spark);
+  --antarctica-ground: var(--palette-night-antarctica-ground); --antarctica-land: var(--palette-night-antarctica-land); --antarctica-1: var(--palette-night-antarctica-1); --antarctica-2: var(--palette-night-antarctica-2); --antarctica-3: var(--palette-night-antarctica-3); --antarctica-spark: var(--palette-night-antarctica-spark); --antarctica-wall: var(--palette-night-antarctica-2); --antarctica-wall-spark: var(--palette-night-antarctica-spark);
   --shadow-sheet: 0 1px 0 rgba(0, 0, 0, 0.4), 0 18px 40px -24px rgba(0, 0, 0, 0.6);
   --shadow-card: 0 0 0 1px var(--color-border-mid), 0 18px 40px -16px rgba(0, 0, 0, 0.7);
   --shadow-control: inset 0 0 0 1px var(--color-border-mid), 0 6px 18px -12px rgba(0, 0, 0, 0.6);
@@ -463,13 +478,16 @@
     --color-on-visited-2: var(--palette-ink);
     --color-on-visited-3: var(--palette-ink);
     --color-on-continent: var(--palette-night-ink);
-    --europe-ground: var(--palette-night-europe-ground); --europe-land: var(--palette-night-europe-land); --europe-1: var(--palette-night-europe-1); --europe-2: var(--palette-night-europe-2); --europe-3: var(--palette-night-europe-3); --europe-spark: var(--palette-night-europe-spark);
-    --africa-ground: var(--palette-night-africa-ground); --africa-land: var(--palette-night-africa-land); --africa-1: var(--palette-night-africa-1); --africa-2: var(--palette-night-africa-2); --africa-3: var(--palette-night-africa-3); --africa-spark: var(--palette-night-africa-spark);
-    --asia-ground: var(--palette-night-asia-ground); --asia-land: var(--palette-night-asia-land); --asia-1: var(--palette-night-asia-1); --asia-2: var(--palette-night-asia-2); --asia-3: var(--palette-night-asia-3); --asia-spark: var(--palette-night-asia-spark);
-    --north-america-ground: var(--palette-night-north-america-ground); --north-america-land: var(--palette-night-north-america-land); --north-america-1: var(--palette-night-north-america-1); --north-america-2: var(--palette-night-north-america-2); --north-america-3: var(--palette-night-north-america-3); --north-america-spark: var(--palette-night-north-america-spark);
-    --south-america-ground: var(--palette-night-south-america-ground); --south-america-land: var(--palette-night-south-america-land); --south-america-1: var(--palette-night-south-america-1); --south-america-2: var(--palette-night-south-america-2); --south-america-3: var(--palette-night-south-america-3); --south-america-spark: var(--palette-night-south-america-spark);
-    --oceania-ground: var(--palette-night-oceania-ground); --oceania-land: var(--palette-night-oceania-land); --oceania-1: var(--palette-night-oceania-1); --oceania-2: var(--palette-night-oceania-2); --oceania-3: var(--palette-night-oceania-3); --oceania-spark: var(--palette-night-oceania-spark);
-    --antarctica-ground: var(--palette-night-antarctica-ground); --antarctica-land: var(--palette-night-antarctica-land); --antarctica-1: var(--palette-night-antarctica-1); --antarctica-2: var(--palette-night-antarctica-2); --antarctica-3: var(--palette-night-antarctica-3); --antarctica-spark: var(--palette-night-antarctica-spark);
+    --color-wall: var(--palette-night-raised);
+    --color-on-wall: var(--palette-night-ink);
+    --color-wall-hover: var(--palette-edge-dark);
+    --europe-ground: var(--palette-night-europe-ground); --europe-land: var(--palette-night-europe-land); --europe-1: var(--palette-night-europe-1); --europe-2: var(--palette-night-europe-2); --europe-3: var(--palette-night-europe-3); --europe-spark: var(--palette-night-europe-spark); --europe-wall: var(--palette-night-europe-2); --europe-wall-spark: var(--palette-night-europe-spark);
+    --africa-ground: var(--palette-night-africa-ground); --africa-land: var(--palette-night-africa-land); --africa-1: var(--palette-night-africa-1); --africa-2: var(--palette-night-africa-2); --africa-3: var(--palette-night-africa-3); --africa-spark: var(--palette-night-africa-spark); --africa-wall: var(--palette-night-africa-2); --africa-wall-spark: var(--palette-night-africa-spark);
+    --asia-ground: var(--palette-night-asia-ground); --asia-land: var(--palette-night-asia-land); --asia-1: var(--palette-night-asia-1); --asia-2: var(--palette-night-asia-2); --asia-3: var(--palette-night-asia-3); --asia-spark: var(--palette-night-asia-spark); --asia-wall: var(--palette-night-asia-2); --asia-wall-spark: var(--palette-night-asia-spark);
+    --north-america-ground: var(--palette-night-north-america-ground); --north-america-land: var(--palette-night-north-america-land); --north-america-1: var(--palette-night-north-america-1); --north-america-2: var(--palette-night-north-america-2); --north-america-3: var(--palette-night-north-america-3); --north-america-spark: var(--palette-night-north-america-spark); --north-america-wall: var(--palette-night-north-america-2); --north-america-wall-spark: var(--palette-night-north-america-spark);
+    --south-america-ground: var(--palette-night-south-america-ground); --south-america-land: var(--palette-night-south-america-land); --south-america-1: var(--palette-night-south-america-1); --south-america-2: var(--palette-night-south-america-2); --south-america-3: var(--palette-night-south-america-3); --south-america-spark: var(--palette-night-south-america-spark); --south-america-wall: var(--palette-night-south-america-2); --south-america-wall-spark: var(--palette-night-south-america-spark);
+    --oceania-ground: var(--palette-night-oceania-ground); --oceania-land: var(--palette-night-oceania-land); --oceania-1: var(--palette-night-oceania-1); --oceania-2: var(--palette-night-oceania-2); --oceania-3: var(--palette-night-oceania-3); --oceania-spark: var(--palette-night-oceania-spark); --oceania-wall: var(--palette-night-oceania-2); --oceania-wall-spark: var(--palette-night-oceania-spark);
+    --antarctica-ground: var(--palette-night-antarctica-ground); --antarctica-land: var(--palette-night-antarctica-land); --antarctica-1: var(--palette-night-antarctica-1); --antarctica-2: var(--palette-night-antarctica-2); --antarctica-3: var(--palette-night-antarctica-3); --antarctica-spark: var(--palette-night-antarctica-spark); --antarctica-wall: var(--palette-night-antarctica-2); --antarctica-wall-spark: var(--palette-night-antarctica-spark);
     --shadow-sheet: 0 1px 0 rgba(0, 0, 0, 0.4), 0 18px 40px -24px rgba(0, 0, 0, 0.6);
     --shadow-card: 0 0 0 1px var(--color-border-mid), 0 18px 40px -16px rgba(0, 0, 0, 0.7);
     --shadow-control: inset 0 0 0 1px var(--color-border-mid), 0 6px 18px -12px rgba(0, 0, 0, 0.6);
@@ -509,13 +527,13 @@
 }
 
 /* The colours of one continent, by its slug (shared/continents.ts). */
-[data-continent="europe"] { --continent-ground: var(--europe-ground); --continent-land: var(--europe-land); --continent-1: var(--europe-1); --continent-2: var(--europe-2); --continent-3: var(--europe-3); --continent-spark: var(--europe-spark); }
-[data-continent="africa"] { --continent-ground: var(--africa-ground); --continent-land: var(--africa-land); --continent-1: var(--africa-1); --continent-2: var(--africa-2); --continent-3: var(--africa-3); --continent-spark: var(--africa-spark); }
-[data-continent="asia"] { --continent-ground: var(--asia-ground); --continent-land: var(--asia-land); --continent-1: var(--asia-1); --continent-2: var(--asia-2); --continent-3: var(--asia-3); --continent-spark: var(--asia-spark); }
-[data-continent="north-america"] { --continent-ground: var(--north-america-ground); --continent-land: var(--north-america-land); --continent-1: var(--north-america-1); --continent-2: var(--north-america-2); --continent-3: var(--north-america-3); --continent-spark: var(--north-america-spark); }
-[data-continent="south-america"] { --continent-ground: var(--south-america-ground); --continent-land: var(--south-america-land); --continent-1: var(--south-america-1); --continent-2: var(--south-america-2); --continent-3: var(--south-america-3); --continent-spark: var(--south-america-spark); }
-[data-continent="oceania"] { --continent-ground: var(--oceania-ground); --continent-land: var(--oceania-land); --continent-1: var(--oceania-1); --continent-2: var(--oceania-2); --continent-3: var(--oceania-3); --continent-spark: var(--oceania-spark); }
-[data-continent="antarctica"] { --continent-ground: var(--antarctica-ground); --continent-land: var(--antarctica-land); --continent-1: var(--antarctica-1); --continent-2: var(--antarctica-2); --continent-3: var(--antarctica-3); --continent-spark: var(--antarctica-spark); }
+[data-continent="europe"] { --continent-ground: var(--europe-ground); --continent-land: var(--europe-land); --continent-1: var(--europe-1); --continent-2: var(--europe-2); --continent-3: var(--europe-3); --continent-spark: var(--europe-spark); --continent-wall: var(--europe-wall); --continent-wall-spark: var(--europe-wall-spark); }
+[data-continent="africa"] { --continent-ground: var(--africa-ground); --continent-land: var(--africa-land); --continent-1: var(--africa-1); --continent-2: var(--africa-2); --continent-3: var(--africa-3); --continent-spark: var(--africa-spark); --continent-wall: var(--africa-wall); --continent-wall-spark: var(--africa-wall-spark); }
+[data-continent="asia"] { --continent-ground: var(--asia-ground); --continent-land: var(--asia-land); --continent-1: var(--asia-1); --continent-2: var(--asia-2); --continent-3: var(--asia-3); --continent-spark: var(--asia-spark); --continent-wall: var(--asia-wall); --continent-wall-spark: var(--asia-wall-spark); }
+[data-continent="north-america"] { --continent-ground: var(--north-america-ground); --continent-land: var(--north-america-land); --continent-1: var(--north-america-1); --continent-2: var(--north-america-2); --continent-3: var(--north-america-3); --continent-spark: var(--north-america-spark); --continent-wall: var(--north-america-wall); --continent-wall-spark: var(--north-america-wall-spark); }
+[data-continent="south-america"] { --continent-ground: var(--south-america-ground); --continent-land: var(--south-america-land); --continent-1: var(--south-america-1); --continent-2: var(--south-america-2); --continent-3: var(--south-america-3); --continent-spark: var(--south-america-spark); --continent-wall: var(--south-america-wall); --continent-wall-spark: var(--south-america-wall-spark); }
+[data-continent="oceania"] { --continent-ground: var(--oceania-ground); --continent-land: var(--oceania-land); --continent-1: var(--oceania-1); --continent-2: var(--oceania-2); --continent-3: var(--oceania-3); --continent-spark: var(--oceania-spark); --continent-wall: var(--oceania-wall); --continent-wall-spark: var(--oceania-wall-spark); }
+[data-continent="antarctica"] { --continent-ground: var(--antarctica-ground); --continent-land: var(--antarctica-land); --continent-1: var(--antarctica-1); --continent-2: var(--antarctica-2); --continent-3: var(--antarctica-3); --continent-spark: var(--antarctica-spark); --continent-wall: var(--antarctica-wall); --continent-wall-spark: var(--antarctica-wall-spark); }
 
 /* The left bar folded to a rail (the "[" key or Fold menu; remembered on this device). */
 :root[data-nav="folded"] { --nav-width: var(--rail-width); }
@@ -532,5 +550,10 @@
     --tabbar-height: calc(var(--tabbar-base-height) + env(safe-area-inset-bottom));
     --gutter: 10px;
     --font-size-number: 5.75rem;
+    --font-size-hero: 11.875rem;
+    --font-size-headline: 2rem;
+    --newest-card-height: 440px;
+    --continent-card-height: 214px;
+    --wall-cell-height: 44px;
   }
 }

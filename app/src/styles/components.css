@@ -3,7 +3,7 @@
  * Values come only from tokens.css (tests/styles.test.js enforces it), so a new design system
  * restyles everything by changing tokens, and a component looks the same on every screen.
  *
- *   Surfaces   .glass (floating over the map), .card (popover; a bottom sheet on phones), .panel, .tile
+ *   Surfaces   .glass (floating over the map), .card (popover; a bottom sheet on phones), .panel
  *   Type       .display (Utmark Display titles), .figure (numbers in the display face), .mono (data)
  *   Actions    .button (--primary ink, --quiet outline, --small), .icon-button, .chip, .toast__action, .notice__action
  *   Inputs     .field (text, search, select), .switch, .segmented (a choice of 2–3)
@@ -58,19 +58,6 @@
 }
 .panel__text { margin: var(--space-2) 0; color: var(--color-text-muted); font-size: var(--font-size-sm); }
 .panel__meta { margin: var(--space-4) 0 0; color: var(--color-text-faint); font-size: var(--font-size-xs); }
-
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--tile-min-width), 1fr)); gap: var(--space-3); }
-.tile {
-  display: grid; align-content: start; gap: var(--space-1); padding: var(--space-4) var(--space-4) var(--space-3);
-  border-radius: var(--radius-lg); background: var(--color-surface);
-  box-shadow: inset 0 0 0 var(--border-width) var(--color-border);
-}
-.tile__value {
-  font-family: var(--font-display); font-size: var(--font-size-stat); font-weight: var(--font-weight-regular);
-  line-height: var(--line-height-display); letter-spacing: var(--letter-spacing-display); font-variant-numeric: tabular-nums;
-}
-.tile__label { color: var(--color-text-muted); font-size: var(--font-size-sm); }
-.tile__hint { color: var(--color-text-faint); font-size: var(--font-size-xs); }
 
 /* ---------- type ---------- */
 .display {

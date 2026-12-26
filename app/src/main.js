@@ -310,7 +310,9 @@ function start() {
   const viewRoots = { places: $('#view-places'), stats: $('#view-stats'), profile: $('#view-profile') };
   const loaders = {
     stats: () => import('./views/stats-view.js').then(({ createStatsView }) => createStatsView(viewRoots.stats, {
-      store: state.store, getMeta: () => state.meta, metaReady: ensureMeta, getFlags: () => state.flags, flagsReady: ensureFlags,
+      store: state.store, getMeta: () => state.meta, metaReady: ensureMeta, getUnits: () => state.profile?.profile.units ?? 'km',
+      /** Back to the map, with the search box ready. */
+      addCity() { router.go('/'); closeCard(); $('#search-input').focus(); },
     })),
     places: () => import('./views/places-view.js').then(({ createPlacesView }) => createPlacesView(viewRoots.places, {
       store: state.store, getMeta: () => state.meta, metaReady: ensureMeta, getFlags: () => state.flags, flagsReady: ensureFlags, toast,

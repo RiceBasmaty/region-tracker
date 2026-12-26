@@ -819,10 +819,25 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     assert.match(await page.textContent('.headline'), /of 193 countries/);
     assert.equal(await page.locator('#view-stats .page-tabs').count(), 0, 'Stats has no inner tabs');
     const text = await page.textContent('#view-stats');
-    for (const s of [/6cities/, /1territory/, /Furthest northStockholmSweden/, /Most cities in one regionÎle-de-France2 cities/, /Europe2 of 43 · 1 territory/]) assert.match(text, s);
+    for (const s of [/cities6/, /of 193 countries, and 1 territory/, /2 of 7 continents/, /Furthest northStockholmSweden, 59.3° N/, /Most cities in one regionÎle-de-FranceFrance, 2 cities/, /Europe 2 of 43 countries, 1 territory/, /Vatican City is the newest/, /All 5 regions/]) assert.match(text, s);
+    // The drawings load as you get near them, each region in its shade.
+    for (const block of ['.newest-card', '.continent-card[data-continent="oceania"]', '.wall__cell[aria-label="Tokyo, Japan"]']) {
+      await page.locator(block).scrollIntoViewIfNeeded();
+      await page.waitForSelector(`${block} svg path`, { state: 'attached' });
+    }
+    assert.equal(await page.locator('.continent-card[data-continent="asia"] path[data-step="1"]').count(), 1);
+    assert.equal(await page.locator('.newest-card path[data-step="newest"]').count(), 1);
+    assert.equal(await page.locator('.wall__cell[data-newest]').getAttribute('aria-label'), 'Vatican City');
+    const wide = await page.$eval('#view-stats', (e) => e.scrollWidth - e.clientWidth);
+    assert.ok(wide <= 0, `Stats scrolls sideways by ${wide}px`);
     await page.screenshot({ path: `${SHOTS}${label}-stats.png` });
+    await page.click('.wall__cell--add');                                    // back to the map, ready to search
+    await page.waitForFunction(() => location.pathname === '/' && document.activeElement?.id === 'search-input');
+    await page.goBack();
+    await page.waitForSelector('.continent-card');
 
-    await page.click('.continents__link[href="/places/europe"]');            // a continent opens World at its section
+    assert.equal(await page.locator('#view-stats a:not([data-route])').count(), 0, 'a link would load the whole app again');
+    await page.click('.continent-card[href="/places/europe"]');            // a continent opens World at its section
     await page.waitForSelector('.world');
     assert.equal(new URL(page.url()).pathname, '/places/europe');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'world-europe');

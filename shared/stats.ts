@@ -6,7 +6,7 @@ import type { Continent } from './continents.ts';
 import type { CountryIso, CountryMeta, RegionId, RegionMeta, Visit } from './types.ts';
 import { distanceKm } from './outlines.ts';
 import type { RegionOutline } from './outlines.ts';
-import { deriveVisited, visitStep, isLive, stats } from './visits.ts';
+import { deriveVisited, visitStep, isLive, newestRegion, stats } from './visits.ts';
 import type { Stats } from './visits.ts';
 
 type Countries = Record<CountryIso, CountryMeta>;
@@ -89,17 +89,23 @@ export function landShare(visits: readonly Visit[], regions: Regions): number {
   return all ? mine / all : 0;
 }
 
-export interface AlmostThere { row: CountryRow; missing: { regionId: RegionId; name: string }[] }
+export interface AlmostThere {
+  row: CountryRow;
+  /** Regions still to go, by name. */
+  missing: { regionId: RegionId; name: string }[];
+}
 
 /**
- * Countries with only one or two regions left, closest first. Countries with fewer than four
- * regions are left out: one visit there would already count as "almost".
+ * The countries you are closest to finishing (D97), the largest share of regions first. A country
+ * needs at least four regions, two of them visited: otherwise one trip would already be "almost".
  */
-export function almostThere(rows: readonly CountryRow[], visits: readonly Visit[], regions: Regions): AlmostThere[] {
+export function almostThere(rows: readonly CountryRow[], visits: readonly Visit[], regions: Regions, count = 5): AlmostThere[] {
   const visited = deriveVisited(visits).regions;
+  const share = (r: CountryRow) => r.visitedRegions / r.totalRegions;
   return rows
-    .filter((r) => r.isUnMember && r.totalRegions >= 4 && r.visitedRegions > 0 && r.totalRegions - r.visitedRegions >= 1 && r.totalRegions - r.visitedRegions <= 2)
-    .sort((a, b) => (a.totalRegions - a.visitedRegions) - (b.totalRegions - b.visitedRegions) || b.totalRegions - a.totalRegions)
+    .filter((r) => r.isUnMember && r.totalRegions >= 4 && r.visitedRegions >= 2 && r.visitedRegions < r.totalRegions)
+    .sort((a, b) => share(b) - share(a) || b.totalRegions - a.totalRegions)
+    .slice(0, count)
     .map((row) => ({
       row,
       missing: Object.entries(regions).filter(([id, r]) => r.cc === row.countryIso && !r.noCities && !visited.has(id))
@@ -107,25 +113,50 @@ export function almostThere(rows: readonly CountryRow[], visits: readonly Visit[
     }));
 }
 
-export interface Highlights {
+/** The two cities furthest apart; null with fewer than two. */
+export function furthestPair(cities: readonly Visit[]): { from: Visit; to: Visit; km: number } | null {
+  // Every pair, so it compares cheap 3D points and works out one real distance at the end.
+  const points = cities.map((v) => {
+    const lon = (v.lon * Math.PI) / 180, lat = (v.lat * Math.PI) / 180;
+    return [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)];
+  });
+  let pair: [number, number] | null = null, widest = Infinity;
+  for (let i = 0; i < points.length; i++) {
+    for (let j = i + 1; j < points.length; j++) {
+      const dot = points[i][0] * points[j][0] + points[i][1] * points[j][1] + points[i][2] * points[j][2];
+      if (dot < widest) { widest = dot; pair = [i, j]; }
+    }
+  }
+  return pair && { from: cities[pair[0]], to: cities[pair[1]], km: distanceKm(cities[pair[0]], cities[pair[1]]) };
+}
+
+export interface Records {
   northernmost: Visit;
   southernmost: Visit;
-  /** Country or territory with the most visited regions, and the region with the most cities; null while nothing stands out. */
-  mostRegions: CountryRow | null;
+  furthest: { from: Visit; to: Visit; km: number };
+  /** Null while the city sizes are loading, or when none of your cities is large enough to be in them. */
+  biggest: { visit: Visit; people: number } | null;
+  /** The region with the most cities; null while none has two. */
   busiestRegion: { regionId: RegionId; cities: number } | null;
 }
 
-/** The records shown on the Overview; null until there are two cities to compare. */
-export function highlights(visits: readonly Visit[], rows: readonly CountryRow[]): Highlights | null {
+/**
+ * The edges of where you have been (D97); null until there are two cities to compare. `thousands` holds
+ * the larger cities of the world by GeoNames id (pipeline/build_big_cities.py).
+ */
+export function records(visits: readonly Visit[], thousands: Readonly<Record<string, number>> | null = null): Records | null {
   const live = visits.filter(isLive);
-  if (live.length < 2) return null;
+  const furthest = furthestPair(live);
+  if (!furthest) return null;
   const pick = <T>(list: readonly T[], better: (a: T, b: T) => boolean): T => list.reduce((best, x) => (better(x, best) ? x : best));
-  const country = rows.length ? pick(rows, (a, b) => a.visitedRegions > b.visitedRegions) : null;
+  const people = (v: Visit) => (thousands?.[v.cityId.replace(/^gn:/, '')] ?? 0) * 1000;
+  const biggest = pick(live, (a, b) => people(a) > people(b));
   const [regionId, cities] = pick([...deriveVisited(live).regions], (a, b) => a[1].length > b[1].length);
   return {
     northernmost: pick(live, (a, b) => a.lat > b.lat),
     southernmost: pick(live, (a, b) => a.lat < b.lat),
-    mostRegions: country && country.visitedRegions > 1 ? country : null,
+    furthest,
+    biggest: people(biggest) ? { visit: biggest, people: people(biggest) } : null,
     busiestRegion: cities.length > 1 ? { regionId, cities: cities.length } : null,
   };
 }
@@ -137,23 +168,29 @@ export interface Overview {
   /** 0-1 */
   landShare: number;
   continents: ContinentProgress[];
-  highlights: Highlights | null;
+  /** The region you reached last, and how far you are in its country. */
+  newest: { regionId: RegionId; row: CountryRow } | null;
   almostThere: AlmostThere[];
-  /** Newest first. */
-  recent: Visit[];
+  /** Every visited region, by continent, then country: the country you know best first. */
+  regions: { regionId: RegionId; countryIso: CountryIso }[];
 }
 
-export function overview(visits: readonly Visit[], meta: { countries: Countries; regions: Regions }, recentCount = 5): Overview {
+export function overview(visits: readonly Visit[], meta: { countries: Countries; regions: Regions }): Overview {
   const live = visits.filter(isLive);
   const rows = countryRows(live, meta.countries);
+  const visited = deriveVisited(live).countries;
+  const regionId = newestRegion(live, '');
+  const newestRow = rows.find((r) => regionId != null && r.countryIso === (meta.regions[regionId]?.cc));
+  const order = (r: CountryRow) => CONTINENTS.findIndex((c) => c === r.continent);
   return {
     totals: stats(live, meta.countries),
     totalCountries: rows.filter((r) => r.isUnMember).length,
     landShare: landShare(live, meta.regions),
     continents: continentProgress(rows),
-    highlights: highlights(live, rows),
+    newest: regionId && newestRow ? { regionId, row: newestRow } : null,
     almostThere: almostThere(rows, live, meta.regions),
-    recent: [...live].sort((a, b) => b.addedAt.localeCompare(a.addedAt)).slice(0, recentCount),
+    regions: rows.filter((r) => r.visitedRegions).sort((a, b) => order(a) - order(b) || b.visitedRegions - a.visitedRegions)
+      .flatMap((r) => [...(visited.get(r.countryIso) ?? [])].map((id) => ({ regionId: id, countryIso: r.countryIso }))),
   };
 }
 
@@ -209,19 +246,6 @@ export function countryDetail(visits: readonly Visit[], cc: CountryIso, meta: { 
   });
   const plain = ({ km: _, touches: _t, ...r }: Ranked): CountryRegion => r;
 
-  // Every pair, so it compares cheap 3D points and works out one real distance at the end.
-  const points = mine.map((v) => {
-    const lon = (v.lon * Math.PI) / 180, lat = (v.lat * Math.PI) / 180;
-    return [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)];
-  });
-  let pair: [number, number] | null = null, widest = Infinity;
-  for (let i = 0; i < points.length; i++) {
-    for (let j = i + 1; j < points.length; j++) {
-      const dot = points[i][0] * points[j][0] + points[i][1] * points[j][1] + points[i][2] * points[j][2];
-      if (dot < widest) { widest = dot; pair = [i, j]; }
-    }
-  }
-  const furthest = pair && { from: mine[pair[0]], to: mine[pair[1]], km: distanceKm(mine[pair[0]], mine[pair[1]]) };
   return {
     row,
     landShare: landShare(mine, own),
@@ -230,6 +254,6 @@ export function countryDetail(visits: readonly Visit[], cc: CountryIso, meta: { 
       .sort((a, b) => Number(b.touches) - Number(a.touches) || (a.km === b.km ? 0 : a.km - b.km) || byName(a, b)).map(plain),
     uncounted: all.filter((r) => !r.cities.length && own[r.regionId].noCities).sort(byName).map(plain),
     cities: mine.slice().sort((a, b) => b.addedAt.localeCompare(a.addedAt)),
-    furthest,
+    furthest: furthestPair(mine),
   };
 }
