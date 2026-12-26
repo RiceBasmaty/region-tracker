@@ -24,6 +24,7 @@ const DOT = 3.4;          // city dot radius, in screen pixels
 const SPECK = 7;          // a region smaller than this on screen gets a round marker you can hit
 const SHORT = 480;        // a map panel lower than this has no room for the region card beside the region
 const MAX_ZOOM_IN = 14;
+const SOFTEST = 3;               // screen pixels per satellite pixel; beyond this a tiny country is only a blur
 const COARSE = 5;         // pixels per drawing unit from which the simplified borders look rough: they fade out
 const COARSE_ON_TILES = 2.2;      // the same, over sharp satellite tiles, where the true coast shows beside them
 const GLIDE = 520;        // ms
@@ -136,9 +137,12 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
     placePopover();
   }
 
-  /** How far you can zoom in: with sharp satellite tiles, until one of their pixels fills one on screen. */
-  const maxZoomIn = () => (layer === 'satellite' && tiles.available
-    ? Math.max(MAX_ZOOM_IN, ((home[2] / size()[0]) * outline.unit) / tiles.finest) : MAX_ZOOM_IN);
+  /** How far you can zoom in: on sharp satellite tiles as far as they have detail, and at most SOFTEST times that. */
+  function maxZoomIn() {
+    if (layer !== 'satellite' || !tiles.available) return MAX_ZOOM_IN;
+    const full = ((home[2] / size()[0]) * outline.unit) / tiles.finest;      // one tile pixel fills one on screen
+    return Math.max(full, Math.min(MAX_ZOOM_IN, full * SOFTEST), 2);
+  }
 
   function clamp([x, y, w, h]) {
     const k = Math.min(1, world[2] / w) * Math.max(1, home[2] / maxZoomIn() / w);

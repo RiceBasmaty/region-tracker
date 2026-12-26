@@ -533,9 +533,9 @@ body[data-route]:not([data-route="map"]) .map-area { visibility: hidden; }
 .country-map__name { position: absolute; top: var(--gutter); left: var(--gutter); max-width: 60%; padding: var(--space-2) var(--space-3); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); pointer-events: none; }
 .map-buttons.country-map__zoom { display: flex; position: absolute; top: calc(var(--gutter) + env(safe-area-inset-top)); right: var(--gutter); }
 .country-map[data-layer="satellite"] .country-map__edge { stroke: var(--map-satellite-pick); }
-.country-map__bar { position: absolute; left: var(--gutter); bottom: var(--gutter); display: flex; align-items: center; gap: var(--space-4); max-width: calc(100% - var(--gutter) * 2); padding: var(--space-1) var(--space-4) var(--space-1) var(--space-1); }
+.country-map__bar { position: absolute; left: var(--gutter); bottom: var(--gutter); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); max-width: calc(100% - var(--gutter) * 2); padding: var(--space-1) var(--space-4) var(--space-1) var(--space-1); }
 .country-map__legend[hidden], .country-map__credit[hidden] { display: none; }
-.country-map__credit { color: var(--color-text-muted); font-size: var(--font-size-xs); }
+.country-map__credit { padding: var(--space-1) var(--space-2); white-space: nowrap; color: var(--color-text-muted); font-size: var(--font-size-xs); }
 .country-map__message { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: var(--space-8); color: var(--color-text-muted); font-size: var(--font-size-sm); text-align: center; pointer-events: none; }
 .country-map__message[hidden], .country-map__popover[hidden], .country-map__name[hidden] { display: none; }
 .country-map__popover { position: absolute; width: var(--popover-width); padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-card); }

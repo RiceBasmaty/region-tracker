@@ -57,8 +57,14 @@ def byte_range(cc):
                 f.seek(offset)
                 return f.read(length)
         headers = {"User-Agent": "Mozilla/5.0 (map data pipeline)", "Range": f"bytes={offset}-{offset + length - 1}"}
-        with urllib.request.urlopen(urllib.request.Request(f"{CDN}/{name}", headers=headers), timeout=60) as res:
-            return res.read(length)
+        for attempt in range(4):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(f"{CDN}/{name}", headers=headers), timeout=60) as res:
+                    return res.read(length)
+            except OSError:
+                if attempt == 3:
+                    raise
+                time.sleep(2 ** attempt)
     return get
 
 
@@ -74,17 +80,21 @@ def draw_sharp(cc):
     y = ((0.5 - np.log((1 + s) / (1 - s)) / (4 * math.pi)) * n) - 0.5
     x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
     fx, fy = (x - x0)[..., None].astype(np.float32), (y - y0)[..., None].astype(np.float32)
-    reader, loaded = Reader(byte_range(cc)), {}
+    reader = Reader(byte_range(cc))
+
+    def load(t):
+        data = reader.get(zoom, int(t) % 2 ** zoom, int(t) // 2 ** zoom)
+        return t, np.asarray(Image.open(io.BytesIO(data)).convert("RGBA")) if data else None
+
+    needed = np.unique([(np.clip(y0 + dy, 0, n - 1) // TILE * 2 ** zoom + (x0 + dx) % n // TILE) for dx in (0, 1) for dy in (0, 1)])
+    with ThreadPoolExecutor(8) as threads:
+        loaded = dict(threads.map(load, needed))
     total = np.zeros((size[1], size[0], 4), np.float32)
     for dx, wx in ((0, 1 - fx), (1, fx)):
         for dy, wy in ((0, 1 - fy), (1, fy)):
             cx, cy = (x0 + dx) % n, np.clip(y0 + dy, 0, n - 1)
             value, key = np.zeros((*cx.shape, 4), np.float32), cy // TILE * 2 ** zoom + cx // TILE
             for t in np.unique(key):
-                if t not in loaded:
-                    ty, tx = divmod(int(t), 2 ** zoom)
-                    data = reader.get(zoom, tx, ty)
-                    loaded[t] = np.asarray(Image.open(io.BytesIO(data)).convert("RGBA")) if data else None
                 if loaded[t] is not None:
                     here = key == t
                     value[here] = loaded[t][cy[here] % TILE, cx[here] % TILE]

@@ -730,7 +730,7 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     });
     await page.waitForFunction(() => [...document.querySelectorAll('.city-line__name')].map((n) => n.textContent).join() === 'Lisbon,Porto,Aaa');
 
-    await page.goto(`${url}places/MC`);                          // too small for the satellite picture
+    await page.goto(`${url}places/NF`);                          // Norfolk Island: no satellite picture
     await page.waitForSelector('.country-map__region');
     assert.equal(await page.isVisible('.country-map__bar >> text=Satellite'), false);
     await page.goto(`${url}places/ZZ`);

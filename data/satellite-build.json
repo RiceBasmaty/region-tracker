@@ -1,13 +1,5 @@
 {
-  "countries": [
-    "RU",
-    "CA",
-    "US",
-    "CN"
-  ],
-  "earlierRuns": [
-    "51854039787",
-    "51847467752"
-  ],
-  "why": "Name countries here and push to build their tiles (earlierRuns: also upload what those runs built); set it back to [] before merging."
+  "countries": [],
+  "earlierRuns": [],
+  "why": "Name countries here and push to build their tiles (earlierRuns: also upload what those runs built); set both back to [] before merging."
 }
