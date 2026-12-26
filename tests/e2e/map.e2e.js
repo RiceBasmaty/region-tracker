@@ -522,7 +522,7 @@ const GERMANY = [10.4, 51.1];
 // ---------- phone ----------
 {
   const { ctx, page } = await open({ ...devices['Pixel 7'], colorScheme: 'light' });
-  await check('phone: globe fits and the card is a bottom sheet', async () => {
+  await check('phone: the map fills the screen and the card is a sheet you can drag', async () => {
     await page.goto(url);
     await ready(page);
     await page.screenshot({ path: `${SHOTS}phone-globe.png` });
@@ -533,16 +533,66 @@ const GERMANY = [10.4, 51.1];
     await page.waitForSelector('#region-card:not([hidden])');
     await page.waitForFunction(() => document.getAnimations().length === 0);
     const box = await page.$eval('#region-card', (e) => e.getBoundingClientRect().toJSON());
-    // the sheet sits on the bottom of the map area, just above the tab bar
-    const mapBottom = await page.$eval('#map-area', (e) => e.getBoundingClientRect().bottom);
-    const tabs = await page.$eval('.nav', (e) => e.getBoundingClientRect().top);
-    assert.ok(Math.abs(box.bottom - mapBottom) < 2 && Math.abs(box.bottom - tabs) < 2 && box.left === 0, JSON.stringify(box));
+    // The map runs to every edge. The sheet floats at the bottom, about half the screen high, and the tab bar makes room.
+    const { width, height } = page.viewportSize();
+    assert.deepEqual(await page.$eval('#map', (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }), [0, 0, width, height]);
+    assert.ok(height - box.bottom === 8 && box.left === 8 && box.height < height * 0.55, JSON.stringify(box));
+    assert.equal(await page.isVisible('.nav__link'), false);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no horizontal scroll');
     await page.screenshot({ path: `${SHOTS}phone-card.png` });
+    // A finger pulls it up to read, down to see the map, and further down to close it.
+    const cdp = await ctx.newCDPSession(page);
+    const swipe = async (from, to) => {
+      const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: width / 2, y }] });
+      await touch('touchStart', from);
+      for (let i = 1; i <= 12; i++) { await touch('touchMove', from + ((to - from) * i) / 12); await page.waitForTimeout(16); }
+      await page.waitForTimeout(60);
+      await touch('touchEnd');
+      await page.waitForTimeout(700);
+    };
+    const size = () => page.getAttribute('#region-card', 'data-size');
+    await swipe(box.top + 200, 120);                  // anywhere on the half sheet, its text included
+    assert.equal(await size(), 'full');
+    assert.ok(await page.$eval('#region-card', (e) => e.offsetHeight) > height * 0.9);
+    await swipe(300, 200);                            // at full height the text scrolls
+    assert.equal(await size(), 'full');
+    const text = await page.$eval('#region-card .card__body', (e) => ({ top: e.scrollTop, room: e.scrollHeight - e.clientHeight }));
+    assert.ok(text.top >= Math.min(20, text.room - 1), JSON.stringify(text));
+    await swipe(40, 520);
+    assert.equal(await size(), 'half');
+    await swipe(box.top + 30, height - 20);
+    await page.waitForSelector('#region-card', { state: 'hidden', timeout: 5000 });
+    assert.equal(await page.evaluate(() => window.regionTracker.state.selected), null);
+    assert.ok(await page.isVisible('.nav__link'));
+  });
+  await check('phone: map options in one sheet', async () => {
+    await page.tap('.world-button');                  // shown because the map is zoomed in
+    await page.waitForFunction(() => document.querySelector('.world-button').hidden && !window.regionTracker.map.isMoving(), null, { timeout: 20_000 });
+    await page.tap('.map-display__button');
+    await page.waitForSelector('#map-options:not([hidden])');
+    await page.tap('#map-options .segmented__option >> text=Flat');
+    assert.equal(await page.evaluate(() => window.regionTracker.map.getProjection().type), 'mercator');
+    await page.tap('#map-options .segmented__option >> text=Globe');
+    await page.uncheck('#map-options [data-key="labels"]');
+    assert.equal(await page.evaluate(() => window.regionTracker.map.getLayoutProperty('places-dots', 'visibility')), 'visible');
+    await page.check('#map-options [data-key="labels"]');
+    assert.match(await page.textContent('#map-options'), /Not yet.*1–2.*5\+ cities.*OpenStreetMap contributors/s);
+    await page.keyboard.press('Escape');
+    assert.ok(await page.$eval('#map-options', (e) => e.hidden) && await page.$eval('#map-area', (e) => !e.inert));
+  });
+  await check('phone: turning it into a wide screen and back moves everything to its place', async () => {
+    const before = page.viewportSize();
+    await page.setViewportSize({ width: 1000, height: 700 });
+    await page.waitForSelector('.topbar #search #search-results', { state: 'attached' });
+    for (const sel of ['.topbar #search', '.topbar #projection-toggle']) assert.ok(await page.isVisible(sel), sel);
+    assert.equal(await page.isVisible('.nav__add'), false);
+    assert.equal(await page.locator('.map-legend #legend').count(), 1);
+    await page.setViewportSize(before);
+    await page.waitForSelector('.add-sheet #search', { state: 'attached' });
   });
   await check('phone: search and add a city', async () => {
-    await page.keyboard.press('Escape');
-    await page.tap('#search-input');
+    await page.tap('#add-button');
+    await page.waitForFunction(() => document.activeElement?.id === 'search-input');
     await page.type('#search-input', 'tokyo', { delay: 30 });
     await page.waitForSelector('.search__option');
     await page.screenshot({ path: `${SHOTS}phone-search.png` });
@@ -550,9 +600,9 @@ const GERMANY = [10.4, 51.1];
     await page.waitForFunction(() => /Added Tokyo/.test(document.querySelector('#toast').textContent));
     await page.waitForFunction(() => !window.regionTracker.map.isMoving(), null, { timeout: 15_000 });
     await page.screenshot({ path: `${SHOTS}phone-added.png` });
-    // Nothing in the top bar may be cut off, and the toast must not cover the credits.
+    // Nothing on the map may be cut off, and the toast must not cover the credits.
     const vw = page.viewportSize().width;
-    for (const sel of ['#search', '#projection-toggle', '.map-display__button']) {
+    for (const sel of ['#counter', '.map-display__button', '.nav__add', '.maplibregl-ctrl-attrib']) {
       const r = await page.$eval(sel, (e) => e.getBoundingClientRect().toJSON());
       assert.ok(r.left >= 0 && r.right <= vw, `${sel} is cut off: ${JSON.stringify(r)}`);
     }
@@ -571,7 +621,7 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     await page.waitForFunction(() => window.regionTracker.state.store);
     await page.evaluate(() => window.regionTracker.state.store.add({ cityId: 'gn:2988507', name: 'Paris', lat: 48.85341, lon: 2.3488, countryIso: 'FR', regionId: 'FR-IDF' }, { source: 'search' }));
     await page.waitForSelector('#counter:not([hidden])', { state: 'attached' });   // on a desktop the left bar shows these counts
-    assert.match(await page.textContent('#counter'), /^1 city · 1 country · 1 region$/);
+    assert.match(await page.textContent('#counter'), label === 'phone' ? /^1 region$/ : /^1 city · 1 country · 1 region$/);
     const canvas = await page.evaluateHandle(() => window.regionTracker.map.getCanvas());
     await page.click('.nav__link[data-section="stats"]');
     await page.waitForSelector('#view-stats .headline');
@@ -684,8 +734,9 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     assert.ok(Math.abs(back[0] - together[0]) < 1, `${together} -> ${back}`);
 
     await page.click('[data-key="region:NO-46"]');
-    await page.waitForSelector('.country-map__tip.is-picked');
-    assert.match(await page.textContent('.country-map__tip'), /Vestland.*2 cities/);
+    const picked = label === 'phone' ? '#region-sheet' : '.country-map__tip';     // phones: a sheet over the page (D101)
+    await page.waitForSelector(`${picked}:not([hidden])`);
+    assert.match(await page.textContent(picked), /Vestland.*2 cities/);
     assert.equal(await page.getAttribute('[data-key="region:NO-46"]', 'aria-expanded'), 'true');
     await page.waitForFunction(() => document.querySelectorAll('.region-item__body .square-button').length === 3);
     assert.match(await page.textContent('.region-item__body'), /Your cities.*Bergen.*More to add/);
@@ -695,10 +746,10 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     await page.waitForFunction(() => document.querySelectorAll('.region-item__body .check-button').length === 3);
     assert.equal(await page.getAttribute('[data-key="region:NO-46"] .region-mark', 'data-step'), 'newest');
     assert.equal(await page.getAttribute('.country-map__region[data-region="NO-46"]', 'data-step'), '2');
-    assert.ok(await page.evaluate(() => Boolean(document.activeElement.closest('.region-item'))));
+    assert.ok(await page.evaluate(() => Boolean(document.activeElement.closest('.region-item, #region-sheet'))));
     await page.click('#toast .toast__action');
     await page.waitForFunction(() => document.querySelectorAll('.region-item__body .check-button').length === 2);
-    await page.click('.country-map__tip [aria-label="Open Vestland on the map"]');
+    await page.click(label === 'phone' ? '#region-sheet [data-key="map"]' : '.country-map__tip [aria-label="Open Vestland on the map"]');
     await page.waitForSelector('#region-card:not([hidden])');
     assert.equal(await page.textContent('#region-card .card__title'), 'Vestland');
     assert.equal(new URL(page.url()).pathname, '/');
@@ -710,8 +761,18 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     await page.waitForFunction(() => document.querySelector('.country-map__figure')?.textContent === '1');
     await page.click('#toast .toast__action');
     await page.waitForFunction(() => document.querySelector('.country-map__figure')?.textContent === '2');
-    await page.click('#view-places [aria-label="Add a city in Norway"]');
-    await page.waitForFunction(() => document.activeElement?.id === 'search-input' && location.pathname === '/');
+    if (label === 'phone') {                          // the plus offers regions you haven't been to, and you stay on the page
+      await page.keyboard.press('Escape');
+      await page.click('#add-button');
+      await page.waitForFunction(() => document.querySelectorAll('.add-sheet__ideas .group__row').length === 5);
+      assert.match(await page.textContent('.add-sheet__ideas'), /New regions in Norway/);
+      await page.click('.add-sheet__ideas .group__row');
+      await page.waitForFunction(() => document.querySelector('.country-map__figure')?.textContent === '3');
+      assert.equal(new URL(page.url()).pathname, '/places/NO');
+    } else {
+      await page.click('#view-places [aria-label="Add a city in Norway"]');
+      await page.waitForFunction(() => document.activeElement?.id === 'search-input' && location.pathname === '/');
+    }
     assert.deepEqual(page.errors, []);
   });
   await ctx.close();
@@ -807,6 +868,7 @@ const TRAVELS = [
 ];
 for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13']]]) {
   const { ctx, page } = await open(ctxOptions);
+  const phone = label === 'phone';
   await check(`${label}: Stats and World show the saved cities; grid by keyboard, table sorts, continent address`, async () => {
     await page.goto(`${url}stats`);
     await page.waitForSelector('#view-stats .empty');                        // nothing saved yet
@@ -832,15 +894,22 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     assert.ok(wide <= 0, `Stats scrolls sideways by ${wide}px`);
     await page.screenshot({ path: `${SHOTS}${label}-stats.png` });
     await page.click('.wall__cell--add');                                    // back to the map, ready to search
-    await page.waitForFunction(() => location.pathname === '/' && document.activeElement?.id === 'search-input');
-    await page.goBack();
+    await page.waitForFunction((path) => location.pathname === path && document.activeElement?.id === 'search-input', phone ? '/stats' : '/');
+    if (phone) await page.keyboard.press('Escape'); else await page.goBack();
     await page.waitForSelector('.continent-card');
 
     assert.equal(await page.locator('#view-stats a:not([data-route])').count(), 0, 'a link would load the whole app again');
     await page.click('.continent-card[href="/places/europe"]');            // a continent opens World at its section
     await page.waitForSelector('.world');
     assert.equal(new URL(page.url()).pathname, '/places/europe');
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'world-europe');
+    assert.equal(await page.evaluate(() => document.activeElement.id), phone ? 'cards-europe' : 'world-europe');
+    if (phone) {                                      // a continent alone, its countries as cards
+      assert.equal(await page.locator('.place-card').count(), 3);
+      await page.waitForSelector('.place-card[href="/places/FR"] path[data-step="1"]', { state: 'attached' });
+      assert.equal(await page.locator('.square').count(), 43);
+      await page.click('.filter-chip >> text=All');
+      assert.equal(await page.locator('.place-card').count(), 4);
+    }
     assert.equal(await page.locator('.square').count(), 193);
     assert.equal(await page.locator('.square:not([data-step="0"])').count(), 3);
     await page.screenshot({ path: `${SHOTS}${label}-places-world.png` });
@@ -862,8 +931,8 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
 
     await page.click('.table__country >> text=France');
     await page.waitForFunction(() => document.querySelector('#places-title').textContent === 'France');
-    await page.click('.view__back');
-    await page.waitForFunction(() => document.querySelector('#places-title').textContent === 'World');
+    await page.click(phone ? '.place-bar .round-button' : '.view__back');
+    await page.waitForFunction((title) => document.querySelector('#places-title').textContent === title, phone ? 'Places' : 'World');
     assert.deepEqual(page.errors, []);
   });
   await ctx.close();

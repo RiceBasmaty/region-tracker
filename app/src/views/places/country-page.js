@@ -8,6 +8,7 @@ import { loadRegionPlaces } from '../../data/region-places.js';
 import { createCountryMap } from '../../ui/country-map.js';
 import { distance, el, formatNumber, plural } from '../../ui/format.js';
 import { icon } from '../../ui/icons.js';
+import { PHONE } from '../../ui/screen.js';
 import { regionFlag, regionMark, placesLink } from '../parts.js';
 
 const FIRST_UNVISITED = 8;
@@ -85,9 +86,14 @@ export function createCountryPage(ctx) {
     return b;
   }
 
+  function iconSlot(name, size, className = 'icon-slot') {
+    const slot = el('span', { className });
+    slot.innerHTML = icon(name, size);
+    return slot;
+  }
+
   function placeRow(p, control) {
-    const pin = el('span', { className: 'icon-slot place-row__icon' });
-    pin.innerHTML = icon('place', 18);
+    const pin = iconSlot('place', 18, 'icon-slot place-row__icon');
     return el('li', { className: 'place-row' }, pin,
       el('button', { type: 'button', className: 'place-row__name', 'aria-label': `Show ${p.name} on the map`, dataset: { key: `show:${p.cityId}` }, onClick: () => ctx.showOnMap(p) }, p.name), control);
   }
@@ -98,7 +104,7 @@ export function createCountryPage(ctx) {
     const mine = new Set(r.cities.map((c) => c.cityId));
     const others = (known ?? []).filter((p) => !mine.has(p.cityId));
     const shown = others.slice(0, more ? MORE_SUGGESTIONS : SUGGESTIONS);
-    return el('div', { className: 'region-item__body', id: `region-${r.regionId}` },
+    return el('div', { className: 'region-item__body', id: `region-${r.regionId}`, dataset: { region: r.regionId } },
       r.cities.length ? [el('h4', { text: 'Your cities' }),
         el('ul', { className: 'plain-list' }, ...citiesBySize(r.cities, populations()).map((v) => placeRow(v,
           iconButton(`city:${v.cityId}`, 'check-button', ['check', 'minus'], `Remove ${v.name}`, () => ctx.removeCity(v.cityId)))))] : null,
@@ -115,14 +121,28 @@ export function createCountryPage(ctx) {
 
   function regionItem(r) {
     const isOpen = r.regionId === opened;
-    const arrow = el('span', { className: 'icon-slot region-item__arrow' });
-    arrow.innerHTML = icon('chevron-right', 18);
+    const arrow = iconSlot('chevron-right', 18, 'icon-slot region-item__arrow');
     const mark = regionMark(outline?.regions[r.regionId]?.mark, r.regionId === newest ? 'newest' : r.step);
     const button = el('button', { type: 'button', className: 'region-item__button', 'aria-expanded': String(isOpen), dataset: { key: `region:${r.regionId}` },
       onClick: () => { open(isOpen ? null : r.regionId); map.select(opened); } },
     mark, el('span', { className: 'region-item__text' }, el('b', { text: r.name }), r.cities.length ? el('span', { text: summary(r) }) : null), arrow);
-    if (isOpen) button.setAttribute('aria-controls', `region-${r.regionId}`);
-    return el('li', { className: 'region-item' }, el('h3', {}, button), isOpen ? regionBody(r) : null);
+    if (PHONE.matches) button.setAttribute('aria-haspopup', 'dialog');
+    else if (isOpen) button.setAttribute('aria-controls', `region-${r.regionId}`);
+    return el('li', { className: 'region-item' }, el('h3', {}, button), isOpen && !PHONE.matches ? regionBody(r) : null);
+  }
+
+  /** On phones an open region is a sheet over the page, instead of a part of the list. */
+  function regionSheet() {
+    const r = PHONE.matches && opened && all().find((x) => x.regionId === opened);
+    if (!r) { ctx.regionSheet.hide({ restoreFocus: false }); return; }
+    const close = () => {
+      open(null);
+      map.select(null);
+      content.querySelector(`[data-key="region:${CSS.escape(r.regionId)}"]`)?.focus({ preventScroll: true });
+    };
+    const show = el('button', { type: 'button', className: 'group__row', dataset: { key: 'map' }, onClick: () => ctx.showRegion(r.regionId) }, iconSlot('map'), el('span', { className: 'group__text', text: 'Show on the map' }), iconSlot('chevron-right', 18));
+    ctx.regionSheet.show({ id: r.regionId, title: r.name, text: summary(r), continent: detail.row.continent?.slug, onClose: close,
+      mark: regionMark(outline?.regions[r.regionId]?.mark, r.regionId === newest ? 'newest' : r.step), body: [regionBody(r), el('div', { className: 'group' }, show)] });
   }
 
   function regions({ row, visited, unvisited, uncounted }) {
@@ -179,15 +199,17 @@ export function createCountryPage(ctx) {
       row.isUnMember ? null : el('span', { className: 'tag', text: 'Territory' })].filter(Boolean));
 
     // Keep the keyboard, and what you're looking at, where they were when the page is drawn again after a change.
-    const active = content.contains(document.activeElement) ? document.activeElement : null;
+    const active = [content, ctx.regionSheet.root].some((n) => n.contains(document.activeElement)) ? document.activeElement : null;
     const key = active?.closest('[data-key]')?.dataset.key;
-    const at = (k) => (k ? content.querySelector(`[data-key="${CSS.escape(k)}"]`) : null);
-    const anchorKey = opened && `region:${opened}`, before = at(anchorKey)?.getBoundingClientRect().top;
+    const at = (k) => (k ? (ctx.regionSheet.isOpen && ctx.regionSheet.root.querySelector(`[data-key="${CSS.escape(k)}"]`)) || content.querySelector(`[data-key="${CSS.escape(k)}"]`) : null);
+    // A region in a sheet doesn't move the list under it.
+    const anchorKey = opened && !PHONE.matches && `region:${opened}`, before = at(anchorKey)?.getBoundingClientRect().top;
     if (row.continent) content.dataset.continent = row.continent.slug;
     content.replaceChildren(...[figures(detail), ...regions(detail)].filter(Boolean));
+    regionSheet();
     const anchor = at(anchorKey), scroller = content.closest(STACKED.matches ? '.view' : '.view__inner');
     if (anchor && before != null && scroller) scroller.scrollTop += anchor.getBoundingClientRect().top - before;
-    if (active) (at(key) ?? anchor ?? content.querySelector('[data-key]'))?.focus({ preventScroll: true });
+    if (key && !document.activeElement?.closest('.card__top')) (at(key) ?? anchor ?? (ctx.regionSheet.isOpen ? ctx.regionSheet.root : content).querySelector('[data-key]'))?.focus({ preventScroll: true });
     drawMap();
     loadPlaces();
   }

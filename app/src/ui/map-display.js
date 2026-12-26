@@ -33,7 +33,7 @@ export class MapDisplayControl {
     panel.setAttribute('role', 'group');
     panel.setAttribute('aria-label', 'Map display');
     panel.append(this.switch('places', 'City dots', 'Other cities on the map'), this.switch('labels', 'Names', 'Countries, regions, cities, water'));
-    toggle.addEventListener('click', () => this.setOpen(panel.hidden));
+    toggle.addEventListener('click', () => (this.openSheet ? this.openSheet() : this.setOpen(panel.hidden)));
     c.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) { e.stopPropagation(); this.setOpen(false); toggle.focus(); } });
     this.onDocClick = (e) => { if (!c.contains(e.target)) this.setOpen(false); };
     document.addEventListener('pointerdown', this.onDocClick);
@@ -63,7 +63,17 @@ export class MapDisplayControl {
     return row;
   }
 
+  /** On phones the switches live in the map options sheet (phone.js), and the button opens that. */
+  moveTo(slot, open) {
+    this.openSheet = slot ? open : null;
+    (slot ?? this.container).prepend(this.panel);
+    this.panel.hidden = !slot;
+    this.button.setAttribute('aria-expanded', 'false');
+    if (slot) this.button.removeAttribute('aria-controls'); else this.button.setAttribute('aria-controls', this.panel.id);
+  }
+
   setOpen(open) {
+    if (this.openSheet) return;
     this.panel.hidden = !open;
     this.button.setAttribute('aria-expanded', String(open));
     if (open) this.panel.querySelector('input')?.focus();

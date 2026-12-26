@@ -16,16 +16,20 @@ export const APP_VERSION = import.meta.env?.VITE_APP_VERSION ?? 'dev';
 export const cdnUrl = (file) => `${CDN}/${file}`;
 export const dataUrl = (file) => `${DATA_BASE_URL}/${file}`;
 
+// On phones one line has room for the names (.credit-more is hidden); the rest is in the map options and Profile.
 export const ATTRIBUTION = [
-  '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>',
-  '<a href="https://overturemaps.org" target="_blank" rel="noopener">© Overture Maps Foundation</a> (ODbL)',
-  '<a href="https://www.geonames.org" target="_blank" rel="noopener">City data © GeoNames</a> (CC BY 4.0)',
+  '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap<span class="credit-more"> contributors</span></a>',
+  '<a href="https://overturemaps.org" target="_blank" rel="noopener"><span class="credit-more">© </span>Overture Maps<span class="credit-more"> Foundation</span></a><span class="credit-more"> (ODbL)</span>',
+  '<a href="https://www.geonames.org" target="_blank" rel="noopener"><span class="credit-more">City data © </span>GeoNames</a><span class="credit-more"> (CC BY 4.0)</span>',
 ].join(' · ');
 
 export const INITIAL_CENTER = [12, 30];
 
-/** Zoom at which the globe fills ~85% of the smaller screen side (globe radius = 512·2^z / 2π px). */
+/**
+ * Zoom at which the globe fills ~85% of the smaller screen side (globe radius = 512·2^z / 2π px).
+ * On a phone it runs a little past both sides: the map uses every bit of a narrow screen (D99).
+ */
 export function initialZoom(width, height) {
-  const radius = 0.42 * Math.min(width, height);
+  const radius = (width <= 760 ? 0.56 : 0.42) * Math.min(width, height);
   return Math.max(0.5, Math.min(3, Math.log2((radius * 2 * Math.PI) / 512)));
 }

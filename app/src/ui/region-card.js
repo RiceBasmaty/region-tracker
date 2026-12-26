@@ -1,9 +1,11 @@
 // Region card: name, country, visited status, visited cities (with remove), and ways to add a
 // city here: one-tap buttons for the largest cities and a search within the region (D35).
-// Desktop: floating card; phone: bottom sheet (CSS). Text is always set with textContent.
+// Desktop: floating card; phone: a pull-up sheet (sheet.js). Text is always set with textContent.
 import { filterPlaces } from './region-model.js';
 import { dataUrl } from '../config.js';
 import { visitStep } from '../../../shared/visits.ts';
+import { continentOf } from '../../../shared/continents.ts';
+import { createSheet } from './sheet.js';
 import { icon } from './icons.js';
 
 const el = (tag, cls, text) => {
@@ -54,6 +56,11 @@ export function createRegionCard(root, { onClose, onAdd, onRemove }) {
   root.setAttribute('aria-labelledby', 'region-card-title');
   let model = null;
   let query = '';
+  const sheet = createSheet(root, { size: 'half', onClose });
+  const top = el('div', 'card__top');
+  const body = el('div', 'card__body');
+  body.dataset.sheetScroll = '';
+  root.append(top, body);
 
   function cityButtons(list) {
     const wrap = el('div', 'chips');
@@ -61,7 +68,7 @@ export function createRegionCard(root, { onClose, onAdd, onRemove }) {
       const b = button('chip', null, `Add ${p.name}`);
       const plus = el('span', 'chip__plus');
       plus.innerHTML = icon('plus', 16);
-      b.append(plus, document.createTextNode(p.name));
+      b.append(plus, el('span', null, p.name));
       b.addEventListener('click', () => onAdd(p));
       wrap.append(b);
     }
@@ -73,7 +80,9 @@ export function createRegionCard(root, { onClose, onAdd, onRemove }) {
     const active = document.activeElement;
     const searchFocused = active?.classList.contains('card__search');
     const caret = searchFocused ? active.selectionStart : null;
-    root.replaceChildren();
+    const continent = model.countryIso && continentOf(model.countryIso);
+    if (continent) root.dataset.continent = continent.slug; else delete root.dataset.continent;
+    body.replaceChildren();
 
     const header = el('div', 'card__header');
     const titles = el('div', 'card__titles');
@@ -103,7 +112,7 @@ export function createRegionCard(root, { onClose, onAdd, onRemove }) {
       status.append(el('span', 'status-dot'));
     }
     status.append(document.createTextNode(model.status));
-    root.append(header, status);
+    top.replaceChildren(header, status);
 
     if (model.cities.length) {
       const list = el('ul', 'card__cities');
@@ -117,7 +126,7 @@ export function createRegionCard(root, { onClose, onAdd, onRemove }) {
         li.append(rm);
         list.append(li);
       }
-      root.append(list);
+      body.append(list);
     }
 
     // ---- add a city here ----
@@ -158,19 +167,21 @@ export function createRegionCard(root, { onClose, onAdd, onRemove }) {
       if (searchFocused) { input.focus(); if (caret != null) input.setSelectionRange(caret, caret); }
     }
     if (model.note) add.append(el('p', 'card__hint', model.note));
-    root.append(add);
+    body.append(add);
   }
 
   return {
     show(m, { focus = false } = {}) {
-      if (m.id !== model?.id) query = '';
+      const other = m.id !== model?.id;
+      if (other) query = '';
       model = m;
       render();
-      root.hidden = false;
+      if (other) body.scrollTop = root.scrollTop = 0;
+      sheet.show();
       if (focus) root.querySelector('#region-card-title')?.focus();
     },
     update(m) { if (!root.hidden && m.id === model?.id) { model = m; render(); } },
-    hide() { root.hidden = true; root.replaceChildren(); model = null; query = ''; },
+    hide() { sheet.hide(); model = null; query = ''; },     // its content stays while the sheet slides away
     get open() { return !root.hidden; },
     get regionId() { return root.hidden ? null : model?.id; },
   };

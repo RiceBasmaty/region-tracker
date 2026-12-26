@@ -1,9 +1,10 @@
 // City search box: an accessible combobox (WAI-ARIA 1.2 pattern).
 // Keys: ↑/↓ move, Enter picks (the first suggestion if none highlighted), Esc closes, then clears.
 // "/" anywhere focuses the box. Text is always set with textContent.
+// keepOpen: the results stay when the box loses the keyboard (on phones, to scroll through them).
 const SLOW_MS = 150;
 
-export function createSearchBox(root, { index, isVisited, onPick, hotkey = () => true }) {
+export function createSearchBox(root, { index, isVisited, onPick, hotkey = () => true, keepOpen = () => false }) {
   const input = root.querySelector('input');
   const list = root.querySelector('[role="listbox"]');
   const status = root.querySelector('.search__status');
@@ -107,13 +108,14 @@ export function createSearchBox(root, { index, isVisited, onPick, hotkey = () =>
     index.minChars().then((n) => { minChars = n; }).catch(() => {});   // also warms the manifest
     if (input.value) update();
   });
-  input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) close(); }, 100));
+  input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input && !keepOpen()) close(); }, 100));
   input.addEventListener('keydown', (e) => {
     const n = results.length;
     if (e.key === 'ArrowDown' && n) { e.preventDefault(); if (list.hidden) setExpanded(true); setActive((active + 1) % n); }
     else if (e.key === 'ArrowUp' && n) { e.preventDefault(); setActive(active <= 0 ? n - 1 : active - 1); }
     else if (e.key === 'Enter') { if (n && !list.hidden) { e.preventDefault(); pick(active >= 0 ? active : 0); } }
     else if (e.key === 'Escape') {
+      if (keepOpen() && list.hidden && !input.value) return;      // nothing to clear: the sheet around it closes
       e.preventDefault();                       // browsers clear type="search" on Esc by default
       e.stopPropagation();                      // don't also close the region card
       if (!list.hidden) close();
@@ -129,6 +131,8 @@ export function createSearchBox(root, { index, isVisited, onPick, hotkey = () =>
   return {
     focus: () => input.focus(),
     close,
+    /** Empty and closed, ready for the next search. */
+    clear() { input.value = ''; clearBtn.hidden = true; seq++; close(); announce(''); },
     /** Re-draw (e.g. "Visited" tags changed) without losing the keyboard highlight. */
     refresh: () => {
       if (list.hidden || !results.length) return;

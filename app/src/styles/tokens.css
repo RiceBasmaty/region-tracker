@@ -81,6 +81,7 @@
   --palette-edge-dark: rgba(255, 255, 255, 0.16);
   --palette-glass-light: rgba(255, 255, 255, 0.88);   /* paper-raised at 88% (map controls) */
   --palette-glass-dark: rgba(20, 21, 24, 0.88);
+  --palette-scrim: rgba(5, 6, 6, 0.34);
 
   /* One palette per continent (D94): ground, not visited, the three visited steps, and one
      spark for the newest region. */
@@ -201,15 +202,12 @@
   --nav-icon-width: 48px;            /* icon column: 76px rail - 2 x 14px */
   --nav-brand-height: 52px;
   --nav-width: var(--side-width);    /* current width of the left bar; 0 on phones */
-  --tabbar-height: 0px;              /* phone navigation; set below for phones */
-  --tabbar-base-height: 64px;
   --view-width: 760px;               /* Stats and Profile content */
   --ledger-width: 488px;             /* the text column beside a country's map */
   --stacked-map-height: 540px;       /* a country's title and map above the text, on narrow screens */
   --title-height: 0px;               /* the title over that map; measured in places-view.js */
   --stacked-map-room: 410px;         /* of which at least this much is left under a long title */
   --region-mark-width: 48px;         /* a region's shape in a list (3:2) */
-  --sheet-max-height: 70%;           /* region card as a bottom sheet on phones */
   --popover-width: 248px;
   --tile-min-width: 140px;
   --wide-view-width: 1240px;         /* Stats: wide enough for two columns of cards */
@@ -225,6 +223,31 @@
   --segmented-inset: 3px;
   --segmented-option-min: 56px;
   --tooltip-width: 280px;
+
+  /* Phone layout (D99): a floating tab bar with a round plus, and pull-up sheets */
+  --dock-height: 60px;
+  --dock-bottom: max(12px, calc(env(safe-area-inset-bottom) - 8px));
+  --dock-clear: calc(var(--dock-bottom) + var(--dock-height) + 20px);   /* what a page leaves free under its last line */
+  --dock-label: 0.6875rem;
+  --radius-float: 34px;              /* sheets */
+  --radius-hero: 30px;               /* the large cards of a page */
+  --radius-group: 24px;              /* grouped rows, small cards */
+  --chip-height: 44px;
+  --page-bar-height: 60px;           /* title or back button at the top of a page */
+  --sheet-half-height: clamp(320px, 47dvh, 460px);
+  --sheet-full-height: calc(100dvh - env(safe-area-inset-top) - 8px);
+  --sheet-exit: calc(100% + 24px);
+  --handle-width: 36px;
+  --handle-height: 5px;
+  --handle-area: 88px;               /* the part of the handle you can hit */
+  --group-row-height: 58px;
+  --place-card-width: min(196px, 54vw);
+  --place-card-height: 232px;
+  --place-card-min: 140px;
+  --tile-height: 132px;
+  --font-size-page: 2.625rem;        /* 42px: a page's title; shrinks to a bar when you scroll */
+  --font-size-hero-name: 2.875rem;   /* 46px: a country's name over its map */
+  --bar-title-scale: 0.6;
 
   /* Layers, bottom to top */
   --z-map-overlay: 1;
@@ -265,6 +288,7 @@
   --color-accent-soft: var(--palette-chalk-sunk);
   --color-link: var(--palette-fjord);
   --color-focus: var(--palette-fjord);
+  --color-scrim: var(--palette-scrim);            /* over the page, behind a phone sheet that takes over */
   --color-toast-bg: var(--palette-ink);
   --color-toast-text: var(--palette-chalk-paper);
   --color-toast-action: var(--palette-visited-1);
@@ -300,6 +324,7 @@
   --shadow-card: 0 0 0 1px var(--color-border-mid), 0 18px 40px -16px rgba(22, 25, 28, 0.28);
   --shadow-control: inset 0 0 0 1px var(--color-border), 0 6px 18px -12px rgba(0, 0, 0, 0.35);
   --shadow-pill: inset 0 0 0 1px var(--color-border), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-float: 0 0 0 1px var(--color-border-mid), 0 10px 28px -12px rgba(22, 25, 28, 0.35);   /* the tab bar */
   --backdrop-blur: 10px;
 
   /* Map colours and sizes (Utmark map spec) */
@@ -405,6 +430,7 @@
   --shadow-card: 0 0 0 1px var(--color-border-mid), 0 18px 40px -16px rgba(0, 0, 0, 0.7);
   --shadow-control: inset 0 0 0 1px var(--color-border-mid), 0 6px 18px -12px rgba(0, 0, 0, 0.6);
   --shadow-pill: inset 0 0 0 1px var(--color-border-mid), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-float: 0 0 0 1px var(--color-border-mid), 0 10px 28px -12px rgba(0, 0, 0, 0.7);
 
   --map-water: var(--palette-night-water);
   --map-space: var(--palette-night-paper);
@@ -492,6 +518,7 @@
     --shadow-card: 0 0 0 1px var(--color-border-mid), 0 18px 40px -16px rgba(0, 0, 0, 0.7);
     --shadow-control: inset 0 0 0 1px var(--color-border-mid), 0 6px 18px -12px rgba(0, 0, 0, 0.6);
     --shadow-pill: inset 0 0 0 1px var(--color-border-mid), 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-float: 0 0 0 1px var(--color-border-mid), 0 10px 28px -12px rgba(0, 0, 0, 0.7);
 
     --map-water: var(--palette-night-water);
     --map-space: var(--palette-night-paper);
@@ -541,19 +568,24 @@
 /* Narrow screens (a country's map above its text). */
 @media (max-width: 1024px) { :root { --font-size-place: 3rem; } }
 
-/* Phones (under 760px, the Utmark breakpoint): the left bar becomes a bottom tab bar and the
-   sheet fills the screen. CSS can't read a variable inside @media; 760 is used everywhere. */
+/* Phones (under 760px, the Utmark breakpoint): the left bar becomes a floating tab bar and the
+   sheet fills the screen (mobile.css). CSS can't read a variable inside @media; 760 is used everywhere. */
 @media (max-width: 760px) {
   :root, :root[data-nav="folded"] {
     --nav-width: 0px;
     --sheet-inset: 0px;
-    --tabbar-height: calc(var(--tabbar-base-height) + env(safe-area-inset-bottom));
-    --gutter: 10px;
+    --gutter: 16px;
+    --map-button-size: 44px;
+    --switch-width: 50px;
+    --switch-height: 30px;
+    --switch-gap: 3px;
+    --stacked-map-height: clamp(520px, 76dvh, 720px);
     --font-size-number: 5.75rem;
-    --font-size-hero: 11.875rem;
-    --font-size-headline: 2rem;
-    --newest-card-height: 440px;
-    --continent-card-height: 214px;
+    --font-size-hero: 9.375rem;
+    --font-size-headline: 2.125rem;
+    --font-size-card-number: 7rem;
+    --newest-card-height: 400px;
+    --continent-card-height: 290px;
     --wall-cell-height: 44px;
   }
 }

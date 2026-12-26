@@ -207,11 +207,24 @@ export function createRegionMap({ container, tokens, projection, showPlaces = tr
       for (const l of LABEL_LAYERS) set(l, labels);
       for (const l of PLACE_LAYERS) set(l, places && (l === 'places-dots' || labels));
     },
-    /** Fly to a city: close enough to see its region, never zooming out if already closer. */
-    flyTo({ lon, lat }) {
+    /** The whole world again, over the place you were looking at. */
+    showWorld() {
+      const to = { center: [map.getCenter().lng, INITIAL_CENTER[1]], zoom: initialZoom(container.clientWidth, container.clientHeight) };
+      if (reducedMotion()) map.jumpTo(to); else map.flyTo({ ...to, speed: 1.4, essential: false });
+    },
+    /** Is the map zoomed in past the whole world? */
+    get isClose() { return map.getZoom() > initialZoom(container.clientWidth, container.clientHeight) + 0.7; },
+    /** Move a place up if the lower `covered` pixels, where a sheet is, hide it. */
+    keepInView(lngLat, covered) {
+      const y = map.project(lngLat).y, free = container.clientHeight - covered;
+      if (y > free * 0.8) map.panBy([0, y - free / 2], { animate: !reducedMotion() });
+    },
+    /** Fly to a city: close enough to see its region, never zooming out if already closer. `covered`: as in showPlace. */
+    flyTo({ lon, lat }, { covered = 0 } = {}) {
       const zoom = Math.max(map.getZoom(), 5.5);
-      if (reducedMotion()) map.jumpTo({ center: [lon, lat], zoom });
-      else map.flyTo({ center: [lon, lat], zoom, speed: 1.4, curve: 1.5, essential: false });
+      const offset = [0, -covered / 2];
+      if (reducedMotion()) map.easeTo({ center: [lon, lat], zoom, offset, animate: false });
+      else map.flyTo({ center: [lon, lat], zoom, offset, speed: 1.4, curve: 1.5, essential: false });
     },
     /** Show a whole region or country: { bbox, label } from the map data. `covered`: pixels at the bottom hidden by the card (phones). */
     showPlace({ bbox, label }, { animate = false, covered = 0 } = {}) {

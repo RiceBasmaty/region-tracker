@@ -3,6 +3,8 @@
 import { CONTINENTS } from '../../../../shared/continents.ts';
 import { continentProgress, countryRows, EXPLORED_STEPS } from '../../../../shared/stats.ts';
 import { createSegmented } from '../../ui/segmented.js';
+import { PHONE } from '../../ui/screen.js';
+import { createCountryCards } from './country-cards.js';
 import { el, formatNumber, plural } from '../../ui/format.js';
 import { countryFlag, panel, progressBar, placesLink } from '../parts.js';
 
@@ -21,6 +23,8 @@ export function createWorldPage(ctx) {
   let sort = { key: 'percent', dir: -1 };
   let visitedOnly = true;
   let rows = [];
+  let picked = null;           // phones: the one continent to show
+  let shownRoute = null;
 
   // ---------- grid ----------
   // The headings stay the same elements between redraws, so focus and scroll targets survive.
@@ -52,7 +56,7 @@ export function createWorldPage(ctx) {
   }
 
   function renderGrid() {
-    grid.replaceChildren(...continentProgress(rows).map((c) => {
+    grid.replaceChildren(...continentProgress(rows).filter((c) => !picked || c.continent.slug === picked).map((c) => {
       const mine = rows.filter((r) => r.isUnMember && r.continent === c.continent);
       return el('section', { className: 'world__continent', 'aria-labelledby': `world-${c.continent.slug}` },
         el('div', { className: 'world__header' }, headings.get(c.continent.slug),
@@ -78,7 +82,7 @@ export function createWorldPage(ctx) {
 
   function renderTable() {
     const { compare } = COLUMNS.find((c) => c.key === sort.key);
-    const shown = rows.filter((r) => r.isUnMember && (!visitedOnly || r.cities)).sort((a, b) => compare(a, b) * sort.dir || b.cities - a.cities || a.name.localeCompare(b.name));
+    const shown = rows.filter((r) => r.isUnMember && (!visitedOnly || r.cities) && (!picked || r.continent?.slug === picked)).sort((a, b) => compare(a, b) * sort.dir || b.cities - a.cities || a.name.localeCompare(b.name));
     for (const th of head.children) {
       if (th.dataset.key === sort.key) th.setAttribute('aria-sort', sort.dir > 0 ? 'ascending' : 'descending');
       else th.removeAttribute('aria-sort');
@@ -109,7 +113,8 @@ export function createWorldPage(ctx) {
   const gridPart = el('div', { className: 'stats-page' }, legend, grid);
   const segmented = createSegmented(toggle, { label: 'Show countries as', value: mode, options: [['grid', 'Grid'], ['table', 'Table']], onChange: (v) => { mode = v; showMode(); } });
   const summary = el('p', { className: 'world__summary' });
-  const content = el('div', { className: 'stats-page' }, el('div', { className: 'world__bar' }, summary, toggle), gridPart, tablePanel, territories);
+  const cards = createCountryCards({ onContinent(slug) { picked = slug; draw(); ctx.toTop(); } });
+  const content = el('div', { className: 'stats-page' }, cards.root, el('div', { className: 'world__bar' }, summary, toggle), gridPart, tablePanel, territories);
   const loading = el('p', { className: 'list-status', role: 'status', text: 'Loading countries…' });
   const root = el('div', {}, loading, content);
 
@@ -120,20 +125,28 @@ export function createWorldPage(ctx) {
 
   return {
     root,
-    heading: (slug) => headings.get(slug) ?? null,
+    heading: (slug) => (PHONE.matches && cards.heading(slug)) || (headings.get(slug) ?? null),
     render(route) {
+      // Phones: a continent's address shows that continent alone.
+      if (route !== shownRoute || !PHONE.matches) picked = (PHONE.matches && route.continent) || null;
+      shownRoute = route;
       const meta = ctx.getMeta();
       loading.hidden = Boolean(meta);
       content.hidden = !meta;
       if (!meta) return;
       if (route.continent && mode !== 'grid') { mode = 'grid'; segmented.set(mode); }   // the address points at a grid section
       rows = countryRows(ctx.store?.visits ?? [], meta.countries);
-      const un = rows.filter((r) => r.isUnMember);
-      summary.textContent = `${un.filter((r) => r.cities).length} of ${un.length} countries`;
-      renderGrid();
-      renderTable();
-      renderTerritories();
-      showMode();
+      draw();
     },
   };
+
+  function draw() {
+    const un = rows.filter((r) => r.isUnMember);
+    summary.textContent = `${un.filter((r) => r.cities).length} of ${un.length} countries`;
+    renderGrid();
+    renderTable();
+    renderTerritories();
+    if (PHONE.matches) cards.render({ rows, progress: continentProgress(rows), visits: ctx.store?.visits ?? [], flags: ctx.getFlags(), picked });
+    showMode();
+  }
 }
