@@ -6,7 +6,7 @@ import type { Continent } from './continents.ts';
 import type { CountryIso, CountryMeta, RegionId, RegionMeta, Visit } from './types.ts';
 import { distanceKm } from './outlines.ts';
 import type { RegionOutline } from './outlines.ts';
-import { deriveVisited, heatStep, isLive, stats } from './visits.ts';
+import { deriveVisited, visitStep, isLive, stats } from './visits.ts';
 import type { Stats } from './visits.ts';
 
 type Countries = Record<CountryIso, CountryMeta>;
@@ -19,11 +19,12 @@ export function displayPercent(part: number, total: number): number {
   return Math.min(99, Math.max(1, Math.round((part / total) * 100)));
 }
 
-/** How explored a country is, in the five shades of the heat scale: up to 20, 40, 60, 80 and 100% of its regions. */
-export const EXPLORED_STEPS = ['1–20%', '21–40%', '41–60%', '61–80%', '81–100%'] as const;
-/** 0 for not visited, else 1-5. */
+/** How explored a country is, in the map's three shades: up to a third, two thirds, or more of its regions. */
+export const EXPLORED_STEPS = ['1–33%', '34–66%', '67–100%'] as const;
+/** 0 for not visited, else 1-3. */
 export function exploredStep(visited: number, total: number): number {
-  return Math.ceil(displayPercent(visited, total) / 20);
+  const p = displayPercent(visited, total);
+  return p === 0 ? 0 : p <= 33 ? 1 : p <= 66 ? 2 : 3;
 }
 
 export interface CountryRow {
@@ -36,7 +37,7 @@ export interface CountryRow {
   totalRegions: number;
   /** 0-100, for display (see displayPercent). */
   percent: number;
-  /** 0-5, the shade in the world grid. */
+  /** 0-3, the shade in the world grid. */
   step: number;
 }
 
@@ -161,8 +162,8 @@ export interface CountryRegion {
   name: string;
   /** Your cities in it, by name. Empty: not visited yet. */
   cities: Visit[];
-  /** 0-5, the map's shade (D73). */
-  heat: number;
+  /** 0-3, the map's shade (D94). */
+  step: number;
 }
 
 export interface CountryDetail {
@@ -204,7 +205,7 @@ export function countryDetail(visits: readonly Visit[], cc: CountryIso, meta: { 
     const touches = !cities.length && (outlines?.[regionId]?.near ?? []).some((id) => inRegion.has(id));
     const [lon, lat] = r.label ?? [0, 0];
     const km = r.label && !cities.length ? mine.reduce((min, v) => Math.min(min, distanceKm(v, { lon, lat })), Infinity) : Infinity;
-    return { regionId, name: r.name, cities, heat: heatStep(cities.length), touches, km };
+    return { regionId, name: r.name, cities, step: visitStep(cities.length), touches, km };
   });
   const plain = ({ km: _, touches: _t, ...r }: Ranked): CountryRegion => r;
 

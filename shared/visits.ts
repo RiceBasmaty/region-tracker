@@ -75,22 +75,30 @@ export function deriveVisited(visits: readonly Visit[]): Visited {
 
 /**
  * The map's one colour scale (D73): a visited region is shaded by how many of your cities are in
- * it, in five steps that start at 1, 2, 4, 6 and 10 cities (the Utmark heat scale's bands).
+ * it, in three steps: 1-2, 3-4 and 5 or more (D94).
  */
-export const HEAT_STEPS = [
-  { min: 1, label: '1' }, { min: 2, label: '2–3' }, { min: 4, label: '4–5' }, { min: 6, label: '6–9' }, { min: 10, label: '10+' },
-] as const;
+export const VISIT_STEPS = [{ min: 1, label: '1–2' }, { min: 3, label: '3–4' }, { min: 5, label: '5+' }] as const;
 
-/** 0 for no cities, else the heat step 1-5 for `count` cities. */
-export function heatStep(count: number): number {
+/** 0 for no cities, else the step 1-3 for `count` cities. */
+export function visitStep(count: number): number {
   let step = 0;
-  for (let i = 0; i < HEAT_STEPS.length; i++) if (count >= HEAT_STEPS[i].min) step = i + 1;
+  for (let i = 0; i < VISIT_STEPS.length; i++) if (count >= VISIT_STEPS[i].min) step = i + 1;
   return step;
 }
 
-/** [regionId, heat step] for every visited region, for the map. */
-export function regionHeat(visited: Visited): Array<[RegionId, number]> {
-  return [...visited.regions].map(([id, list]) => [id, heatStep(list.length)]);
+/** [regionId, step] for every visited region, for the map. */
+export function regionSteps(visited: Visited): Array<[RegionId, number]> {
+  return [...visited.regions].map(([id, list]) => [id, visitStep(list.length)]);
+}
+
+/** The region you reached last, if that was at `since` or later: its first city was added then. */
+export function newestRegion(visits: readonly Visit[], since: Timestamp): RegionId | null {
+  let newest: RegionId | null = null, at: Timestamp = '';
+  for (const [id, list] of deriveVisited(visits).regions) {
+    const first = list.reduce((min, v) => (v.addedAt < min ? v.addedAt : min), list[0].addedAt);
+    if (first >= since && first > at) { newest = id; at = first; }
+  }
+  return newest;
 }
 
 export interface CountryProgress {
