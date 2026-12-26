@@ -622,12 +622,14 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     const overflow = await page.evaluate(() => Math.max(...['#view-places', '.view__inner'].map((q) => { const e = document.querySelector(`#view-places${q === '#view-places' ? '' : ` ${q}`}`); return e.scrollWidth - e.clientWidth; })));
     assert.ok(overflow <= 0, `the page scrolls sideways by ${overflow}px`);
 
-    // Three layers; the choice survives a reload.
+    // Three layers. Regions comes first (Dmitry), until you pick another.
     const layer = () => page.getAttribute('.country-map', 'data-layer');
+    assert.equal(await layer(), 'regions');
+    await page.click('.country-map__bar >> text=Heat');
     assert.equal(await layer(), 'heat');
-    await page.waitForSelector('.country-map__layer--heat[href^="blob:"]', { state: 'attached' });
+    await page.waitForSelector('.country-map__heat--1[d^="M"]', { state: 'attached' });
     assert.equal(await page.locator('.country-map__layer--satellite[href]').count(), 0, 'the satellite picture loads only when asked for');
-    const picture = page.waitForResponse((r) => /\/satellite\/.*\/NO\.webp$/.test(r.url()));
+    const picture = page.waitForResponse((r) => /\/satellite\/.*\/NO\.webp\?v=[0-9a-f]{10}$/.test(r.url()));
     await page.click('.country-map__bar >> text=Satellite');
     assert.equal((await picture).headers()['content-type'], 'image/webp');
     assert.equal(await layer(), 'satellite');
@@ -655,6 +657,43 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     await page.waitForFunction(() => document.querySelector('.country__figure')?.textContent === '2');
     await page.click('#view-places button:has-text("Add a city")');
     await page.waitForFunction(() => document.activeElement?.id === 'search-input' && location.pathname === '/');
+    assert.deepEqual(page.errors, []);
+  });
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open({}, { init: () => localStorage.setItem('utmark:country-map', 'satellite') });
+  await check('sharp satellite: tiles load only when you zoom in, credit ESA, and a failed one keeps the picture', async () => {
+    let asked = 0;
+    page.on('request', (r) => { if (r.url().includes('/fixtures/satellite-NO-')) asked++; });
+    // A browser may still hold the first Norway drawing, from before Satellite existed, under its plain address.
+    // The app must ask for the current one by its stamp, or the Satellite button goes missing.
+    const drawing = page.waitForRequest((r) => r.url().includes('/outlines/'));
+    await page.goto(`${url}places/NO`);
+    await page.waitForSelector('.country-map__region[data-region="NO-46"]');
+    assert.match((await drawing).url(), /\/NO\.json\?v=[0-9a-f]{10}$/);
+    await page.waitForSelector('.country-map__layer--satellite[href]', { state: 'attached' });
+    assert.match(await page.textContent('.country-map__bar'), /ESA WorldCover/);
+    const zoomIn = async (steps) => {
+      const at = await page.$eval('.country-map__region[data-region="NO-46"]', (e) => { const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
+      await page.mouse.move(at.x, at.y);
+      for (let i = 0; i < steps; i++) { await page.mouse.wheel(0, -200); await page.waitForTimeout(30); }
+    };
+    assert.equal(asked, 0, 'no tiles before you zoom in');
+    await zoomIn(6);
+    await page.waitForSelector('.country-map.is-sharp', { timeout: 20_000 });
+    assert.ok(asked > 0 && asked < 40, `${asked} requests`);
+    await page.screenshot({ path: `${SHOTS}desktop-stats-country-sharp.png` });
+    await page.click('.country-map__bar >> text=Regions');
+    assert.equal(await page.locator('.country-map.is-sharp').count(), 0);
+
+    await page.route('**/fixtures/satellite-*', (r) => r.abort('failed'));
+    await page.goto(`${url}places/NO`);
+    await page.waitForSelector('.country-map__region[data-region="NO-46"]');
+    await page.click('.country-map__bar >> text=Satellite');
+    await zoomIn(6);
+    await page.waitForSelector('.country-map__bar >> text=didn’t load', { timeout: 20_000 });
+    assert.ok(await page.locator('.country-map__layer--satellite[href]').count() === 1);
     assert.deepEqual(page.errors, []);
   });
   await ctx.close();
@@ -691,7 +730,7 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     });
     await page.waitForFunction(() => [...document.querySelectorAll('.city-line__name')].map((n) => n.textContent).join() === 'Lisbon,Porto,Aaa');
 
-    await page.goto(`${url}places/MC`);                          // too small for the satellite picture
+    await page.goto(`${url}places/NF`);                          // Norfolk Island: no satellite picture
     await page.waitForSelector('.country-map__region');
     assert.equal(await page.isVisible('.country-map__bar >> text=Satellite'), false);
     await page.goto(`${url}places/ZZ`);
@@ -797,15 +836,12 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     });
     // Leaving a country page while its files are still arriving must not leave its heat map to be drawn.
     const leftOver = await page.evaluate(async () => {
-      let pictures = 0;
-      const toBlob = HTMLCanvasElement.prototype.toBlob;
-      HTMLCanvasElement.prototype.toBlob = function (...args) { pictures++; return toBlob.apply(this, args); };
+      const drawn = () => performance.getEntriesByName('rt:heat-drawn').length, before = drawn();
       window.regionTracker.router.go('/places/FR');
       await new Promise((r) => setTimeout(r));
       window.regionTracker.router.go('/stats');
       await new Promise((r) => setTimeout(r, 1000));
-      HTMLCanvasElement.prototype.toBlob = toBlob;
-      return pictures;
+      return drawn() - before;
     });
     assert.equal(leftOver, 0, 'the country page kept drawing after you left it');
     assert.equal(await page.evaluate(() => window.regionTracker.state.store.visits.length), 1000);

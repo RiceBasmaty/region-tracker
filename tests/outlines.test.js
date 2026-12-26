@@ -29,12 +29,18 @@ describe('country outlines', () => {
       }
     }
   });
-  test('satellite pictures: one for every country whose file asks for it, small, and no strays (D86)', () => {
+  test('satellite pictures: one for every country whose file asks for it, small, and no strays (D87)', () => {
     const pictures = new URL(`../app/public/satellite/v${DATA_VERSION}/`, import.meta.url);
     const wanted = readdirSync(DIR).map((f) => f.replace('.json', '')).filter((cc) => read(cc).satellite).sort();
     assert.deepEqual(readdirSync(pictures).map((f) => f.replace('.webp', '')).sort(), wanted, 'run: .venv/bin/python pipeline/build_satellite.py');
-    assert.ok(wanted.length > 200);
-    assert.equal(read('MC').satellite, null, 'Monaco is too small for this imagery');
+    const sharp = JSON.parse(readFileSync(new URL('../data/satellite-tiles.json', import.meta.url), 'utf8')).countries;
+    for (const [cc, { file, zoom }] of Object.entries(sharp)) {
+      assert.match(file, new RegExp(`^satellite-${cc}-[0-9a-f]{12}\\.pmtiles$`));
+      assert.ok(zoom[0] < zoom[1] && read(cc).satellite, `${cc}: run pipeline/build_outlines.py ${cc}`);
+    }
+    // Every country (UN member) can be seen from above; these places ESA hasn't pictured.
+    const none = readdirSync(DIR).map((f) => f.replace('.json', '')).filter((cc) => !sharp[cc]);
+    assert.deepEqual(none.sort(), ['AQ', 'BV', 'CC', 'NF', 'TK', 'UM']);
     for (const cc of wanted) assert.ok(statSync(new URL(`${cc}.webp`, pictures)).size < 400_000, cc);
   });
   test('neighbours', () => {

@@ -15,7 +15,7 @@ Product brief and rules: [`CLAUDE.md`](CLAUDE.md). The plan for the remaining ph
 - MVP phase 2 (flags): done. Country and region flags, with the source and licence of each in Profile → Credits.
 - MVP phase 5 (design glow-up, done ahead of statistics): the Utmark design system everywhere. Left bar that folds to a rail (`[`), paper sheet, glass map controls, Utmark map style, regions shaded by how many of your cities are in them (D72–D76).
 - MVP phase 3 (statistics), part 1: built. Stats (`/stats`), World grid and table (`/places`), cities list (`/places/list`) (D77–D79, D88).
-- Country page (`/places/NO`): built. A drawn map with Heat, Regions and Satellite layers, regions with their flags or outlines, and cities (D80, D81, D86).
+- Country page (`/places/NO`): built. A drawn map with Heat, Regions and Satellite layers, regions with their flags or outlines, and cities (D80, D81, D87).
 - Next: statistics part 2 (Continent pages, Records, share images). See [`ROADMAP.md`](ROADMAP.md).
 
 ## What Phase 0 produces
@@ -118,6 +118,8 @@ pipeline/run_all.sh --clean    # same, after deleting previous output
 .venv/bin/python pipeline/build_coverage.py       # regions without cities, largest cities per country (minutes; reads the published map data)
 pipeline/run_all.sh --sample   # small test dataset: 11 countries, ~1 minute (D63); output in dist-sample/
 ```
+
+Sharp satellite tiles for zooming in (D87) are built on GitHub: name the countries in `data/satellite-build.json` (one entry may hold several: `"LU BE NL"`) and push. The run uploads only if everything fits the free storage. When it's done, copy the lines from its summary into `data/satellite-tiles.json`, then run `build_outlines.py` and `build_satellite.py` for those countries. If a few entries failed, fix them and name only those, with the numbers of the earlier runs as `earlierRuns`, newest first: their finished countries are uploaded too. Set the list back to `[]` before merging, or the merge builds them again.
 
 The sample is cut from a full download with `cd pipeline && ../.venv/bin/python make_sample.py` and published with `npm run upload:data -- --fixture dist-sample/fixtures/<file>`. Re-cut it only when the inputs change (a new Overture release or GeoNames refresh).
 

@@ -53,6 +53,7 @@ Asked by Dmitry: a country view opened from the Atlas, like the Norway page in h
 - **Far-off islands** are drawn, but don't decide the first zoom; zooming out or dragging reaches them. **Land that belongs to no region** (north-east Greenland) is drawn faintly under the regions.
 - **Cost:** 4.7 MB more in the repository per map-data version.
 - **Alternatives:** a second MapLibre map (heavier on phones, world stretching); shapes on the data CDN (a manual upload for every fix).
+- **Saved copies (2026-12-25):** browsers keep drawings and satellite pictures for a day. A redrawn file used to keep its address, so someone who had opened the first version saw no Satellite button for up to a day. Their addresses now carry a stamp of the content, made at build time, so a new version always gets new files.
 
 ### D81. What the country page shows; outlines stand in for missing flags
 - **Outline flags (Dmitry):** a region without a flag we may use shows its own outline, black on white, at flag size, in both themes. Before, it showed the country's flag, which made such regions look alike. Tiny islands use their largest island, so there is always something to see. Only the country page does this for now; the map's region card still falls back to the country flag.
@@ -61,14 +62,25 @@ Asked by Dmitry: a country view opened from the Atlas, like the Norway page in h
 - **Cities are listed largest first (Dmitry).** Saved cities don't hold their population, so the page reads it from the map data's small per-region files; a city it can't find there comes last.
 - **Picking a region** highlights it on the drawing and names its cities. "Open on the map" goes to the main map; "Add a city" opens the search there.
 
-### D86. The country map has three layers: Heat, Regions, Satellite
-- **Decision (Dmitry):** as in his example. Heat comes first and is the default, as there; the choice is remembered on the device.
-- **Heat** draws soft blobs around your cities, darker where several lie close together. The example measured days spent, which we don't record, so the shade counts **cities nearby**, in the same five steps as the regions (1, 2–3, 4–5, 6–9, 10+). "Nearby" is relative to the country's size on screen, not a fixed distance.
-- **Satellite** is NASA's Blue Marble (public domain, credited on the map and in Profile), cut out along the country's outline. One picture per country, made by `pipeline/build_satellite.py` and shipped with the app; it's downloaded only when someone picks Satellite.
-- **Limits:** a pixel is about 500 m, so it shows terrain, not streets, and gets soft when zoomed in. Countries under 60 km across (51 of 272, e.g. Monaco, Malta, Singapore) have no Satellite button.
-- **Cost:** 12 MB more in the repository.
-- **Alternatives:** live satellite tiles from a commercial provider (sharp, but paid, with a key, and it sends users' views to a third party); Sentinel-2 mosaics (sharper, but far heavier files, and only the older ones are free for commercial use).
-- (D82–D85 are used by the nature places proposal.)
+### D87. The country map has three layers: Heat, Regions, Satellite
+- **Decision (Dmitry):** as in his example. The page opens on Regions (Dmitry, after the review with traveller personas; it was Heat before); whichever layer you pick is remembered on the device.
+- **Heat** draws rounded areas around your cities, darker where several lie close together. Their edges are drawn curves, not a picture, so they stay crisp at any zoom (2026-12-25; the first version was a small picture that blurred when enlarged). The example measured days spent, which we don't record, so the shade counts **cities nearby**, in the same five steps as the regions (1, 2–3, 4–5, 6–9, 10+). "Nearby" is relative to the country's size on screen, not a fixed distance.
+- **Satellite** opens as one still picture, drawn from ESA's sharp imagery (below), or from NASA's Blue Marble (public domain) where ESA has none. One picture per country, made by `pipeline/build_satellite.py` and shipped with the app; it's downloaded only when someone picks Satellite.
+- **Blue Marble is now only a fallback** for places without sharp tiles: a pixel is about 500 m, too coarse for anything under 60 km across.
+- **Cost:** 27 MB in the repository for the still pictures.
+- **Sharp satellite for every country, within free storage (Dmitry, 2026-12-25: "keep it free, sacrifice the quality, but make sure all countries are covered").** Zoom in and the page loads tiles made from ESA's WorldCover composites (Sentinel-2, cloud-free, 2021, CC BY 4.0, credited on the map and in Profile). It replaces the full-sharpness plan he first chose (2026-12-24, Norway at 16 m a pixel), which would have cost $2–3 a month for the world.
+  - **Detail follows the country's size:** up to 10,000 km² a pixel is 10 m or finer, up to 100,000 km² 20 m, larger countries 40 m, and Russia, Canada, the US and China 80 m (at 40 m those four alone took 4.2 GB and brought the total to 9.8 GB). That's 6 to 50 times finer than Blue Marble. The files are AVIF, half the size of WebP for the same look; a browser without AVIF keeps the still picture. The first view stays one small picture; tiles load only for what's on screen.
+  - **Made by** `pipeline/build_satellite_tiles.py`, run by GitHub (`.github/workflows/satellite-tiles.yml`) for the countries named in `data/satellite-build.json`: free, no server to rent. Nothing is uploaded unless all of it fits the storage limit in that file. One file per country on our own storage, named by its content, listed in `data/satellite-tiles.json`; take a country's line out and it's back to Blue Marble.
+  - **Shores are the photographed ones.** Our borders are too coarse for a coast at this zoom, so fjords, straits and 300 m of open sea stay in the picture (narrower waters only, in small countries), and only neighbours and the open sea are cut away. Gaps in ESA's pictures take the colour around them. Region lines fade out when you zoom in close, for the same reason.
+  - **Not pictured by ESA:** Antarctica, Tokelau and the US Minor Outlying Islands (they keep Blue Marble), Cocos, Norfolk and Bouvet (no Satellite button), and parts of Micronesia, Kiribati, the Northern Marianas and the far north of Greenland, which show as plain land.
+  - **Cost:** about 6.8 GB (7.2 GB with the map data) of the 10 GB that Cloudflare R2 stores for free, so $0 a month. Sharper detail later means a different `GROUND` table and paying for storage.
+- **Alternatives:** live satellite tiles from a commercial provider (sharp, but paid, with a key, and it sends users' views to a third party); EOX's ready-made Sentinel-2 mosaics (only the 2016 one is free for commercial use).
+- (D82–D86 are the nature places. This entry was briefly numbered D86 too.)
+
+### D93. Slim scroll bars that show only where you point
+- **Decision (Dmitry asked, 2026-12-25):** every scrolling panel has a slim scroll bar without a track, in the theme's colour. With a mouse it appears only in the panel you're pointing at or typing in; on touch screens the system's own fading bar stays.
+- **Reason:** the wide system bar cut the country page in two. The browser's own scrolling is kept, so keyboard, trackpad and screen readers work as before. The colour is `--color-scrollbar` in `tokens.css`.
+- **Alternatives:** hiding it completely (nothing would show that a panel scrolls); a hand-made scroll bar (more code, often breaks accessibility).
 
 ## Statistics, part 1: Overview and World (2026-12-24)
 

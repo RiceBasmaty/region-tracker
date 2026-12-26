@@ -21,6 +21,18 @@ body {
   overflow: hidden;
 }
 button { font: inherit; color: inherit; }
+
+/* Scroll bars: slim, no track, and with a mouse only visible in the panel you're pointing at or using. */
+* { scrollbar-width: thin; scrollbar-color: var(--color-scrollbar) transparent; }
+@media (hover: hover) {
+  :not(:hover, :focus-within) { scrollbar-color: transparent transparent; }
+}
+@supports not (scrollbar-color: auto) {      /* older Safari */
+  ::-webkit-scrollbar { width: var(--space-2); height: var(--space-2); }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb { border-radius: var(--radius-pill); background: transparent; }
+  :is(:hover, :focus-within)::-webkit-scrollbar-thumb { background: var(--color-scrollbar); }
+}
 a { color: var(--color-link); }
 kbd { font-family: var(--font-mono); }
 /* The hidden attribute always wins over component display rules. */
@@ -494,6 +506,12 @@ body[data-route]:not([data-route="map"]) .map-area { visibility: hidden; }
 .country-map__base { fill: var(--map-land); pointer-events: none; }
 .country-map__layer { opacity: 0; pointer-events: none; transition: opacity var(--duration-fast) var(--easing); }
 .country-map[data-layer="heat"] .country-map__layer--heat, .country-map[data-layer="satellite"] .country-map__layer--satellite { opacity: 1; }
+.country-map__heat { fill-rule: evenodd; }
+.country-map__heat--1 { fill: var(--map-heat-1); }
+.country-map__heat--2 { fill: var(--map-heat-2); }
+.country-map__heat--3 { fill: var(--map-heat-3); }
+.country-map__heat--4 { fill: var(--map-heat-4); }
+.country-map__heat--5 { fill: var(--map-heat-5); }
 .country-map__region { fill: var(--map-land); stroke: var(--map-country-line); stroke-width: 0.7; stroke-linejoin: round; vector-effect: non-scaling-stroke; cursor: pointer; }
 .country-map__region[data-heat="1"] { fill: var(--map-heat-1); }
 .country-map__region[data-heat="2"] { fill: var(--map-heat-2); }
@@ -504,15 +522,20 @@ body[data-route]:not([data-route="map"]) .map-area { visibility: hidden; }
 .country-map[data-layer="satellite"] .country-map__region { stroke: var(--map-satellite-line); }
 .country-map[data-layer="satellite"] .country-map__rest { fill: transparent; }
 .country-map[data-layer="heat"] circle.country-map__region { fill: var(--map-land); }
+.country-map__tiles { pointer-events: none; }
+.country-map__tiles .is-under { visibility: hidden; }
+.country-map[data-layer="satellite"].is-sharp :is(.country-map__base, .country-map__layer--satellite) { opacity: 0; }
+.country-map__region, .country-map__edge { transition: stroke-opacity var(--duration-fast) var(--easing); }
+.country-map[data-layer="satellite"].is-close :is(.country-map__region, .country-map__edge) { stroke-opacity: 0; }
 .country-map__edge { fill: none; stroke: var(--map-hover-line); stroke-width: 1.2; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
 .country-map__edge--selected { stroke: var(--map-selected-line); stroke-width: 1.6; }
 .country-map__city { fill: var(--map-city-dot); stroke: var(--map-city-dot-stroke); stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: pointer; }
 .country-map__name { position: absolute; top: var(--gutter); left: var(--gutter); max-width: 60%; padding: var(--space-2) var(--space-3); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); pointer-events: none; }
 .map-buttons.country-map__zoom { display: flex; position: absolute; top: calc(var(--gutter) + env(safe-area-inset-top)); right: var(--gutter); }
 .country-map[data-layer="satellite"] .country-map__edge { stroke: var(--map-satellite-pick); }
-.country-map__bar { position: absolute; left: var(--gutter); bottom: var(--gutter); display: flex; align-items: center; gap: var(--space-4); max-width: calc(100% - var(--gutter) * 2); padding: var(--space-1) var(--space-4) var(--space-1) var(--space-1); }
+.country-map__bar { position: absolute; left: var(--gutter); bottom: var(--gutter); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); max-width: calc(100% - var(--gutter) * 2); padding: var(--space-1) var(--space-4) var(--space-1) var(--space-1); }
 .country-map__legend[hidden], .country-map__credit[hidden] { display: none; }
-.country-map__credit { color: var(--color-text-muted); font-size: var(--font-size-xs); }
+.country-map__credit { padding: var(--space-1) var(--space-2); white-space: nowrap; color: var(--color-text-muted); font-size: var(--font-size-xs); }
 .country-map__message { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: var(--space-8); color: var(--color-text-muted); font-size: var(--font-size-sm); text-align: center; pointer-events: none; }
 .country-map__message[hidden], .country-map__popover[hidden], .country-map__name[hidden] { display: none; }
 .country-map__popover { position: absolute; width: var(--popover-width); padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-card); }

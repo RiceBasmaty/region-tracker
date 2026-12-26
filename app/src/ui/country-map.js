@@ -1,5 +1,5 @@
 // The drawn map of one country (Stats → a country), with dots for your cities, zoom and drag, and a
-// small card for the region you pick. Three layers to choose from (D86): Heat (soft blobs where your
+// small card for the region you pick. Three layers to choose from (D87): Heat (soft blobs where your
 // cities are), Regions (each shaded by its number of cities) and Satellite (a NASA picture). It is an SVG drawn from one
 // small file (shared/outlines.ts, D80), so it doesn't load a second copy of the world map.
 //
@@ -7,8 +7,9 @@
 // readers use; here the regions react to pointers only.
 import { joinBoxes, placeOnOutline } from '../../../shared/outlines.ts';
 import { el } from './format.js';
-import { heatField, paintHeat } from './heat-field.js';
+import { HEAT_FROM, heatField, heatPath } from './heat-field.js';
 import { icon } from './icons.js';
+import { createSatelliteTiles } from './satellite-tiles.js';
 import { createSegmented } from './segmented.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -23,13 +24,16 @@ const DOT = 3.4;          // city dot radius, in screen pixels
 const SPECK = 7;          // a region smaller than this on screen gets a round marker you can hit
 const SHORT = 480;        // a map panel lower than this has no room for the region card beside the region
 const MAX_ZOOM_IN = 14;
+const SOFTEST = 3;               // screen pixels per satellite pixel; beyond this a tiny country is only a blur
+const COARSE = 5;         // pixels per drawing unit from which the simplified borders look rough: they fade out
+const COARSE_ON_TILES = 2.2;      // the same, over sharp satellite tiles, where the true coast shows beside them
 const GLIDE = 520;        // ms
 const LAYERS = [['heat', 'Heat'], ['regions', 'Regions'], ['satellite', 'Satellite']];
 const KEY = 'utmark:country-map';      // the chosen layer, remembered on this device
-const CREDIT = 'Imagery: NASA Blue Marble';
+const CREDIT = { nasa: 'Imagery: NASA Blue Marble', esa: 'ESA WorldCover · Copernicus Sentinel 2021' };
 
 function savedLayer() {
-  try { const v = localStorage.getItem(KEY); return LAYERS.some(([id]) => id === v) ? v : 'heat'; } catch { return 'heat'; }
+  try { const v = localStorage.getItem(KEY); return LAYERS.some(([id]) => id === v) ? v : 'regions'; } catch { return 'regions'; }
 }
 
 let maps = 0;             // each map's cut-out shape needs its own id
@@ -39,7 +43,7 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
   let wanted = savedLayer();     // what the user chose; Satellite falls back to Heat where there's no picture
   let layer = wanted;
   let picture = null;            // address of the satellite picture
-  let heatKey = '';              // what the heat picture shows now
+  let heatKey = '';              // the cities the heat layer shows now
   let outline = null;
   let home = [0, 0, 1, 1];       // the first view
   let world = [0, 0, 1, 1];      // as far as you can zoom out
@@ -56,16 +60,16 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
   const defs = svgEl('defs');
   defs.append(shape, cut);
   const base = svgEl('use', { href: `#${shapeId}`, class: 'country-map__base' });
-  const layerImage = (name) => svgEl('image', { class: `country-map__layer country-map__layer--${name}`, 'clip-path': `url(#${shapeId}-cut)`, preserveAspectRatio: 'none' });
-  const heatImage = layerImage('heat');
-  const satelliteImage = layerImage('satellite');
+  const heatGroup = svgEl('g', { class: 'country-map__layer country-map__layer--heat', 'clip-path': `url(#${shapeId}-cut)` });
+  const satelliteImage = svgEl('image', { class: 'country-map__layer country-map__layer--satellite', 'clip-path': `url(#${shapeId}-cut)`, preserveAspectRatio: 'none' });
+  const tileGroup = svgEl('g', { class: 'country-map__tiles' });
   const land = svgEl('g');
   const specks = svgEl('g');
   const hoverLine = svgEl('path', { class: 'country-map__edge country-map__edge--hover' });
   const pickedLine = svgEl('path', { class: 'country-map__edge country-map__edge--selected' });
   const dots = svgEl('g');
   const svg = svgEl('svg', { class: 'country-map__drawing', role: 'img' });
-  svg.append(defs, base, satelliteImage, heatImage, rest, land, specks, hoverLine, pickedLine, dots);
+  svg.append(defs, base, satelliteImage, tileGroup, heatGroup, rest, land, specks, hoverLine, pickedLine, dots);
 
   const zoomButton = (name, label, onClick) => {
     const b = el('button', { type: 'button', className: 'map-button', 'aria-label': label, title: label, onClick });
@@ -80,7 +84,7 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
   const legendTitle = el('span', { className: 'legend__title' });
   const legend = el('div', { className: 'legend country-map__legend', role: 'img' }, legendTitle,
     el('ol', { className: 'legend__steps' }, ...['1', '2–3', '4–5', '6–9', '10+'].map((t, i) => el('li', { className: `legend__step legend__step--${i + 1}` }, el('i'), t))));
-  const credit = el('span', { className: 'country-map__credit', text: CREDIT });
+  const credit = el('span', { className: 'country-map__credit', text: CREDIT.nasa });
   const layers = el('div');
   const layerSwitch = createSegmented(layers, { label: 'Map layer', value: layer, options: LAYERS, onChange(v) {
     wanted = v;
@@ -91,6 +95,11 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
   const message = el('p', { className: 'country-map__message', role: 'status' });
   const zoom = el('div', { className: 'map-buttons glass country-map__zoom', role: 'group', 'aria-label': 'Zoom' }, zoomIn, zoomOut, fit);
   const root = el('div', { className: 'country-map' }, svg, hint, zoom, bar, popover, message);
+
+  const tiles = createSatelliteTiles(tileGroup, { onChange({ sharp, failed }) {
+    root.classList.toggle('is-sharp', sharp);     // the tiles are cut along the exact coast: hide the rougher picture underneath
+    setCredit(failed ? 'Some of the picture didn’t load' : '');
+  } });
 
   // ---------- the view: a box of the drawing, always in the panel's proportions ----------
   const size = () => [root.clientWidth || 1, root.clientHeight || 1];
@@ -119,15 +128,24 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
       c.style.display = tiny ? '' : 'none';
       if (tiny) c.setAttribute('r', (SPECK / 2) * k);
     }
-    zoomIn.disabled = view[2] <= home[2] / MAX_ZOOM_IN * 1.01;
+    zoomIn.disabled = view[2] <= home[2] / maxZoomIn() * 1.01;
     zoomOut.disabled = view[2] >= world[2] * 0.99;
     // At the first view a finger scrolls the page past the map; zoomed in, it moves the map.
     svg.style.touchAction = view[2] < home[2] * 0.97 ? 'none' : 'pan-y';
+    root.classList.toggle('is-close', 1 / k > (tiles.available ? COARSE_ON_TILES : COARSE));
+    if (layer === 'satellite' && outline) tiles.show(view, (k * outline.unit) / Math.min(2, devicePixelRatio || 1));
     placePopover();
   }
 
+  /** How far you can zoom in: on sharp satellite tiles as far as they have detail, and at most SOFTEST times that. */
+  function maxZoomIn() {
+    if (layer !== 'satellite' || !tiles.available) return MAX_ZOOM_IN;
+    const full = ((home[2] / size()[0]) * outline.unit) / tiles.finest;      // one tile pixel fills one on screen
+    return Math.max(full, Math.min(MAX_ZOOM_IN, full * SOFTEST), 2);
+  }
+
   function clamp([x, y, w, h]) {
-    const k = Math.min(1, world[2] / w) * Math.max(1, home[2] / MAX_ZOOM_IN / w);
+    const k = Math.min(1, world[2] / w) * Math.max(1, home[2] / maxZoomIn() / w);
     const nw = w * k, nh = h * k;
     const cx = Math.min(Math.max(x + w / 2, world[0]), world[0] + world[2]);
     const cy = Math.min(Math.max(y + h / 2, world[1]), world[1] + world[3]);
@@ -196,7 +214,7 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
   function showLayer() {
     const hasPicture = Boolean(picture);
     layers.querySelector('[data-value="satellite"]').hidden = Boolean(outline) && !hasPicture;
-    layer = wanted === 'satellite' && !hasPicture ? 'heat' : wanted;
+    layer = wanted === 'satellite' && !hasPicture ? 'regions' : wanted;
     layerSwitch.set(layer);
     root.dataset.layer = layer;
     legend.hidden = layer === 'satellite';
@@ -205,47 +223,39 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
     legend.setAttribute('aria-label', `${layer === 'heat' ? 'Shade: number of your cities nearby' : 'Region shade: number of your cities in it'}. 1, 2 to 3, 4 to 5, 6 to 9, 10 or more.`);
     if (layer === 'satellite' && satelliteImage.getAttribute('href') !== picture) satelliteImage.setAttribute('href', picture);   // loaded only when asked for
     if (layer === 'heat') drawHeat();
+    if (layer !== 'satellite') { tiles.hide(); root.classList.remove('is-sharp'); }
+    if (outline && view[2] > 1) glide(view);         // back out if the other layer doesn't go this close; load tiles if it does
   }
+  function setCredit(problem) { credit.textContent = problem || CREDIT[tiles.available ? 'esa' : 'nasa']; }
   satelliteImage.addEventListener('error', () => {
     if (!satelliteImage.getAttribute('href')) return;
     satelliteImage.removeAttribute('href');      // choosing Satellite again tries again
-    credit.textContent = 'The picture didn’t load';
+    setCredit('The picture didn’t load');
   });
-  satelliteImage.addEventListener('load', () => { credit.textContent = CREDIT; });
+  satelliteImage.addEventListener('load', () => setCredit(''));
 
   // Drawn after the page itself has shown, and not at all if you've moved on by then.
-  let heatTimer = 0, heatUrl = null;
+  let heatTimer = 0;
   function clearHeat() {
     clearTimeout(heatTimer);
     heatKey = '';
-    heatImage.removeAttribute('href');
-    if (heatUrl) URL.revokeObjectURL(heatUrl);
-    heatUrl = null;
+    heatGroup.replaceChildren();
   }
   function drawHeat() {
     clearTimeout(heatTimer);
-    heatTimer = setTimeout(paintNow, 60);
+    heatTimer = setTimeout(heatNow, 60);
   }
-  async function paintNow() {
+  function heatNow() {
     if (!outline || layer !== 'heat' || !root.offsetParent) return;
-    const style = getComputedStyle(root);
-    const colors = [1, 2, 3, 4, 5].map((n) => style.getPropertyValue(`--map-heat-${n}`).trim());
-    const key = JSON.stringify([colors, cities.map((c) => c.at)]);
+    const key = JSON.stringify(cities.map((c) => c.at));
     if (key === heatKey) return;
     if (!cities.length) { clearHeat(); return; }
     heatKey = key;
-    const box = joinBoxes([outline.frame, ...cities.map(({ at: [x, y] }) => [x - 60, y - 60, 120, 120])]);
-    const rgb = colors.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
-    const picture = await paintHeat(heatField(cities.map((c) => c.at), box), rgb);
-    if (key !== heatKey || !picture) return;            // something newer is on its way
-    const old = heatUrl;
-    heatUrl = URL.createObjectURL(picture);
-    place(heatImage, box);
-    heatImage.setAttribute('href', heatUrl);
-    if (old) URL.revokeObjectURL(old);
+    const field = heatField(cities.map((c) => c.at), joinBoxes([outline.frame, ...cities.map(({ at: [x, y] }) => [x - 60, y - 60, 120, 120])]));
+    heatGroup.replaceChildren(...HEAT_FROM.map((from, i) => svgEl('path', { class: `country-map__heat country-map__heat--${i + 1}`, d: heatPath(field, from) })));
+    performance.mark('rt:heat-drawn');
   }
   const place = (image, [x, y, width, height]) => { for (const [k, v] of Object.entries({ x, y, width, height })) image.setAttribute(k, v); };
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawHeat);
 
   // ---------- regions ----------
   const regionAt = (e) => e.target.closest?.('[data-region]')?.dataset.region ?? null;
@@ -329,7 +339,7 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
     root,
     select,
     /** A new country (or null while its file loads, with a message). */
-    setOutline(next, { label = '', text = '', satellite = null } = {}) {
+    setOutline(next, { label = '', text = '', satellite = null, sharp = null } = {}) {
       message.textContent = text;
       message.hidden = !text;
       svg.setAttribute('aria-label', label);
@@ -347,8 +357,12 @@ export function createCountryMap({ describe, onSelect, onOpen, onOpenRegion }) {
       shape.setAttribute('d', next ? [next.rest ?? '', ...Object.values(next.regions).map((r) => r.d)].join('') : '');
       clearHeat();
       satelliteImage.removeAttribute('href');
-      credit.textContent = CREDIT;
+      tiles.setSource(next ? sharp : null, next);
+      root.classList.remove('is-sharp');
+      setCredit('');
       picture = next?.satellite ? satellite : null;
+      // The picture made from sharp tiles has its own coast, fjords included; the older one is cut to the drawing's.
+      if (sharp) satelliteImage.removeAttribute('clip-path'); else satelliteImage.setAttribute('clip-path', `url(#${shapeId}-cut)`);
       if (picture) place(satelliteImage, next.satellite);
       showLayer();
       const entries = Object.entries(next?.regions ?? {});

@@ -1,0 +1,111 @@
+# Builds sharp satellite tiles for the countries in data/satellite-build.json and uploads them to our CDN
+# (DECISIONS D87). Runs here because a large country reads many gigabytes from ESA's public bucket.
+#
+# An entry may name several small countries: "LU BE NL". Nothing is uploaded until every country is built and
+# the total is known to fit the CDN's free storage. The last job prints the new data/satellite-tiles.json.
+name: Satellite tiles
+
+on:
+  push:
+    paths:
+      - data/satellite-build.json
+  workflow_dispatch:
+
+concurrency:
+  group: satellite-tiles-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  list:
+    name: Which countries
+    runs-on: ubuntu-24.04
+    outputs:
+      countries: ${{ steps.read.outputs.countries }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: echo "countries=$(jq -c .countries data/satellite-build.json)" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Tiles for ${{ matrix.country }}
+    needs: list
+    if: needs.list.outputs.countries != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix:
+        country: ${{ fromJSON(needs.list.outputs.countries) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
+      - run: pip install -q -r pipeline/requirements.txt
+      - name: Build
+        env:
+          COUNTRY: ${{ matrix.country }}
+        run: |
+          set -o pipefail
+          python pipeline/build_satellite_tiles.py $COUNTRY | tee dist-build.log
+      - run: |
+          mkdir -p out && find dist-fixtures -name 'satellite-*.pmtiles' -exec mv {} out/ ';'
+          grep '^data/satellite-tiles.json: ' dist-build.log | sed 's/^[^:]*: //' > "out/${{ strategy.job-index }}.txt" || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: satellite-${{ strategy.job-index }}
+          path: out
+          compression-level: 0
+          retention-days: 3
+
+  upload:
+    name: Check the size and upload
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    environment:
+      name: preview
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 703c6c1000eda5fbfd879c49c1601dec
+      LIMIT_MB: 8500                 # the CDN's free 10 GB, less the map data already there
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: satellite-*
+          path: dist-fixtures
+          merge-multiple: true
+      - name: Countries from an earlier run
+        run: |
+          for run in $(jq -r '.earlierRuns // [] | .[]' data/satellite-build.json); do          # newest first
+            gh run download "$run" --pattern 'satellite-*' --dir earlier
+            for f in $(find earlier -name '*.pmtiles'); do
+              name=$(basename "$f"); cc=$(echo "$name" | cut -d- -f2)
+              ls dist-fixtures/satellite-$cc-*.pmtiles >/dev/null 2>&1 && continue    # there's a newer one
+              mv "$f" dist-fixtures/ && grep -h "\"$name\"" earlier/*/*.txt >> dist-fixtures/earlier.txt
+            done
+            rm -rf earlier
+          done
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Sizes
+        run: |
+          (cd dist-fixtures && ls -lS *.pmtiles | awk '{print $5, $9}')
+          total=$(du -cm dist-fixtures/*.pmtiles | tail -1 | cut -f1)
+          echo "Total: $total MB of $LIMIT_MB"
+          test "$total" -le "$LIMIT_MB"
+      - name: Upload to the CDN
+        run: for f in dist-fixtures/satellite-*.pmtiles; do node scripts/upload-data.mjs --fixture "$f" || exit 1; done
+      - name: New lines for data/satellite-tiles.json
+        run: sort dist-fixtures/*.txt | tee -a "$GITHUB_STEP_SUMMARY"

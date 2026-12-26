@@ -3,7 +3,8 @@
 import { defineConfig } from 'vite';
 import sirv from 'sirv';
 import { fileURLToPath } from 'node:url';
-import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import versions from './data/data-version.json' with { type: 'json' };
 import pkg from './package.json' with { type: 'json' };
@@ -40,11 +41,23 @@ const preloadMapWorker = () => ({
   },
 });
 
+// Country drawings and satellite pictures keep their names when we redraw them, and browsers keep them for a
+// day. This stamp of their content goes into their addresses, so a new app never gets an old saved copy.
+const stamp = createHash('sha256');
+for (const dir of ['outlines', 'satellite']) {
+  const folder = fileURLToPath(new URL(`./app/public/${dir}/v${versions.dataVersion}/`, import.meta.url));
+  for (const file of readdirSync(folder).sort()) stamp.update(file).update(readFileSync(folder + file));
+}
+const drawings = stamp.digest('hex').slice(0, 10);
+
 export default defineConfig({
   root: 'app',
   // Absolute: pages have real addresses (/stats/FR), so assets must not be relative to them.
   base: '/',
-  define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(pkg.version) },
+  define: {
+    'import.meta.env.VITE_APP_VERSION': JSON.stringify(pkg.version),
+    'import.meta.env.VITE_DRAWINGS_STAMP': JSON.stringify(drawings),
+  },
   plugins: [serveData(), preloadMapWorker()],
   build: {
     outDir: '../dist/app',

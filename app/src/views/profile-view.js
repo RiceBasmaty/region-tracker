@@ -11,6 +11,7 @@ const CREDITS = [
   ['Cities, populations and names', '© GeoNames', 'CC BY 4.0', 'https://www.geonames.org'],
   ['Lakes and rivers', 'Natural Earth', 'Public domain', 'https://www.naturalearthdata.com'],
   ['Satellite pictures', 'NASA Blue Marble, NASA Earth Observatory and GIBS', 'Public domain', 'https://visibleearth.nasa.gov/collection/1484/blue-marble'],
+  ['Sharp satellite tiles', 'ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium', 'CC BY 4.0', 'https://esa-worldcover.org'],
   ['Fonts', 'Inter, Utmark Display (based on Inter), Geist Mono', 'SIL Open Font License', 'https://openfontlicense.org'],
   ['Map engine', 'MapLibre GL JS', 'BSD-3-Clause', 'https://maplibre.org'],
 ];

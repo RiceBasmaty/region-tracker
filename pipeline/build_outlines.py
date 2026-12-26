@@ -45,6 +45,7 @@ MIN_PICTURED = 60_000     # metres; a smaller country is only a few blurred dots
 MARK = (60, 40)           # the flag frame is 3:2
 MARK_PAD = 5
 EARTH = 6371008.8
+SHARP = json.loads((C.ROOT / "data" / "satellite-tiles.json").read_text("utf-8"))["countries"]   # these have finer imagery (D87)
 FAR_AWAY = 0.6            # land further from the main land than this share of its size...
 MAX_LEFT_OUT = 0.05       # ...is left out of the first view, if it's under 5% of the area
 
@@ -292,7 +293,7 @@ def build(cc):
     boxes = np.array([g.bounds for g in grid] + ([[0, 0, (x1 - x0) / unit, (y1 - y0) / unit]] if rest is not None else []))
     west, north = np.maximum(boxes[:, :2].min(axis=0), -PICTURE_MARGIN).round().astype(int)
     east, south = np.minimum(boxes[:, 2:].max(axis=0), FRAME + PICTURE_MARGIN).round().astype(int)
-    picture = [int(v) for v in (west, north, east - west, south - north)] if unit * FRAME >= MIN_PICTURED else None
+    picture = [int(v) for v in (west, north, east - west, south - north)] if unit * FRAME >= MIN_PICTURED or cc in SHARP else None
     data = {"center": center, "unit": round(unit, 3), "origin": [round(x0), round(y0)],
             "frame": [0, 0, round((x1 - x0) / unit), round((y1 - y0) / unit)], "satellite": picture,
             "rest": path(shapely.simplify(shapely.transform(rest, lambda p: (p - [x0, y0]) / unit), TOLERANCE)) if rest is not None else None,

@@ -1,7 +1,7 @@
 // One country (/places/NO): how much of it you've seen, its drawn map, every region with its flag,
 // and your cities there. All numbers come from shared/stats.ts countryDetail.
 import { citiesBySize, countryDetail, displayPercent } from '../../../../shared/stats.ts';
-import { loadOutline, satelliteUrl } from '../../data/meta.js';
+import { loadOutline, satelliteTiles, satelliteUrl } from '../../data/meta.js';
 import { loadRegionPlaces } from '../../data/region-places.js';
 import { createCountryMap } from '../../ui/country-map.js';
 import { distance, el, formatArea, formatNumber, plural } from '../../ui/format.js';
@@ -199,6 +199,7 @@ export function createCountryPage(ctx) {
     map.setOutline(outline, {
       label: `Map of ${detail.row.name}: ${detail.row.visitedRegions} of ${plural(detail.row.totalRegions, 'region', 'regions')} visited. The list on this page has the same information.`,
       satellite: satelliteUrl(cc),
+      sharp: satelliteTiles(cc),
       text: outline ? '' : outlineError ? 'The map of this country didn’t load. Check your connection and open the page again.' : 'Drawing the map…',
     });
     map.setVisited({ heat: new Map(detail.visited.map((r) => [r.regionId, r.heat])), cities: detail.cities });

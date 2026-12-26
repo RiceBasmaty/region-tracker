@@ -1,4 +1,7 @@
-"""Satellite pictures for the Stats > Country page: one small image per country (DECISIONS D86).
+"""Satellite pictures for the Stats > Country page: one small image per country (DECISIONS D87).
+
+Countries with sharp tiles of their own (data/satellite-tiles.json, D87) are drawn from those instead, so
+the colours don't change when you zoom in; tiny countries get a picture that way too.
 
 Reads NASA's Blue Marble (a cloud-free picture of the whole Earth, 500 m a pixel, public domain) from
 NASA GIBS, and redraws it in each country's own drawing, so it fits the outlines exactly. Run it after
@@ -20,6 +23,7 @@ from concurrent.futures import ThreadPoolExecutor
 from multiprocessing import Pool
 
 import numpy as np
+from pmtiles.reader import Reader
 from PIL import Image, ImageDraw, ImageFilter
 
 import config as C
@@ -36,6 +40,75 @@ PIXELS_PER_UNIT = 1.6       # sharp on a high-density screen at the first view
 FINEST = 350                # metres per picture pixel; the imagery itself has about 490
 QUALITY = 80
 BRIGHTER = 0.8              # gamma: Blue Marble is dark next to our light page
+
+
+CDN = "https://data.regions.cc/fixtures"
+SHARP = json.loads((C.ROOT / "data" / "satellite-tiles.json").read_text("utf-8"))["countries"]
+
+
+def byte_range(cc):
+    """Reads parts of a country's tile file: from dist-fixtures/ if it was built here, else from the CDN."""
+    name = SHARP[cc]["file"]
+    local = C.ROOT / "dist-fixtures" / name
+
+    def get(offset, length):
+        if local.exists():
+            with open(local, "rb") as f:
+                f.seek(offset)
+                return f.read(length)
+        headers = {"User-Agent": "Mozilla/5.0 (map data pipeline)", "Range": f"bytes={offset}-{offset + length - 1}"}
+        for attempt in range(4):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(f"{CDN}/{name}", headers=headers), timeout=60) as res:
+                    return res.read(length)
+            except OSError:
+                if attempt == 3:
+                    raise
+                time.sleep(2 ** attempt)
+    return get
+
+
+def draw_sharp(cc):
+    outline, box, k, size, lon, lat, _ = plan(cc)
+    first, last = SHARP[cc]["zoom"]
+    metres = outline["unit"] / k
+    ground = 40_075_017 / TILE * math.cos(math.radians(outline["center"][1]))
+    zoom = min(last, max(first, math.ceil(math.log2(ground / metres))))
+    n = 2 ** zoom * TILE
+    x = (lon + 180) / 360 * n - 0.5
+    s = np.sin(np.radians(np.clip(lat, -85, 85)))
+    y = ((0.5 - np.log((1 + s) / (1 - s)) / (4 * math.pi)) * n) - 0.5
+    x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
+    fx, fy = (x - x0)[..., None].astype(np.float32), (y - y0)[..., None].astype(np.float32)
+    reader = Reader(byte_range(cc))
+
+    def load(t):
+        data = reader.get(zoom, int(t) % 2 ** zoom, int(t) // 2 ** zoom)
+        return t, np.asarray(Image.open(io.BytesIO(data)).convert("RGBA")) if data else None
+
+    needed = np.unique([(np.clip(y0 + dy, 0, n - 1) // TILE * 2 ** zoom + (x0 + dx) % n // TILE) for dx in (0, 1) for dy in (0, 1)])
+    with ThreadPoolExecutor(8) as threads:
+        loaded = dict(threads.map(load, needed))
+    total = np.zeros((size[1], size[0], 4), np.float32)
+    for dx, wx in ((0, 1 - fx), (1, fx)):
+        for dy, wy in ((0, 1 - fy), (1, fy)):
+            cx, cy = (x0 + dx) % n, np.clip(y0 + dy, 0, n - 1)
+            value, key = np.zeros((*cx.shape, 4), np.float32), cy // TILE * 2 ** zoom + cx // TILE
+            for t in np.unique(key):
+                if loaded[t] is not None:
+                    here = key == t
+                    value[here] = loaded[t][cy[here] % TILE, cx[here] % TILE]
+            value[..., :3] *= value[..., 3:]        # weighted by opacity, so the see-through sea doesn't tint the coast
+            total += value * wx * wy
+    total[..., :3] /= np.maximum(total[..., 3:], 1)
+    return save(cc, np.clip(np.rint(total), 0, 255).astype(np.uint8))   # see-through like the tiles, so the page doesn't cut this one out
+
+
+def save(cc, image):
+    OUT.mkdir(parents=True, exist_ok=True)
+    path = OUT / f"{cc}.webp"
+    Image.fromarray(image).save(path, "WEBP", quality=QUALITY, method=6)
+    return cc, path.stat().st_size
 
 
 def degrees_per_pixel(level):
@@ -100,7 +173,10 @@ def plan(cc):
     if not box:
         return None
     unit = outline["unit"]
-    k = min(PIXELS_PER_UNIT, unit / FINEST)
+    finest = FINEST
+    if cc in SHARP:
+        finest = 40_075_017 / TILE * math.cos(math.radians(outline["center"][1])) / 2 ** SHARP[cc]["zoom"][1]
+    k = min(PIXELS_PER_UNIT, unit / finest)
     size = (max(1, round(box[2] * k)), max(1, round(box[3] * k)))
     px, py = np.meshgrid((np.arange(size[0]) + 0.5) / k + box[0], (np.arange(size[1]) + 0.5) / k + box[1])
     lon, lat = unproject(px * unit + outline["origin"][0], py * unit + outline["origin"][1], outline["center"])
@@ -116,7 +192,7 @@ def pixels(lon, lat, level):
 
 def tiles_of(cc):
     p = plan(cc)
-    if not p:
+    if not p or cc in SHARP:
         return set()
     outline, box, k, size, lon, lat, level = p
     x, y = pixels(lon, lat, level)
@@ -136,6 +212,8 @@ def draw(cc):
     p = plan(cc)
     if not p:
         return cc, 0
+    if cc in SHARP:
+        return draw_sharp(cc)
     outline, box, k, size, lon, lat, level = p
     mask = np.asarray(land_mask(outline, box, k, size)) > 0
     x, y = (v[mask] for v in pixels(lon, lat, level))
@@ -161,10 +239,7 @@ def draw(cc):
     image = np.empty((size[1], size[0], 3), np.uint8)
     image[:] = rgb.mean(axis=0).astype(np.uint8)       # what's cut away: one flat colour, which costs nothing
     image[mask] = np.clip(np.rint(rgb), 0, 255).astype(np.uint8)
-    OUT.mkdir(parents=True, exist_ok=True)
-    path = OUT / f"{cc}.webp"
-    Image.fromarray(image).save(path, "WEBP", quality=QUALITY, method=6)
-    return cc, path.stat().st_size
+    return save(cc, image)
 
 
 def main():
