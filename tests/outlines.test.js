@@ -29,6 +29,25 @@ describe('country outlines', () => {
       }
     }
   });
+  test('continent maps (D96): every region of the continent, or known to lie outside the picture', () => {
+    const OUTSIDE = { europe: 10, oceania: 4 };         // Russia's far east; Pitcairn, Midway and two far atolls
+    for (const { slug, un, other } of CONTINENTS.filter((c) => c.un.length)) {
+      const file = new URL(`../app/public/continents/v${DATA_VERSION}/${slug}.json`, import.meta.url);
+      const map = JSON.parse(readFileSync(file, 'utf8'));
+      const missing = [...un, ...other].filter((cc) => existsSync(new URL(`${cc}.json`, DIR))).flatMap((cc) => Object.keys(read(cc).regions)).filter((id) => !map.regions[id]);
+      assert.equal(missing.length, OUTSIDE[slug] ?? 0, `${slug}: ${missing.join(' ')}`);
+      assert.match(map.land, /^M/);
+      for (const id of map.tiny) assert.ok(map.regions[id], id);
+      assert.ok(statSync(file).size < 150_000, `${slug} is too large`);
+    }
+  });
+  test('city sizes for the "Biggest city" record (D97)', () => {
+    const file = new URL(`../app/public/big-cities/v${DATA_VERSION}.json`, import.meta.url);
+    const people = JSON.parse(readFileSync(file, 'utf8'));
+    assert.ok(Object.keys(people).length > 5000 && Object.values(people).every((n) => n >= 100));
+    assert.ok(people['2988507'] > 2000 && people['1850147'] > 8000, 'Paris and Tokyo');
+    assert.ok(statSync(file).size < 100_000);
+  });
   test('satellite pictures: one for every country whose file asks for it, small, and no strays (D87)', () => {
     const pictures = new URL(`../app/public/satellite/v${DATA_VERSION}/`, import.meta.url);
     const wanted = readdirSync(DIR).map((f) => f.replace('.json', '')).filter((cc) => read(cc).satellite).sort();

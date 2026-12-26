@@ -44,10 +44,12 @@ const preloadMapWorker = () => ({
 // Country drawings and satellite pictures keep their names when we redraw them, and browsers keep them for a
 // day. This stamp of their content goes into their addresses, so a new app never gets an old saved copy.
 const stamp = createHash('sha256');
-for (const dir of ['outlines', 'satellite']) {
-  const folder = fileURLToPath(new URL(`./app/public/${dir}/v${versions.dataVersion}/`, import.meta.url));
+const shipped = (path) => fileURLToPath(new URL(`./app/public/${path}`, import.meta.url));
+for (const dir of ['outlines', 'satellite', 'continents']) {
+  const folder = shipped(`${dir}/v${versions.dataVersion}/`);
   for (const file of readdirSync(folder).sort()) stamp.update(file).update(readFileSync(folder + file));
 }
+stamp.update(readFileSync(shipped(`big-cities/v${versions.dataVersion}.json`)));
 const drawings = stamp.digest('hex').slice(0, 10);
 
 export default defineConfig({

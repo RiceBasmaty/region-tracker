@@ -2,7 +2,7 @@
 
 Decided by Dmitry: a Places tab and a one-page Stats on 2026-12-24 (DECISIONS D88, replacing the Stats hub of D66), seven continents (D68). Why: [Utmark persona check](https://claude.ai/artifact/4KT5jmY8TVfLTsMWr2nvD9).
 
-**Built so far (2026-12-24):** the Places tab with World, the list (labelled Cities) and country pages; Stats as one page with the headline, continents, highlights, "Almost there" and recently added. Until continents get their own page, `/places/europe` opens World at that continent. Next: Continent pages, Records, share images.
+**Built so far (2026-12-26):** the Places tab with World, the list (labelled Cities) and country pages; Stats as one page with the headline, the newest region, continents, "Almost there", the first five records and a wall of all your regions (D96, D97). Until continents get their own page, `/places/europe` opens World at that continent. Next: Continent pages, share images.
 
 ## Top-level sections (tabs)
 
@@ -42,7 +42,7 @@ A region page can come later at `/places/FR/IDF`.
 - **Continent `/places/<slug>`:** countries visited of total, the continent grid, countries ranked by completeness, a small map, Share.
 - **Country `/places/FR`:** flag, name, continent, regions visited of total, % of land; the country's drawn map; every region with its cities (unvisited after); Add a city; Show on map; Share. No region pages in the MVP.
 - **List `/places/list`:** every saved place with search, filters, sort, show on map, remove with Undo. Nature places join it with a filter (D84).
-- **Stats `/stats`:** one page, no inner tabs. Headline (countries of 193; regions, cities, territories); % of Earth's land in visited regions; continents; records; "Almost there"; recently added (labelled "added", never "visited"); Share. Empty state sends the user to the map.
+- **Stats `/stats`:** one page, no inner tabs. Headline (countries of 193; regions, cities, territories); % of Earth's land in visited regions; continents; records; "Almost there"; the newest region (D96); Share. Empty state sends the user to the map.
 - **Records (part of Stats):** Extremes (N/S/E/W-most, farthest from home), Size (largest and smallest city, country, region), Reach (hemispheres, time zones, farthest pair), Collection (country with most regions, region with most cities), and "In nature" (D84). Each shareable.
 
 In the backlog (ROADMAP.md): Stats opens on the traveller's own country or the world, whichever fits, with a map at the top.
@@ -69,7 +69,7 @@ Seven (D68): Africa, Antarctica, Asia, Europe, North America, Oceania, South Ame
 | Regions visited of total, per country | Country | Countries table, region card | MVP 3 |
 | Visited regions on the country shape | Country | Country share image | MVP 3 |
 | Almost-complete countries | Stats | Country | MVP 3 |
-| Recently added | Stats | List | MVP 3 |
+| Newest region | Stats | Country | MVP 3 |
 | Extremes, size, reach, collection records | Stats | Country | MVP 3 |
 | Full list of places | List | Country | built as Cities |
 | Nature places count and records | Stats and Country (D84) | | after MVP 3 (D85) |

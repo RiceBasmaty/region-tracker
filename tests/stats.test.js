@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CONTINENTS, continentOf, continentBySlug } from '../shared/continents.ts';
-import { almostThere, citiesBySize, continentProgress, countryDetail, countryRows, displayPercent, exploredStep, highlights, landShare, overview } from '../shared/stats.ts';
+import { almostThere, citiesBySize, continentProgress, countryDetail, countryRows, displayPercent, exploredStep, furthestPair, landShare, overview, records } from '../shared/stats.ts';
 import { countableMeta } from '../shared/coverage.ts';
 import withoutCities from '../shared/regions-without-cities.json' with { type: 'json' };
 import versions from '../data/data-version.json' with { type: 'json' };
@@ -81,10 +81,10 @@ describe('stats pages', () => {
     assert.equal(landShare([paris, versailles, rennes], REGIONS), 30 / 200);
     assert.equal(landShare([], REGIONS), 0);
   });
-  test('almost there: one or two regions left, names them, skips small and finished countries', () => {
+  test('almost there: largest share first, names what is left, skips small, finished and barely started countries (D97)', () => {
     const list = (visits) => almostThere(rowsOf(visits), visits, REGIONS).map((a) => [a.row.countryIso, a.missing.map((m) => m.name)]);
     assert.deepEqual(list(all), [['FR', ['Corsica', 'Provence']]]);           // Sweden has only 2 regions
-    assert.deepEqual(list([paris]), []);                                       // 3 left
+    assert.deepEqual(list([paris]), []);                                       // one region: only just started
     const done = [paris, rennes, visit('Ajaccio', 'FR-20R', 41.9), visit('Nice', 'FR-PAC', 43.7)];
     assert.deepEqual(list(done), []);
   });
@@ -104,27 +104,41 @@ describe('stats pages', () => {
     assert.equal(withoutCities.dataVersion, versions.dataVersion);
     assert.ok(withoutCities.regions.includes('AD-08') && !withoutCities.regions.includes('FR-IDF'));
   });
-  test('highlights need two cities to compare', () => {
-    assert.equal(highlights([paris], rowsOf([paris])), null);
-    const h = highlights(all, rowsOf(all));
-    assert.equal(h.northernmost.name, 'Nuuk');
-    assert.equal(h.southernmost.name, 'Rennes');
-    assert.equal(h.mostRegions.countryIso, 'FR');
-    assert.deepEqual(h.busiestRegion, { regionId: 'FR-IDF', cities: 2 });
-    const tie = highlights([paris, stockholm], rowsOf([paris, stockholm]));
-    assert.deepEqual([tie.mostRegions, tie.busiestRegion], [null, null]);
+  test('records need two cities to compare; removed cities never count', () => {
+    assert.equal(records([paris]), null);
+    assert.equal(records(removeVisit([paris, nuuk], nuuk.cityId).records), null);
+    const r = records(all);
+    assert.deepEqual([r.northernmost.name, r.southernmost.name], ['Nuuk', 'Rennes']);
+    assert.deepEqual([r.furthest.from.name, r.furthest.to.name].sort(), ['Nuuk', 'Rennes']);
+    assert.ok(Math.abs(r.furthest.km - 1790) < 5, r.furthest.km);
+    assert.deepEqual(r.busiestRegion, { regionId: 'FR-IDF', cities: 2 });
+    assert.equal(records([paris, stockholm]).busiestRegion, null);
   });
-  test('overview: newest first, removed cities never count', () => {
-    const { records } = removeVisit(all, nuuk.cityId);
-    const o = overview(records, { countries: COUNTRIES, regions: REGIONS }, 2);
-    assert.deepEqual(o.recent.map((v) => v.name), ['Stockholm', 'Rennes']);
+  test('furthest apart, across the 180th meridian and at the poles', () => {
+    const at = (name, lat, lon) => ({ ...paris, name, lat, lon });
+    const pair = (...list) => { const f = furthestPair(list); return [f.from.name, f.to.name, Math.round(f.km / 100) * 100]; };
+    assert.deepEqual(pair(at('Suva', -18.1, 178.4), at('Apia', -13.8, -171.8), at('Nadi', -17.8, 177.4)), ['Apia', 'Nadi', 1200]);
+    assert.deepEqual(pair(at('North', 90, 0), at('Zero', 0, 0), at('South', -90, 50)), ['North', 'South', 20000]);
+    assert.equal(furthestPair([paris]), null);
+  });
+  test('biggest city: from the shipped list of larger cities; left out when none is on it', () => {
+    const id = (v) => v.cityId.replace('gn:', '');
+    assert.equal(records(all).biggest, null, 'the list is still loading');
+    assert.equal(records(all, { 999999: 5 }).biggest, null);
+    const { biggest } = records(all, { [id(paris)]: 2139, [id(stockholm)]: 1515 });
+    assert.deepEqual([biggest.visit.name, biggest.people], ['Paris', 2_139_000]);
+  });
+  test('overview: the newest region and its country, every region once, removed cities never count', () => {
+    const { records: saved } = removeVisit(all, nuuk.cityId);
+    const o = overview(saved, { countries: COUNTRIES, regions: REGIONS });
+    assert.deepEqual([o.newest.regionId, o.newest.row.visitedRegions, o.newest.row.totalRegions], ['SE-AB', 1, 2]);
+    assert.deepEqual(o.regions.map((r) => r.regionId), ['FR-IDF', 'FR-BRE', 'SE-AB']);
     assert.equal(o.totals.territories, 0);
-    assert.equal(o.highlights.northernmost.name, 'Stockholm');
     assert.equal(o.totalCountries, 3);
   });
-  test('nothing saved: zeros, no highlights', () => {
+  test('nothing saved: zeros, nothing newest', () => {
     const o = overview([], { countries: COUNTRIES, regions: REGIONS });
-    assert.deepEqual([o.totals.cities, o.landShare, o.highlights, o.almostThere.length, o.recent.length], [0, 0, null, 0, 0]);
+    assert.deepEqual([o.totals.cities, o.landShare, o.newest, o.almostThere.length, o.regions.length], [0, 0, null, 0, 0]);
   });
 });
 

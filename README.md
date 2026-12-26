@@ -15,6 +15,7 @@ Product brief and rules: [`CLAUDE.md`](CLAUDE.md). The plan for the remaining ph
 - MVP phase 2 (flags): done. Country and region flags, with the source and licence of each in Profile → Credits.
 - MVP phase 5 (design glow-up, done ahead of statistics): the Utmark design system everywhere. Left bar that folds to a rail (`[`), paper sheet, glass map controls, Utmark map style, regions shaded by how many of your cities are in them (D72–D76).
 - MVP phase 3 (statistics), part 1: built. Stats (`/stats`), World grid and table (`/places`), cities list (`/places/list`) (D77–D79, D88).
+- The latest design system, step by step: colours, shading and country pages (D94, D95), Stats with Records (D96, D97). Next: continent pages, share images.
 - Country page (`/places/NO`): built, in the latest design (D94, D95). A drawn map on the continent's colour with Regions, Heat and Satellite, which can be pulled apart; regions that open in place to add and remove cities (D80, D87).
 - Next: statistics part 2 (Continent pages, Records, share images). See [`ROADMAP.md`](ROADMAP.md).
 
@@ -43,7 +44,7 @@ The shared browser/Node code lives in `shared/`. It's TypeScript that Node 22 an
 - `normalize.ts` strips accents and folds case, so `goteborg` = `Göteborg`. It's identical to `pipeline/textnorm.py`, and a test enforces that.
 - `search.ts` turns a typed query into ranked suggestions such as `Paris, Île-de-France, FR`.
 - `visits.ts` handles the visited-cities list (removed cities are kept with `deletedAt`, D55) and derives visited regions and countries from it, plus stats.
-- `stats.ts` calculates every number on the Stats pages; `continents.ts` says which continent each country is in (D77).
+- `stats.ts` calculates every number on the Places and Stats pages, records included (D97); `continents.ts` says which continent each country is in (D77).
 - `profile.ts` validates the profile (theme, units, home city).
 
 ## First-time setup on a Mac
@@ -114,6 +115,8 @@ Requirements: Linux or macOS, Python 3.11+, Node 22+, about 6 GB of free disk, a
 pipeline/run_all.sh            # everything: tools, download, build, tests
 pipeline/run_all.sh --clean    # same, after deleting previous output
 .venv/bin/python pipeline/build_outlines.py       # only the country drawings (20 seconds; reads the published map data)
+.venv/bin/python pipeline/build_continents.py     # only the continent maps on Stats (15 seconds; reads the published map data)
+.venv/bin/python pipeline/build_big_cities.py     # only the city sizes for the "Biggest city" record (a few seconds)
 .venv/bin/python pipeline/build_satellite.py      # their satellite pictures (a few minutes; run after the drawings)
 .venv/bin/python pipeline/build_coverage.py       # regions without cities, largest cities per country (minutes; reads the published map data)
 pipeline/run_all.sh --sample   # small test dataset: 11 countries, ~1 minute (D63); output in dist-sample/
