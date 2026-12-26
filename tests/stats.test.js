@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CONTINENTS, continentOf, continentBySlug } from '../shared/continents.ts';
-import { almostThere, citiesBySize, continentProgress, countryDetail, countryRows, displayPercent, exploredStep, furthestPair, landShare, overview, records } from '../shared/stats.ts';
+import { almostThere, citiesBySize, continentProgress, countryDetail, countryRows, displayPercent, exploredStep, findCountries, furthestPair, landShare, overview, records, visitedFirst } from '../shared/stats.ts';
 import { countableMeta } from '../shared/coverage.ts';
 import withoutCities from '../shared/regions-without-cities.json' with { type: 'json' };
 import versions from '../data/data-version.json' with { type: 'json' };
@@ -173,5 +173,32 @@ describe('country page (D80)', () => {
     assert.equal(countryDetail([paris], 'FR', meta).furthest, null);
     assert.equal(countryDetail(removeVisit([paris], paris.cityId).records, 'FR', meta).row.cities, 0);
     assert.equal(countryDetail(all, 'ZZ', meta), null);
+  });
+});
+
+describe('finding a country on Places (D106)', () => {
+  const countries = Object.fromEntries([['FR', 'France'], ['GF', 'French Guiana'], ['US', 'United States'], ['GB', 'United Kingdom'], ['NL', 'Netherlands'], ['KR', 'South Korea'], ['CI', 'Ivory Coast'], ['TR', 'Turkey']]
+    .map(([cc, name]) => [cc, { name, un: cc !== 'GF', regions: 1, local: { CI: 'Côte d’Ivoire', TR: 'Türkiye' }[cc] }]));
+  const rows = countryRows([], countries);
+  const find = (q) => findCountries(rows, q, countries).map((r) => r.countryIso);
+  test('by the start of any word, whatever the accents and case', () => {
+    assert.deepEqual(find('fr'), ['FR', 'GF']);
+    assert.deepEqual(find('UNI'), ['GB', 'US']);
+    assert.deepEqual(find('korea'), ['KR']);
+    assert.deepEqual(find('cote d'), ['CI']);
+    assert.deepEqual(find('turkiye'), ['TR']);
+  });
+  test('by code and by everyday names', () => {
+    assert.equal(find('gb')[0], 'GB');
+    assert.deepEqual(find('holland'), ['NL']);
+    assert.deepEqual(find('usa'), ['US']);
+  });
+  test('nothing for an empty or unknown name', () => {
+    assert.deepEqual(find('  '), []);
+    assert.deepEqual(find('atlantis'), []);
+  });
+  test('visited countries come first, then the alphabet', () => {
+    const list = [['b', 0], ['d', 2], ['a', 0], ['c', 1]].map(([name, cities]) => ({ name, cities }));
+    assert.deepEqual(visitedFirst(list, (r) => r.name).map((r) => r.name), ['c', 'd', 'a', 'b']);
   });
 });

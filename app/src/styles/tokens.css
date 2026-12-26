@@ -17,8 +17,11 @@
 
 /* Fonts (SIL Open Font License, see app/public/fonts/LICENSE.md). Latin only: other
    alphabets fall back to the device's own sans-serif. */
-@font-face { font-family: "Utmark Display"; src: url("/fonts/web/UtmarkDisplay-latin.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Inter"; src: url("/fonts/web/Inter-latin.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Utmark Display"; src: url("/fonts/web/UtmarkDisplay-latin.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02DC, U+0300-0309, U+0323, U+2000-206F, U+20AC, U+2122, U+2191-2193, U+2212, U+FEFF; }
+@font-face { font-family: "Inter"; src: url("/fonts/web/Inter-latin.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02DC, U+0300-0309, U+0323, U+2000-206F, U+20AC, U+2122, U+2191-2193, U+2212, U+FEFF; }
+/* Letters of the other Latin scripts (ė ł č ş ő ế): loaded only when a page shows one (D104). */
+@font-face { font-family: "Utmark Display"; src: url("/fonts/web/UtmarkDisplay-latin-ext.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; unicode-range: U+0100-017F, U+018F, U+01A0-01A1, U+01AF-01B0, U+01CD-01DC, U+01E6-01EB, U+01F4-01F5, U+01F8-01FF, U+0218-021B, U+022A-0233, U+0259, U+0430, U+1E00-1EFF; }
+@font-face { font-family: "Inter"; src: url("/fonts/web/Inter-latin-ext.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0100-017F, U+018F, U+01A0-01A1, U+01AF-01B0, U+01CD-01DC, U+01E6-01EB, U+01F4-01F5, U+01F8-01FF, U+0218-021B, U+022A-0233, U+0259, U+0430, U+1E00-1EFF; }
 @font-face { font-family: "Geist Mono"; src: url("/fonts/web/GeistMono-latin.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
 
 :root {
@@ -177,6 +180,7 @@
   --icon-size-sm: 16px;
   --dot-size: 8px;
   --flag-width-sm: 21px;             /* flags in a 3:2 frame, height follows (Utmark Flag) */
+  --flag-width-square: 27px;         /* in a square of the world grid */
   --flag-width-md: 36px;
   --flag-width-lg: 42px;             /* next to a country's name */
   --flag-radius: 4px;
@@ -216,6 +220,7 @@
   --thumb-size: 48px;                /* a country's shape on its continent's colour, in a list */
   --wall-cell: 58px;                 /* a region on the wall of all your regions */
   --wall-cell-height: 48px;
+  --world-search-width: 420px;
   --square-size: 40px;               /* a country in the world grid */
   --progress-height: 6px;
   --progress-width: 72px;            /* the bar in a table cell */
@@ -225,10 +230,10 @@
   --tooltip-width: 280px;
 
   /* Phone layout (D99): a floating tab bar with a round plus, and pull-up sheets */
-  --dock-height: 60px;
+  --dock-height: 56px;
   --dock-bottom: max(12px, calc(env(safe-area-inset-bottom) - 8px));
   --dock-clear: calc(var(--dock-bottom) + var(--dock-height) + 20px);   /* what a page leaves free under its last line */
-  --dock-label: 0.6875rem;
+  --dock-icon: 24px;
   --radius-float: 34px;              /* sheets */
   --radius-hero: 30px;               /* the large cards of a page */
   --radius-group: 24px;              /* grouped rows, small cards */

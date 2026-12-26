@@ -631,6 +631,7 @@ body[data-route]:not([data-route="map"]) .map-area { visibility: hidden; }
 
 @media (max-width: 1024px) { .continent-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Stats: world */
+.world__search { max-width: var(--world-search-width); }
 .world__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .world__summary { margin: 0; font-size: var(--font-size-lg); }
 .world { display: grid; gap: var(--space-8); margin: var(--space-2) 0 var(--space-6); }
