@@ -18,4 +18,6 @@ From the Utmark design system (D72), Latin subsets, all under the SIL Open Font 
 - `Inter-latin.woff2`: Inter, © The Inter Project Authors.
 - `UtmarkDisplay-latin.woff2`: Utmark Display, a modified version of Inter (© The Inter Project Authors),
   distributed under the same licence. It does not use Inter's Reserved Font Name.
+- `Inter-latin-ext.woff2` and `UtmarkDisplay-latin-ext.woff2`: more Latin letters for the two fonts above (D104),
+  built by `pipeline/tools/build_web_fonts.py` from `inter-ui@4.1.1`; same licence and copyright.
 - `GeistMono-latin.woff2`: Geist Mono, © The Geist Project Authors (https://github.com/vercel/geist-font).

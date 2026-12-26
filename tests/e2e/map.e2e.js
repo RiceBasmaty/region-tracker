@@ -938,8 +938,21 @@ for (const [label, ctxOptions] of [['desktop', {}], ['phone', devices['iPhone 13
     await page.screenshot({ path: `${SHOTS}${label}-places-world.png` });
     await page.focus('[aria-labelledby="world-europe"] .square');
     await page.keyboard.press('ArrowRight');
-    assert.match(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), /^Andorra, not visited yet$/);
+    assert.match(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), /^Sweden, \d/);           // visited first
+    await page.keyboard.press('End');
+    assert.match(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), /^Ukraine, not visited yet$/);
 
+    // Visited countries first; codes or flags; and a search in place of the page (D105, D106).
+    assert.equal(await page.locator('.squares > li:first-child .square:not([data-step="0"])').count(), 2);
+    await page.click('#view-places .segmented__option[data-value="flags"]');
+    assert.equal(await page.locator('.square .flag').count(), 193);
+    await page.click('#view-places .segmented__option[data-value="codes"]');
+    await page.fill('.world__search', 'cote d');
+    assert.match(await page.textContent('[aria-label="Countries found"]'), /Ivory Coast.*Not visited yet/);
+    assert.equal(await page.isVisible('.world'), false);
+    await page.fill('.world__search', 'atlantis');
+    assert.match(await page.textContent('[aria-label="Countries found"]'), /No country called “atlantis”/);
+    await page.fill('.world__search', '');
     await page.click('#view-places .segmented__option[data-value="table"]');
     assert.equal(await page.locator('.table tbody tr').count(), 3);
     await page.click('.table__sort >> text=Cities');

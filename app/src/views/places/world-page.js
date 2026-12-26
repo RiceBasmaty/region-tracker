@@ -1,11 +1,16 @@
 // World (/places): "Where exactly have I been?" All 193 UN member states, as a grid of
 // squares by continent or as a sortable table. Territories sit apart (D16).
-import { continentProgress, countryRows, EXPLORED_STEPS } from '../../../../shared/stats.ts';
+import { continentProgress, countryRows, EXPLORED_STEPS, findCountries, visitedFirst } from '../../../../shared/stats.ts';
 import { createSegmented } from '../../ui/segmented.js';
 import { PHONE } from '../../ui/screen.js';
 import { createCountryCards } from './country-cards.js';
 import { el, formatNumber, plural } from '../../ui/format.js';
 import { countryFlag, panel, progressBar, placesLink } from '../parts.js';
+
+// How the countries are shown; remembered on this device.
+const MODES = [['codes', 'Codes'], ['flags', 'Flags'], ['table', 'Table']];
+const KEY = 'rt.countries';
+const savedMode = () => { try { const v = localStorage.getItem(KEY); return MODES.some(([m]) => m === v) ? v : 'codes'; } catch { return 'codes'; } };
 
 const regionsText = (r) => (r.cities ? `${r.visitedRegions} of ${plural(r.totalRegions, 'region', 'regions')}` : 'not visited yet');
 
@@ -18,7 +23,8 @@ const COLUMNS = [
 ];
 
 export function createWorldPage(ctx) {
-  let mode = 'grid';
+  let mode = savedMode();
+  let query = '';
   let sort = { key: 'percent', dir: -1 };
   let visitedOnly = true;
   let rows = [];
@@ -48,12 +54,14 @@ export function createWorldPage(ctx) {
   function square(r, i) {
     const label = `${r.name}, ${regionsText(r)}`;
     return el('li', {}, placesLink(`/${r.countryIso}`, { className: 'square', title: label, 'aria-label': label, tabindex: i ? '-1' : '0', dataset: { route: '', step: String(r.step) } },
-      el('span', { 'aria-hidden': 'true', text: r.countryIso })));
+      mode === 'flags' ? countryFlag(r.countryIso, ctx.getFlags(), 'square') : el('span', { 'aria-hidden': 'true', text: r.countryIso })));
   }
 
   function renderGrid() {
-    grid.replaceChildren(...continentProgress(rows).filter((c) => !picked || c.continent.slug === picked).map((c) => {
-      const mine = rows.filter((r) => r.isUnMember && r.continent === c.continent);
+    // Continents too: the ones you've been to first, then by name.
+    const continents = visitedFirst(continentProgress(rows), (c) => c.continent.name);
+    grid.replaceChildren(...continents.filter((c) => !picked || c.continent.slug === picked).map((c) => {
+      const mine = visitedFirst(rows.filter((r) => r.isUnMember && r.continent === c.continent), (r) => (mode === 'flags' ? r.name : r.countryIso));
       return el('section', { className: 'world__continent', 'aria-labelledby': `world-${c.continent.slug}` },
         el('div', { className: 'world__header' },
           el('h2', { className: 'world__title', id: `world-${c.continent.slug}` }, mine.length ? placesLink(`/${c.continent.slug}`, { className: 'world__link', text: c.continent.name }) : c.continent.name),
@@ -95,28 +103,54 @@ export function createWorldPage(ctx) {
 
   // ---------- territories ----------
   const territories = el('div');
+  const countryRow = (r, figure) => el('li', {}, placesLink(`/${r.countryIso}`, { className: 'list-row list-row--link' },
+    countryFlag(r.countryIso, ctx.getFlags()),
+    el('span', { className: 'list-row__text' }, el('span', { className: 'list-row__title', text: r.name }), el('span', { className: 'list-row__meta', text: r.cities ? regionsText(r) : 'Not visited yet' })),
+    el('span', { className: 'list-row__figure', text: figure })));
   function renderTerritories() {
     const been = rows.filter((r) => !r.isUnMember && r.cities);
     territories.replaceChildren(...(been.length ? [panel('world-territories', 'Territories',
       el('p', { className: 'list-status', text: 'Places outside the 193 UN member states. They don’t count toward your countries.' }),
-      el('ul', { className: 'plain-list' }, ...been.map((r) => el('li', {}, placesLink(`/${r.countryIso}`, { className: 'list-row list-row--link' },
-        countryFlag(r.countryIso, ctx.getFlags()),
-        el('span', { className: 'list-row__text' }, el('span', { className: 'list-row__title', text: r.name }), el('span', { className: 'list-row__meta', text: regionsText(r) })),
-        el('span', { className: 'list-row__figure', text: plural(r.cities, 'city', 'cities') }))))))] : []));
+      el('ul', { className: 'plain-list' }, ...been.map((r) => countryRow(r, plural(r.cities, 'city', 'cities')))))] : []));
+  }
+
+  // ---------- find a country ----------
+  const field = el('input', { type: 'search', className: 'field field--block world__search', placeholder: 'Find a country', 'aria-label': 'Find a country', autocomplete: 'off', spellcheck: false, enterkeyhint: 'go',
+    onInput: (e) => { query = e.target.value; renderFound(); },
+    onKeydown: (e) => { if (e.key === 'Enter') found.querySelector('a')?.click(); } });
+  const foundStatus = el('p', { className: 'list-status', role: 'status' });
+  const found = el('ul', { className: 'plain-list' });
+  const foundPanel = el('section', { className: 'panel', 'aria-label': 'Countries found', hidden: true }, el('div', { className: 'panel__body' }, found), foundStatus);
+  /** While you type, the matches take the place of everything else on the page. */
+  function renderFound() {
+    const on = Boolean(query.trim());
+    foundPanel.hidden = !on;
+    everything.hidden = on;
+    if (!on) return;
+    const hits = findCountries(rows, query, ctx.getMeta()?.countries);
+    found.replaceChildren(...hits.map((r) => countryRow(r, r.cities ? plural(r.cities, 'city', 'cities') : '')));
+    found.hidden = !hits.length;
+    foundStatus.textContent = hits.length ? '' : `No country called “${query.trim()}”.`;
   }
 
   // ---------- page ----------
   const toggle = el('div');
   const gridPart = el('div', { className: 'stats-page' }, legend, grid);
-  createSegmented(toggle, { label: 'Show countries as', value: mode, options: [['grid', 'Grid'], ['table', 'Table']], onChange: (v) => { mode = v; showMode(); } });
+  createSegmented(toggle, { label: 'Show countries as', value: mode, options: MODES, onChange(v) {
+    mode = v;
+    try { localStorage.setItem(KEY, v); } catch { /* private mode */ }
+    renderGrid();
+    showMode();
+  } });
   const summary = el('p', { className: 'world__summary' });
   const cards = createCountryCards({ onContinent(slug) { picked = slug; draw(); ctx.toTop(); } });
-  const content = el('div', { className: 'stats-page' }, cards.root, el('div', { className: 'world__bar' }, summary, toggle), gridPart, tablePanel, territories);
+  const everything = el('div', { className: 'stats-page' }, cards.root, el('div', { className: 'world__bar' }, summary, toggle), gridPart, tablePanel, territories);
+  const content = el('div', { className: 'stats-page' }, field, foundPanel, everything);
   const loading = el('p', { className: 'list-status', role: 'status', text: 'Loading countries…' });
   const root = el('div', {}, loading, content);
 
   function showMode() {
-    gridPart.hidden = mode !== 'grid';
+    gridPart.hidden = mode === 'table';
     tablePanel.hidden = mode !== 'table';
   }
 
@@ -139,6 +173,7 @@ export function createWorldPage(ctx) {
     renderTable();
     renderTerritories();
     if (PHONE.matches) cards.render({ rows, progress: continentProgress(rows), visits: ctx.store?.visits ?? [], flags: ctx.getFlags(), picked });
+    renderFound();
     showMode();
   }
 }

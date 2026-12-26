@@ -2,6 +2,23 @@
 
 Newest first within each phase. Format: decision, reason, alternatives considered.
 
+## First feedback on the phone version (2026-12-26)
+
+### D104. Our fonts draw every Latin letter
+- **Problem:** both fonts only had Western European letters, so the ė in Klaipėda fell back to a different font in the middle of the name. 432 letters were missing: Baltic, Polish, Czech, Romanian, Turkish, Hungarian, Vietnamese and more.
+- **Decision:** two extra font files with those letters, 65 KB together, loaded only when a page shows one of them. Inter's are cut from Inter. Utmark Display's are drawn with the recipe its first letters were made with (Inter Display, weight 760, single-storey a, softened corners): letters present in both have the same width and differ by about 3 % of their area.
+- **How:** `pipeline/tools/build_web_fonts.py`; `tests/fonts.test.js` checks that the letters of the place names we ship are covered.
+- **Not covered:** a few alternative names in Arabic or Cyrillic use the device's own font.
+- **Alternatives:** one larger font file for everyone (a slower first visit for letters many never see).
+
+### D105. The phone's tab bar shows icons only
+- **Decision (Dmitry):** no names under the icons. Screen readers still read them.
+
+### D106. Places: codes or flags, visited first, and a search
+- **Decision (Dmitry):** a switch shows countries as codes, flags or a table. It opens on codes and remembers the last choice on the device. In each continent the visited countries come first, then the alphabet of what is shown: by code under Codes, by name under Flags. Continents follow the same order.
+- **Search:** "Find a country" above the page matches the start of any word, the code, the local name and everyday names (Holland, USA). While you type, the matches replace the page.
+- **Rejected by Dmitry:** a list with full names (too cluttered), flags first, a filter for visited countries.
+
 ## The latest design system in the app, step 3: continent pages (2026-12-26)
 
 ### D103. Every continent gets its own page
