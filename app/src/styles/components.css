@@ -275,6 +275,7 @@
   outline: var(--border-width) solid var(--color-flag-edge); outline-offset: calc(var(--border-width) * -1);
 }
 .flag--sm { width: var(--flag-width-sm); }
+.flag--square { width: var(--flag-width-square); }
 .flag--md { width: var(--flag-width-md); }
 .flag--contain { object-fit: contain; }   /* square and upright flags: whole, on the neutral background */
 

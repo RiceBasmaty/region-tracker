@@ -86,7 +86,7 @@ npm run upload:data  # upload dist/data to the CDN (see Publishing)
 In the browser console, `regionTracker.map` and `regionTracker.state` help with troubleshooting. Load timing appears as `rt:map-loaded` and `rt:map-ready` in DevTools → Performance.
 
 Where things are:
-- **Map fonts:** `app/public/fonts/` (Inter Regular, Medium and SemiBold glyphs), rebuilt by `pipeline/tools/build_fonts.py` (needs `pip install fonttools brotli`). **Interface fonts:** `app/public/fonts/web/` (Utmark Display, Inter, Geist Mono, from the design system).
+- **Map fonts:** `app/public/fonts/` (Inter Regular, Medium and SemiBold glyphs), rebuilt by `pipeline/tools/build_fonts.py` (needs `pip install fonttools brotli`). **Interface fonts:** `app/public/fonts/web/` (Utmark Display, Inter, Geist Mono, from the design system); the `-latin-ext` files with letters such as ė, ł and ş are built by `pipeline/tools/build_web_fonts.py` (D104).
 - **Logo and icons:** `app/public/icons/` (mark A, wordmark, app icon) and `app/src/ui/icons.js` (the design system's line icons).
 - **Look and feel:** `app/src/styles/tokens.css` (all values), `components.css` (buttons, lists, switches…), `app.css` (screen layout); D62, restyled to the Utmark design system in D72. This includes the map's text sizes (`--map-text-*`) and fonts (`--map-font-*`). Raw colours are in the *palette* section and their uses are in the *roles* section; to restyle, change the palette. The map reads its colours from there too.
 - **Saved cities and profile:** stored in the browser (IndexedDB, schema v2) by `app/src/data/storage.js`, `visits-store.js` and `profile-store.js`. Removed cities stay as records with `deletedAt` set. To start fresh: DevTools → Application → Storage → Clear site data.

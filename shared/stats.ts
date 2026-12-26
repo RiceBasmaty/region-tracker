@@ -4,6 +4,7 @@
 import { CONTINENTS, continentOf } from './continents.ts';
 import type { Continent } from './continents.ts';
 import type { CountryIso, CountryMeta, RegionId, RegionMeta, Visit } from './types.ts';
+import { normalize } from './normalize.ts';
 import { distanceKm } from './outlines.ts';
 import type { RegionOutline } from './outlines.ts';
 import { deriveVisited, visitStep, isLive, newestRegion, stats } from './visits.ts';
@@ -54,6 +55,32 @@ export function countryRows(visits: readonly Visit[], countries: Countries): Cou
     };
   }).sort((a, b) => a.name.localeCompare(b.name));
 }
+
+/** Names people type that are neither the shown name nor a code. */
+const ALSO_CALLED: Record<CountryIso, readonly string[]> = {
+  AE: ['UAE', 'Emirates'], CD: ['DRC', 'Congo Kinshasa', 'Zaire'], CG: ['Congo Brazzaville'], CZ: ['Czech Republic'],
+  GB: ['UK', 'Great Britain', 'England', 'Scotland', 'Wales', 'Northern Ireland'], KP: ['DPRK'], MM: ['Burma'], NL: ['Holland'],
+  SZ: ['Swaziland'], US: ['USA', 'America'], VA: ['Holy See'],
+};
+
+/** Countries and territories by the start of any word of their name, by another name, or by code. Best match first, then by name. */
+export function findCountries(rows: readonly CountryRow[], query: string, countries: Record<CountryIso, { local?: string }> = {}): CountryRow[] {
+  const q = normalize(query);
+  if (!q) return [];
+  const rank = (r: CountryRow): number => {
+    const name = normalize(r.name);
+    if (name === q || r.countryIso.toLowerCase() === q) return 0;
+    if (name.startsWith(q)) return 1;
+    const names = [name, ...[countries[r.countryIso]?.local ?? '', ...(ALSO_CALLED[r.countryIso] ?? [])].map(normalize)];
+    return names.some((n) => ` ${n}`.includes(` ${q}`)) ? 2 : 3;
+  };
+  return rows.map((r) => ({ r, at: rank(r) })).filter((x) => x.at < 3)
+    .sort((a, b) => a.at - b.at || a.r.name.localeCompare(b.r.name)).map((x) => x.r);
+}
+
+/** For lists people look through: the visited ones first, each part by the alphabet of what is shown (`label`). */
+export const visitedFirst = <T extends { cities: number }>(rows: readonly T[], label: (row: T) => string): T[] =>
+  [...rows].sort((a, b) => Number(b.cities > 0) - Number(a.cities > 0) || label(a).localeCompare(label(b)));
 
 export interface ContinentProgress {
   continent: Continent;
