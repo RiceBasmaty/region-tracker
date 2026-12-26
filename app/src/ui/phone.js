@@ -51,8 +51,8 @@ export function createPhone({ rm, search, projection, display, country, countryC
     const list = el('ul', { className: 'group', dataset: { continent: continentOf(cc)?.slug ?? '' } }, ...next.map((c) => {
       const plus = el('span', { className: 'icon-slot group__end' });
       plus.innerHTML = icon('plus');
-      return el('li', {}, el('button', { type: 'button', className: 'group__row', 'aria-label': `Add ${c.name}, ${meta.regions[c.regionId]?.name ?? ''}`, onClick: () => { closeAdd(); onPick({ ...c, countryIso: cc }); } },
-        regionMark(outline?.regions[c.regionId]?.mark, 1),
+      return el('li', {}, el('button', { type: 'button', className: 'group__row', onClick: () => { closeAdd(); onPick({ ...c, countryIso: cc }); } },
+        regionMark(outline?.regions[c.regionId]?.mark, 1), el('span', { className: 'visually-hidden', text: 'Add ' }),
         el('span', { className: 'group__text' }, el('b', { text: c.name }), el('span', { text: meta.regions[c.regionId]?.name ?? '' })), plus));
     }));
     ideas.replaceChildren(el('h2', { className: 'group-title', text: `New regions in ${meta.countries[cc]?.name ?? cc}` }), list);

@@ -64,7 +64,7 @@ Visited cities:
 - The **Utmark design system** (D72): chalk (light) and night (dark) themes, Utmark Display / Inter / Geist Mono, left bar + paper sheet shell, glass map controls, sentence case, no emoji. All colours, type, spacing and radii live in **one design-tokens file** (`app/src/styles/tokens.css`) so the look can be changed in one place. The map's one colour scale shades regions by city count, in three steps: 1–2, 3–4, 5+ (D94). Continent palettes are only for a continent's or country's own page and for their cards on Stats (D94–D96).
 - Performance budget: first map frame under 2 s on a mid-range phone on 4G; search suggestions under 100 ms after a keystroke.
 - Accessibility: WCAG 2.1 AA contrast, full keyboard use, screen-reader labels on search, list and popups.
-- Responsive: works on a phone and a desktop.
+- Responsive: works on a phone and a desktop. Up to 760 px wide the phone layout applies (D99–D102): full-screen map, floating tab bar with a plus, pull-up sheets; its styles live in `app/src/styles/mobile.css`.
 - Errors are handled visibly and politely (offline, tiles failed to load, empty search).
 - Tests: data-pipeline checks (e.g. Paris → `FR-IDF`, Stockholm → `SE-AB`, New York → `US-NY`, Tokyo → `JP-13`) plus unit tests for search ranking and the derived-region logic.
 

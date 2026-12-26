@@ -217,6 +217,9 @@
   .view.is-scrolled:not(.view--split) .view__title { transform: scale(var(--bar-title-scale)); }
   .page-tabs { gap: 0; margin: 0; padding: var(--space-1); border: 0; border-radius: var(--radius-group); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
   .page-tabs__link { padding: 0 var(--space-4); border-radius: var(--radius-pill); color: var(--color-text); }
+  /* The pill is slimmer than its track: a tap on the track counts too. */
+  .segmented__option, .page-tabs__link { position: relative; }
+  .segmented__option::after, .page-tabs__link::after { content: ""; position: absolute; inset: calc(var(--space-1) * -1) 0; }
   .page-tabs__link[aria-current="page"] { background: var(--color-accent); color: var(--color-accent-text); box-shadow: none; }
   .panel { margin: 0; border-radius: var(--radius-group); box-shadow: none; }
 
