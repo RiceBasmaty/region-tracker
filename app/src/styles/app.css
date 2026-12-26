@@ -564,7 +564,7 @@ body[data-route]:not([data-route="map"]) .map-area { visibility: hidden; }
 .headline__figure { display: block; font-family: var(--font-display); font-size: min(var(--font-size-hero), calc(165cqw / var(--digits))); line-height: var(--line-height-number); letter-spacing: var(--letter-spacing-number); }
 .headline__label { display: block; margin: var(--space-6) 0 var(--space-3); font-size: var(--font-size-xl); }
 .headline__link:hover .headline__label { text-decoration: underline; }
-.headline .figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.figures--even { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .headline .progress { background: var(--color-border-mid); box-shadow: none; height: var(--space-3); margin-bottom: var(--space-6); }
 
 /* The region you reached last, in its country pulled apart. */
@@ -609,7 +609,7 @@ body[data-route]:not([data-route="map"]) .map-area { visibility: hidden; }
 .country-thumb { flex: none; box-sizing: border-box; width: var(--thumb-size); height: var(--thumb-size); padding: var(--space-1); overflow: hidden; border-radius: var(--radius-sm); background: var(--continent-ground); }
 .country-thumb .small-map path { stroke-width: 0.3; }
 
-.stats .country-row { gap: var(--space-4); border-bottom: var(--border-width) solid var(--color-border); }
+.country-rows .country-row { gap: var(--space-4); border-bottom: var(--border-width) solid var(--color-border); }
 .country-row .list-row__figure { font-family: inherit; font-size: var(--font-size-md); }
 
 .records { margin: 0; }
@@ -630,14 +630,16 @@ body[data-route]:not([data-route="map"]) .map-area { visibility: hidden; }
 .wall__cell--add svg { width: var(--icon-size); height: var(--icon-size); }
 
 @media (max-width: 1024px) { .continent-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* Stats: world */
+
+/* ---------- Places: world and continents ---------- */
 .world__search { max-width: var(--world-search-width); }
 .world__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .world__summary { margin: 0; font-size: var(--font-size-lg); }
 .world { display: grid; gap: var(--space-8); margin: var(--space-2) 0 var(--space-6); }
 .world__header { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
-.world__title { margin: 0; font-family: var(--font-display); font-size: var(--font-size-xl); font-weight: var(--font-weight-regular); letter-spacing: var(--letter-spacing-tight); scroll-margin-top: var(--space-6); }
-.world__title:focus { outline: none; }
+.world__title { margin: 0; font-family: var(--font-display); font-size: var(--font-size-xl); font-weight: var(--font-weight-regular); letter-spacing: var(--letter-spacing-tight); }
+.world__link { color: inherit; text-decoration: none; }
+.world__link:hover { text-decoration: underline; }
 .world__count { color: var(--color-text-muted); font-size: var(--font-size-sm); }
 .squares { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--square-size), 1fr)); gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 .square {
@@ -649,6 +651,20 @@ body[data-route]:not([data-route="map"]) .map-area { visibility: hidden; }
 .square[data-step="1"] { background: var(--color-visited-1); color: var(--color-on-visited-1); }
 .square[data-step="2"] { background: var(--color-visited-2); color: var(--color-on-visited-2); }
 .square[data-step="3"] { background: var(--color-visited-3); color: var(--color-on-visited-3); }
+
+/* A continent's map: the country page's panel, with a drawing you point at instead of one you move. */
+.continent-map__picture { position: absolute; inset: 0; }
+.continent-map .small-map path { pointer-events: none; }
+.continent-map .small-map .small-map__outline { fill: transparent; stroke: transparent; pointer-events: all; cursor: pointer; }
+.continent-map .small-map .small-map__outline.is-pointed { stroke: var(--color-on-continent); stroke-width: 1.6; }
+.continent-map .country-map__count { -webkit-text-stroke: var(--space-1) var(--continent-ground); paint-order: stroke; }
+@media (max-width: 1024px) {
+  .continent-map__picture { inset: calc(var(--title-height) + var(--space-2)) var(--space-2) var(--space-2); }
+  .continent-map .country-map__count { bottom: var(--space-5); }
+  .continent-map .country-map__legend { bottom: var(--space-5); }
+  .continent-map .country-map__tip { bottom: var(--space-4); }
+}
+
 .table-options { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); font-size: var(--font-size-sm); }
 
 /* Stats: cities list */

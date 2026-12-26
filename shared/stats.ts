@@ -221,6 +221,42 @@ export function overview(visits: readonly Visit[], meta: { countries: Countries;
   };
 }
 
+export interface ContinentDetail {
+  progress: ContinentProgress;
+  /** Share (0-1) of the continent's land that lies in visited regions. */
+  landShare: number;
+  visitedRegions: number;
+  /** Countries and territories you've been to: most regions first. */
+  visited: CountryRow[];
+  /** Countries still to go, closest to where you've been first; by name while nothing is saved. */
+  unvisited: CountryRow[];
+}
+
+/** Everything on a continent's page (D103). */
+export function continentDetail(visits: readonly Visit[], continent: Continent, meta: { countries: Countries; regions: Regions }): ContinentDetail {
+  const live = visits.filter(isLive);
+  const rows = countryRows(live, meta.countries).filter((r) => r.continent === continent);
+  const here = new Set(rows.map((r) => r.countryIso));
+  const own = Object.fromEntries(Object.entries(meta.regions).filter(([, r]) => here.has(r.cc)));
+  const visited = rows.filter((r) => r.cities).sort(byRegions);
+  const km = new Map<CountryIso, number>();
+  for (const { countryIso } of rows) {
+    const at = meta.countries[countryIso].label;
+    km.set(countryIso, at ? live.reduce((min, v) => Math.min(min, distanceKm(v, { lon: at[0], lat: at[1] })), Infinity) : Infinity);
+  }
+  const far = (r: CountryRow) => km.get(r.countryIso) ?? Infinity;
+  return {
+    progress: continentProgress(rows).find((c) => c.continent === continent)!,
+    landShare: landShare(live.filter((v) => here.has(v.countryIso)), own),
+    visitedRegions: visited.reduce((sum, r) => sum + r.visitedRegions, 0),
+    visited,
+    unvisited: rows.filter((r) => r.isUnMember && !r.cities).sort((a, b) => (far(a) === far(b) ? 0 : far(a) - far(b)) || a.name.localeCompare(b.name)),
+  };
+}
+
+/** The country you know best first. */
+export const byRegions = (a: CountryRow, b: CountryRow): number => b.visitedRegions - a.visitedRegions || b.cities - a.cities || a.name.localeCompare(b.name);
+
 export interface CountryRegion {
   regionId: RegionId;
   name: string;

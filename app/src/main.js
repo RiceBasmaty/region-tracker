@@ -347,6 +347,7 @@ function start() {
       showRegion(rid) { onMap(() => { rm.showPlace(state.meta.regions[rid], { covered: phone.covered() }); selectRegion(rid); }); },
       regionSheet,
       addCity: (city) => addCity(city, { fly: false, source: 'map' }), removeCity, openedAt,
+      openCountry(cc) { router.go(`/places/${cc}`); },
       /** The country on the map, with the search box ready for a city there. */
       addCityIn(cc) { onMap(() => { closeCard(); rm.showPlace(state.meta.countries[cc]); }); $('#search-input').focus(); },
     })),

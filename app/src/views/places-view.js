@@ -4,10 +4,11 @@
 // cities, and keep no numbers. `actions` and `subtitle` go in the title; `setTop` hears how much of the
 // map the title covers where the map lies above the text.
 import { createCitiesPage } from './places/cities-page.js';
+import { createContinentPage } from './places/continent-page.js';
 import { createCountryPage } from './places/country-page.js';
 import { createWorldPage } from './places/world-page.js';
 import { countryFlag, placesLink } from './parts.js';
-import { continentOf } from '../../../shared/continents.ts';
+import { continentBySlug, continentOf } from '../../../shared/continents.ts';
 import { el } from '../ui/format.js';
 import { icon } from '../ui/icons.js';
 import { PHONE } from '../ui/screen.js';
@@ -18,6 +19,7 @@ const PAGES = [
 ];
 // Opened from a country the map, Places or Stats. Its map sits beside the page (above it on phones).
 const COUNTRY = { page: 'country', create: createCountryPage };
+const CONTINENT = { page: 'continent', create: createContinentPage };
 
 export function createPlacesView(root, ctx) {
   // ctx: { store, getMeta: () => meta|null, metaReady: () => Promise<meta>, getFlags, flagsReady, getUnits, toast,
@@ -47,8 +49,9 @@ export function createPlacesView(root, ctx) {
   const inner = el('div', { className: 'view__inner' }, bar, header, body);
   root.append(inner, aside);
 
-  const current = () => (route.country ? COUNTRY : PAGES.find((p) => p.page === (route.page ?? 'world')));
-  // The country page scrolls beside its map; the others scroll as a whole.
+  const current = () => (route.country ? COUNTRY : route.continent ? CONTINENT : PAGES.find((p) => p.page === (route.page ?? 'world')));
+  const isDetail = () => Boolean(route.country ?? route.continent);
+  // Country and continent pages scroll beside their map; the others scroll as a whole.
   const toTop = () => { root.scrollTop = 0; inner.scrollTop = 0; };
 
   /** Long names get smaller until their longest word fits; words are never broken. */
@@ -59,7 +62,7 @@ export function createPlacesView(root, ctx) {
     title.classList.add('is-measured');        // as narrow as its longest word
     const word = title.offsetWidth;
     title.classList.remove('is-measured');
-    if (route.country && room > 0 && word > room) title.style.fontSize = `${Math.floor(size * (room / word))}px`;
+    if (isDetail() && room > 0 && word > room) title.style.fontSize = `${Math.floor(size * (room / word))}px`;
   }
   function measure() {
     if (root.hidden || !header.offsetHeight) return;
@@ -77,15 +80,14 @@ export function createPlacesView(root, ctx) {
     const page = pages[spec.page] ??= spec.create({ ...ctx, toTop });
     const known = !route.country || !ctx.getMeta() || Boolean(ctx.getMeta().countries[route.country]);
     const map = known ? page.aside : null;
-    const name = route.country ? ctx.getMeta()?.countries?.[route.country]?.name ?? route.country : spec.title;
+    const name = route.country ? ctx.getMeta()?.countries?.[route.country]?.name ?? route.country : route.continent ? continentBySlug(route.continent).name : spec.title;
     document.title = `${known ? name : 'Not found'} · Utmark`;
     // On phones the section's name stays and the switch beside it says which page this is.
-    title.textContent = !known ? 'Not found' : PHONE.matches && !route.country ? 'Places' : name;
+    title.textContent = !known ? 'Not found' : PHONE.matches && !isDetail() ? 'Places' : name;
     links.forEach((a, i) => { a.textContent = PHONE.matches ? PAGES[i].phone : PAGES[i].label; });
-    bar.hidden = !route.country;
+    bar.hidden = back.hidden = top.hidden = !isDetail();
     barTitle.textContent = title.textContent;
-    back.hidden = top.hidden = !route.country;
-    tabs.hidden = Boolean(route.country);
+    tabs.hidden = isDetail();
     flag.hidden = !route.country || !known;
     if (route.country) flag.replaceChildren(countryFlag(route.country, ctx.getFlags(), 'lg'));
     root.classList.toggle('view--split', Boolean(map));
@@ -95,7 +97,7 @@ export function createPlacesView(root, ctx) {
     if (body.firstChild !== page.root) body.replaceChildren(page.root);
     heading.replaceChildren(title, ...(known && page.actions ? [page.actions] : []));
     if (known && page.subtitle) heading.after(page.subtitle); else header.querySelector('.view__subtitle')?.remove();
-    const continent = known && route.country ? continentOf(route.country) : null;
+    const continent = route.continent ? continentBySlug(route.continent) : known && route.country ? continentOf(route.country) : null;
     if (continent) header.dataset.continent = root.dataset.continent = continent.slug;
     else { delete header.dataset.continent; delete root.dataset.continent; }
     page.render(route);
@@ -109,8 +111,6 @@ export function createPlacesView(root, ctx) {
     if (active !== document.activeElement && root.contains(active)) active.focus({ preventScroll: true });
   }
 
-  /** /places/europe opens the World page at Europe. */
-  const target = () => (route.continent ? pages.world?.heading(route.continent) : null);
   PHONE.addEventListener('change', () => { ctx.regionSheet?.hide(); redraw(); });
 
   return {
@@ -120,13 +120,12 @@ export function createPlacesView(root, ctx) {
       root.hidden = false;
       render();
       toTop();
-      target()?.scrollIntoView();
       unsubscribe ??= ctx.store?.subscribe(redraw) ?? null;
       // Names and flags arrive after the map; draw again once they're here.
-      if (!ctx.getMeta()) ctx.metaReady().then(() => { redraw(); target()?.scrollIntoView(); }).catch(() => {});
+      if (!ctx.getMeta()) ctx.metaReady().then(redraw).catch(() => {});
       if (!ctx.getFlags()) ctx.flagsReady().then(redraw);
     },
     hide() { ctx.regionSheet?.hide({ restoreFocus: false }); root.hidden = true; unsubscribe?.(); unsubscribe = null; },
-    focus() { (target() ?? title).focus(); },
+    focus() { title.focus(); },
   };
 }

@@ -4,6 +4,7 @@ import { countryPicture } from '../../ui/small-map.js';
 import { loadOutline } from '../../data/meta.js';
 import { deriveVisited, regionSteps } from '../../../../shared/visits.ts';
 import { el, formatNumber } from '../../ui/format.js';
+import { icon } from '../../ui/icons.js';
 import { countryFlag, placesLink } from '../parts.js';
 
 /** @param {{ onContinent: (slug: string|null) => void }} options  a continent was picked; null = all of them */
@@ -11,7 +12,6 @@ export function createCountryCards({ onContinent }) {
   const chips = el('div', { className: 'filter-chips', role: 'group', 'aria-label': 'Continent' });
   const list = el('div', { className: 'country-cards' });
   const root = el('div', { className: 'phone-only' }, chips, list);
-  const headings = new Map();
   let seen = null;
 
   function card(row, shades, flags, waiting) {
@@ -26,7 +26,6 @@ export function createCountryCards({ onContinent }) {
 
   return {
     root,
-    heading: (slug) => headings.get(slug) ?? null,
     /** @param progress continents with their countries; `picked`: only this one */
     render({ rows, progress, visits, flags, picked }) {
       seen?.disconnect();
@@ -40,11 +39,11 @@ export function createCountryCards({ onContinent }) {
       if (focused != null) chips.querySelector(`[data-slug="${focused}"]`)?.focus({ preventScroll: true });
       const lit = chips.querySelector('[aria-pressed="true"]');
       if (lit) chips.scrollLeft = lit.offsetLeft - (chips.clientWidth - lit.offsetWidth) / 2;
-      headings.clear();
       list.replaceChildren(...been.filter((c) => !picked || c.continent.slug === picked).map((c) => {
         const { slug, name } = c.continent, id = `cards-${slug}`;
-        const heading = el('h2', { className: 'section-title', id, tabindex: '-1', text: name });
-        headings.set(slug, heading);
+        const arrow = el('span', { className: 'icon-slot' });
+        arrow.innerHTML = icon('chevron-right', 18);
+        const heading = el('h2', { className: 'section-title', id }, placesLink(`/${slug}`, { className: 'section-title__link' }, name, arrow));
         const countries = mine.filter((r) => r.continent === c.continent).sort((a, b) => b.visitedRegions - a.visitedRegions || b.cities - a.cities || a.name.localeCompare(b.name));
         return el('section', { 'aria-labelledby': id, dataset: { continent: slug } },
           el('div', { className: 'section-head' }, heading, c.totalCountries ? el('span', { className: 'section-head__note' }, `${c.countries} of ${c.totalCountries}`, el('span', { className: 'visually-hidden', text: ' countries' })) : null),

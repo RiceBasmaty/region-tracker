@@ -1,9 +1,9 @@
-"""Continent maps for the Stats page: one small JSON file per continent (DECISIONS D96).
+"""Continent maps for the Stats and Places pages: one small JSON file per continent (DECISIONS D96, D103).
 
 Reads the *published* regions tiles, like build_outlines.py, so the shapes always match the live map.
 Writes app/public/continents/v<VERSION>/<slug>.json, which is committed and shipped with the app:
 
-  {"land": svg path of every country, "regions": {"NO-03": svg path}, "tiny": ["NO-03"]}
+  {"land": {"NO": svg path of the country}, "regions": {"NO-03": svg path}, "tiny": ["NO-03"]}
 
 in a SIZE x SIZE box around the continent. Land may reach past the box; the card it is drawn on cuts it
 off. Regions and countries share their simplified borders. A region too small to see becomes a small
@@ -31,7 +31,7 @@ SMALLEST = 5              # half the height of the diamond that stands for a tin
 TINY = 90                 # square units, about two pixels across: the border lines would hide a region this small
 SPECK = 2                 # smaller islands than this many square units aren't drawn
 JOIN = 1.5                # gaps between regions narrower than twice this are closed
-BLEED = 350               # land this far outside the box is kept: wide cards show some of it
+BLEED = 600               # land this far outside the box is kept: tall and wide panels show some of it
 FAR = math.radians(105)   # land further round the globe than this can't be drawn here
 ZOOM = 4                  # tiles with 2.4 km per unit, finer than the drawing's 9-17 km
 
@@ -120,7 +120,7 @@ def draw(slug, countries, shapes, wholes, labels):
     for cc in countries & set(wholes):
         land[cc].append(shapely.intersection(shapely.simplify(on_map(in_reach(wholes[cc], center)), TOLERANCE), window))
     regions = {rid: d for rid, d in sorted(regions.items()) if d}
-    whole = "".join(path(one_piece(gs)) for _, gs in sorted(land.items()))
+    whole = {cc: d for cc, gs in sorted(land.items()) if (d := path(one_piece(gs)))}
     return {"land": whole, "regions": regions, "tiny": sorted(tiny & set(regions))}
 
 
@@ -144,7 +144,7 @@ def main():
         (OUT / f"{slug}.json").write_text(text, "utf-8")
         all_ids = {rid for rid, r in region_meta().items() if r["cc"] in lists[slug]}
         off = sorted(all_ids - set(data["regions"]))
-        print(f"{slug}: {len(data['regions'])} regions, {len(text) / 1000:.0f} KB, land {len(data['land']) / 1000:.0f} KB; off the map: {' '.join(off) or 'none'}")
+        print(f"{slug}: {len(data['regions'])} regions, {len(text) / 1000:.0f} KB, {len(data['land'])} countries and territories; off the map: {' '.join(off) or 'none'}")
 
 
 if __name__ == "__main__":

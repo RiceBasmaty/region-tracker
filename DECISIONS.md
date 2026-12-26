@@ -19,6 +19,17 @@ Newest first within each phase. Format: decision, reason, alternatives considere
 - **Search:** "Find a country" above the page matches the start of any word, the code, the local name and everyday names (Holland, USA). While you type, the matches replace the page.
 - **Rejected by Dmitry:** a list with full names (too cluttered), flags first, a filter for visited countries.
 
+## The latest design system in the app, step 3: continent pages (2026-12-26)
+
+### D103. Every continent gets its own page
+- **Decision:** `/places/europe` opens a page of its own, laid out like a country's: the map on the continent's colour with one big number ("8 down, 35 to go"), three figures (regions, cities, share of the land), the countries and territories you've been to, and the ones still to go, closest to where you've been first. Pointing at a country on the map shows its name and count; a click opens it.
+- **Reason:** the approved design has no separate continent screen, so this one reuses the country page's layout. One layout to learn, and one to maintain.
+- **Links:** the continent cards on Stats and the continent names on World open it. Antarctica has no countries, so it opens as the territory it is.
+- **Data:** the continent map files (D96) now hold one shape per country, so a country can be pointed at. The files are no larger.
+- **On phones** it follows the phone layout (D101): the map on its colour, the text on a panel that slides over it. In Places, a continent's name above its cards opens the page; the buttons at the top still filter the cards.
+- **Not in this step:** country cards on World in place of the squares. They come from the phone layout, which already has them.
+- **Alternatives:** a map you can zoom, as on the country page (the live map does that already); sorting the countries still to go by name (less useful for choosing the next one).
+
 ## The phone layout (2026-12-26)
 
 Dmitry approved the clickable phone design on 2026-12-26: same identity and colours, new layout, room for the map. It applies up to 760 px wide (`app/src/ui/screen.js`, `app/src/styles/mobile.css`); wider screens are unchanged.

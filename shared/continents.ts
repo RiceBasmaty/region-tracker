@@ -39,3 +39,6 @@ const BY_SLUG = new Map<string, Continent>(CONTINENTS.map((c) => [c.slug, c]));
 /** The continent of a country or territory; null for a code we don't know (a new disputed area in a data update). */
 export const continentOf = (cc: CountryIso): Continent | null => BY_COUNTRY.get(cc) ?? null;
 export const continentBySlug = (slug: string): Continent | null => BY_SLUG.get(slug) ?? null;
+
+/** The order pages show them in: where most of our travellers have been comes first. */
+export const CONTINENT_ORDER: readonly ContinentSlug[] = ['europe', 'asia', 'africa', 'north-america', 'south-america', 'oceania', 'antarctica'];

@@ -2,15 +2,16 @@
 // Every number comes from shared/stats.ts. The drawings load as you scroll to them, so the page
 // itself is there at once however much you've travelled.
 import { overview, records, displayPercent } from '../../../shared/stats.ts';
+import { CONTINENT_ORDER } from '../../../shared/continents.ts';
 import { deriveVisited, regionSteps } from '../../../shared/visits.ts';
 import { loadBigCities, loadContinentMap, loadOutline } from '../data/meta.js';
 import { distance, el, formatNumber, plural } from '../ui/format.js';
 import { icon } from '../ui/icons.js';
 import { continentPicture, countryPicture } from '../ui/small-map.js';
-import { progressBar, placesLink } from './parts.js';
+import { createWhenSeen } from '../ui/when-seen.js';
+import { countryRow, progressBar, placesLink } from './parts.js';
 
 const APART = 0.2;                   // --map-apart in tokens.css: the room a pulled-apart country needs
-const ORDER = ['europe', 'asia', 'africa', 'north-america', 'south-america', 'oceania', 'antarctica'];
 const NS = 'http://www.w3.org/2000/svg';
 
 export function createStatsView(root, ctx) {
@@ -22,26 +23,7 @@ export function createStatsView(root, ctx) {
   let unsubscribe = null;
   let people = null;                 // sizes of the world's larger cities, for one of the records
 
-  // ---------- drawings that load when you get near them ----------
-  let seen = null;
-  const waiting = new Map();
-  /** Loads a file and draws with it once `node` is about to be on screen. Without it the numbers still stand. */
-  function whenSeen(node, load, draw) {
-    waiting.set(node, () => load().then((data) => { if (node.isConnected) draw(data); }).catch((err) => console.warn('[stats]', err)));
-    seen.observe(node);
-  }
-  function watch() {
-    seen?.disconnect();
-    waiting.clear();
-    seen = new IntersectionObserver((entries) => {
-      for (const { isIntersecting, target } of entries) {
-        if (!isIntersecting) continue;
-        seen.unobserve(target);
-        waiting.get(target)?.();
-        waiting.delete(target);
-      }
-    }, { root, rootMargin: '300px' });
-  }
+  const { add: whenSeen, reset } = createWhenSeen(root);
 
   const section = (id, heading, note, ...children) => el('section', { 'aria-labelledby': id },
     el('h2', { className: 'stats__title', id, text: heading }), note ? el('p', { className: 'stats__note', text: note }) : null, ...children);
@@ -60,7 +42,7 @@ export function createStatsView(root, ctx) {
         el('span', { className: 'headline__figure', text: figure }), ' ',
         el('span', { className: 'headline__label', text: `of ${totalCountries} countries${totals.territories ? `, and ${plural(totals.territories, 'territory', 'territories')}` : ''}` })),
       progressBar(totals.countries, totalCountries),
-      el('dl', { className: 'figures' },
+      el('dl', { className: 'figures figures--even' },
         item(formatNumber(totals.regions), totals.regions === 1 ? 'region' : 'regions'),
         item(formatNumber(totals.cities), totals.cities === 1 ? 'city' : 'cities'),
         item(landShare > 0 && landShare < 0.005 ? '<1%' : `${displayPercent(landShare, 1)}%`, 'of the world’s land')));
@@ -80,7 +62,7 @@ export function createStatsView(root, ctx) {
   }
 
   function continents(o, shades) {
-    const cards = ORDER.map((slug) => o.continents.find((c) => c.continent.slug === slug)).filter((c) => c.totalCountries || c.cities);
+    const cards = CONTINENT_ORDER.map((slug) => o.continents.find((c) => c.continent.slug === slug)).filter((c) => c.totalCountries || c.cities);
     return section('stats-continents', `${o.continents.filter((c) => c.cities).length} of ${o.continents.length} continents`, null,
       el('ul', { className: 'continent-cards' }, ...cards.map((c) => {
         const { slug, name } = c.continent;
@@ -89,7 +71,7 @@ export function createStatsView(root, ctx) {
         if (c.totalCountries) whenSeen(map, () => loadContinentMap(slug), (data) => map.replaceChildren(continentPicture(data, shades)));
         else whenSeen(map, () => loadOutline('AQ'), (data) => map.replaceChildren(countryPicture(data, shades)));
         const unit = c.totalCountries ? `countries${c.territories ? `, ${plural(c.territories, 'territory', 'territories')}` : ''}` : c.cities === 1 ? 'place' : 'places';
-        return el('li', {}, placesLink(`/${slug}`, { className: 'continent-card', dataset: { continent: slug } }, map,
+        return el('li', {}, placesLink(c.totalCountries ? `/${slug}` : '/AQ', { className: 'continent-card', dataset: { continent: slug } }, map,
           el('span', { className: 'continent-card__name', text: name }), ' ',
           el('span', { className: 'continent-card__count' }, el('b', { text: c.totalCountries ? `${c.countries} of ${c.totalCountries}` : formatNumber(c.cities) }), ' ', unit)));
       })));
@@ -98,15 +80,9 @@ export function createStatsView(root, ctx) {
   function almost({ almostThere }, shades) {
     if (!almostThere.length) return null;
     return section('stats-almost', 'Almost there', 'Countries you are closest to finishing.',
-      el('ul', { className: 'plain-list' }, ...almostThere.map(({ row, missing }) => {
-        const thumb = el('span', { className: 'country-thumb', dataset: { continent: row.continent?.slug ?? '' } });
-        whenSeen(thumb, () => loadOutline(row.countryIso), (outline) => thumb.replaceChildren(countryPicture(outline, shades)));
-        return el('li', {}, placesLink(`/${row.countryIso}`, { className: 'list-row list-row--link country-row' }, thumb,
-          el('span', { className: 'list-row__text' },
-            el('span', { className: 'list-row__title', text: row.name }),
-            el('span', { className: 'list-row__meta', text: missing.length <= 2 ? `Only ${missing.map((m) => m.name).join(' and ')} left` : `${missing.length} regions left` })),
-          el('span', { className: 'list-row__figure', text: `${row.visitedRegions} of ${row.totalRegions}` })));
-      })));
+      el('ul', { className: 'plain-list country-rows' }, ...almostThere.map(({ row, missing }) => countryRow(row, {
+        text: missing.length <= 2 ? `Only ${missing.map((m) => m.name).join(' and ')} left` : `${missing.length} regions left`,
+        figure: `${row.visitedRegions} of ${row.totalRegions}`, shades, whenSeen }))));
   }
 
   function recordList(visits, meta) {
@@ -129,7 +105,7 @@ export function createStatsView(root, ctx) {
 
   function wall({ regions, newest, continents: progress }, meta) {
     const slugOf = new Map(progress.flatMap(({ continent }) => [...continent.un, ...continent.other].map((cc) => [cc, continent.slug])));
-    const sorted = [...regions].sort((a, b) => ORDER.indexOf(slugOf.get(a.countryIso)) - ORDER.indexOf(slugOf.get(b.countryIso)));
+    const sorted = [...regions].sort((a, b) => CONTINENT_ORDER.indexOf(slugOf.get(a.countryIso)) - CONTINENT_ORDER.indexOf(slugOf.get(b.countryIso)));
     const cells = sorted.map(({ regionId, countryIso }) => {
       const name = [...new Set([meta.regions[regionId]?.name ?? regionId, meta.countries[countryIso]?.name ?? countryIso])].join(', ');
       const link = placesLink(`/${countryIso}`, { className: 'wall__cell', 'aria-label': name, title: name, dataset: { continent: slugOf.get(countryIso) ?? '' } });
@@ -157,7 +133,7 @@ export function createStatsView(root, ctx) {
   // ---------- page ----------
   function render() {
     const visits = ctx.store?.visits ?? [];
-    watch();
+    reset();
     if (!visits.length) { page.replaceChildren(emptyState()); return; }
     const meta = ctx.getMeta();
     if (!meta) { page.replaceChildren(el('p', { className: 'list-status', role: 'status', text: 'Loading your stats…' })); return; }
@@ -184,7 +160,7 @@ export function createStatsView(root, ctx) {
       if (!ctx.getMeta()) ctx.metaReady().then(redraw).catch(() => {});
       if (!people) loadBigCities().then((list) => { people = list; redraw(); }).catch((err) => console.warn('[stats]', err));
     },
-    hide() { root.hidden = true; seen?.disconnect(); unsubscribe?.(); unsubscribe = null; },
+    hide() { root.hidden = true; reset(); unsubscribe?.(); unsubscribe = null; },
     focus() { title.focus(); },
   };
 }

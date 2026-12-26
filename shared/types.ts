@@ -77,6 +77,8 @@ export interface CountryMeta {
   regions: number;
   /** UN member state (only these count as "countries", D16). */
   un: boolean;
+  /** [lon, lat] near the middle. */
+  label?: [number, number];
 }
 
 /** One region's entry in regions.v<VERSION>.json, as far as shared code reads it. */

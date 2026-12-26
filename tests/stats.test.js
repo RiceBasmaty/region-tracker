@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CONTINENTS, continentOf, continentBySlug } from '../shared/continents.ts';
-import { almostThere, citiesBySize, continentProgress, countryDetail, countryRows, displayPercent, exploredStep, findCountries, furthestPair, landShare, overview, records, visitedFirst } from '../shared/stats.ts';
+import { almostThere, citiesBySize, continentDetail, continentProgress, countryDetail, countryRows, displayPercent, exploredStep, findCountries, furthestPair, landShare, overview, records, visitedFirst } from '../shared/stats.ts';
 import { countableMeta } from '../shared/coverage.ts';
 import withoutCities from '../shared/regions-without-cities.json' with { type: 'json' };
 import versions from '../data/data-version.json' with { type: 'json' };
@@ -135,6 +135,19 @@ describe('stats pages', () => {
     assert.deepEqual(o.regions.map((r) => r.regionId), ['FR-IDF', 'FR-BRE', 'SE-AB']);
     assert.equal(o.totals.territories, 0);
     assert.equal(o.totalCountries, 3);
+  });
+  test('a continent: visited countries by regions, the others by distance, land of this continent only (D103)', () => {
+    const at = (cc, lon, lat) => ({ ...COUNTRIES[cc], label: [lon, lat] });
+    const meta = { regions: REGIONS, countries: { FR: at('FR', 2, 47), SE: at('SE', 16, 62), MC: at('MC', 7.4, 43.7), GL: at('GL', -40, 72), NO: { name: 'Norway', regions: 15, un: true, label: [9, 61] } } };
+    const europe = continentBySlug('europe');
+    const d = continentDetail(all, europe, meta);
+    assert.deepEqual(d.visited.map((r) => r.countryIso), ['FR', 'SE']);
+    assert.deepEqual(d.unvisited.map((r) => r.countryIso), ['NO', 'MC'], 'Norway is closer to Stockholm than Monaco is to Paris');
+    assert.deepEqual([d.progress.countries, d.progress.totalCountries, d.progress.cities, d.visitedRegions], [2, 4, 4, 3]);
+    assert.equal(d.landShare, 40 / 100);
+    const empty = continentDetail([], europe, meta);
+    assert.deepEqual([empty.landShare, empty.visited, empty.unvisited.map((r) => r.countryIso)], [0, [], ['FR', 'MC', 'NO', 'SE']]);
+    assert.deepEqual(continentDetail(all, continentBySlug('north-america'), meta).visited.map((r) => r.countryIso), ['GL'], 'territories you have been to are listed');
   });
   test('nothing saved: zeros, nothing newest', () => {
     const o = overview([], { countries: COUNTRIES, regions: REGIONS });

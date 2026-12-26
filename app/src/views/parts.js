@@ -1,7 +1,9 @@
 // Small building blocks shared by the Places and Stats pages.
 import { flagFor } from '../ui/region-model.js';
 import { flagImage, outlineFlag } from '../ui/region-card.js';
+import { loadOutline } from '../data/meta.js';
 import { el } from '../ui/format.js';
+import { countryPicture } from '../ui/small-map.js';
 
 /** A progress bar. Decorative: the numbers are always written next to it. */
 export function progressBar(part, total) {
@@ -42,3 +44,12 @@ export const panel = (id, heading, ...children) =>
 
 /** A link inside Places: '' is World, '/FR' a country, '/europe' a continent, '/list' the cities. */
 export const placesLink = (path, { dataset, ...props } = {}, ...children) => el('a', { href: `/places${path}`, ...props, dataset: { ...dataset, route: '' } }, ...children);
+
+/** A country in a list: its shape on its continent's colour, its name, a line of text and a figure. `whenSeen`: ui/when-seen.js. */
+export function countryRow(row, { text, figure, shades, whenSeen }) {
+  const thumb = el('span', { className: 'country-thumb', dataset: { continent: row.continent?.slug ?? '' } });
+  whenSeen(thumb, () => loadOutline(row.countryIso), (outline) => thumb.replaceChildren(countryPicture(outline, shades)));
+  return el('li', {}, placesLink(`/${row.countryIso}`, { className: 'list-row list-row--link country-row' }, thumb,
+    el('span', { className: 'list-row__text' }, el('span', { className: 'list-row__title', text: row.name }), text ? el('span', { className: 'list-row__meta', text }) : null),
+    figure ? el('span', { className: 'list-row__figure', text: figure }) : null));
+}
