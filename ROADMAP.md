@@ -27,14 +27,17 @@ Each phase ends at a gate. The data model comes first because everything builds 
 | 3. Statistics v1 | Places tab (D88): World (grid and countries table), 7 continent pages, country pages, Cities list; Stats as one page with Records; share images per result; pipeline adds continents, land areas, country shapes | Stats match the map; every Stats page opens in < 300 ms | 🔨 part 1 built 2026-12-24 (Overview, World, Cities; D77–D79). Part 2: Country page built (D80, D81, D87); next Continent pages, Records, share images |
 | 4. Accounts, sync and PWA | Supabase sign-in (Google, email link), sync, account deletion, row-level security; installable and offline; security headers, rate limits, error logging, analytics; `kind` field on visits before sync (D69); **fast start** (D70): Quick pick, Paste a list, Google Timeline, photos from a computer, review screen | The same cities on a phone and a laptop; a new user adds 20+ places in under 5 minutes | planned |
 | 6. Launch | Domain, privacy policy, credits, accessibility and speed audits, closed beta of 10–20 friends | Public launch | planned |
+| 7. Store apps (D107) | iPhone and Android apps, with Sign in with Apple; how they are built is still open | In the App Store and Google Play | planned |
 
-**Nature places come right after phase 3, before phase 4** (D85, Dmitry 2026-12-24): a catalogue of well-known parks, mountains, lakes and waterfalls (D82), the `kind` field on visits, search, map markers, Places and nature records in Stats. Gate: Yellowstone fills Wyoming; a place can be added from search and from the map; the city count never includes nature. Design approved 2026-12-24 (D83, D84).
+**Launch order (D107, Dmitry 2026-12-26):** the web version first, after a beta; the iPhone and Android apps a few weeks later. What is left and what is still proposed: [Utmark launch plan](https://claude.ai/artifact/SXvfRk6RmUEjaqhQAAW4jz).
 
-**Not in the MVP** (designed for in the data model, not built): iOS app, Sign in with Apple, trips, visit dates, routes, photos, friends, the scroll-driven stats story.
+**Nature places come after phase 4** (D108, Dmitry 2026-12-26, replaces D85), built during the web beta as the first big update. Only the `kind` field on visits comes earlier, before sync. Scope: a catalogue of well-known parks, mountains, lakes and waterfalls (D82), the `kind` field on visits, search, map markers, Places and nature records in Stats. Gate: Yellowstone fills Wyoming; a place can be added from search and from the map; the city count never includes nature. Design approved 2026-12-24 (D83, D84).
+
+**Not in the MVP** (designed for in the data model, not built): trips, visit dates, routes, photos, friends, the scroll-driven stats story.
 
 **Backlog (Dmitry, 2026-12-24, from the persona check):** Stats opens on the traveller's own country, for people who stay in one, with a map at the top; after adding a city, show what it changed ("Sweden 5 of 21, new region").
 
-**After the MVP, in order of value:** trips (a 4th tab; dates come from trips), routes on the map, the iOS app (with photo-library import, D70), sharing with friends, the stats story.
+**After the MVP, in order of value:** trips (a 4th tab; dates come from trips), routes on the map, sharing with friends, the stats story.
 
 **Product structure and plans:** [`docs/product-structure.md`](docs/product-structure.md) (sections, Stats pages, where each insight lives) and [`docs/plan-fast-start-and-nature-places.md`](docs/plan-fast-start-and-nature-places.md).
 
